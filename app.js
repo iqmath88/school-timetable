@@ -1,4 +1,4 @@
-const APP_VERSION='0.9.44.0-stable';
+const APP_VERSION='0.9.44.1-stable';
 const KEY='school-timetable-v01';
 const stageDefaults=[['الأول',1,'#587B9B'],['الثاني',2,'#6F8F72'],['الثالث',3,'#9A7B60'],['الرابع',4,'#7D7398'],['الخامس',5,'#A16F78'],['السادس',6,'#557F83']];
 const defaultDays=[['الأحد',7,true],['الاثنين',7,true],['الثلاثاء',6,true],['الأربعاء',7,true],['الخميس',5,true],['الجمعة',0,false],['السبت',0,false]];
@@ -2081,7 +2081,15 @@ async function renderScheduleCanvas(mode,id,opt){
  const wrap=(str,max,size,bold=false)=>{let lines=[''];for(const word of String(str||'—').split(/\s+/)){let i=lines.length-1,test=lines[i]?lines[i]+' '+word:word;if(measure(test,size,bold)<=max||!lines[i])lines[i]=test;else lines.push(word)}return lines};
  const focusW=focus?170:0,dayW=focus?0:34,periodW=focus?32:28,baseFont=focus?17:15,teacherFont=focus?15:14;
  const colWidths=headings.map(item=>{if(focus)return focusW;const entries=db.timetable.filter(e=>e.sectionId===item.id);const widest=Math.max(measure(exportSectionName(item.id),14,true),...entries.map(e=>Math.max(measure(db.subjects.find(s=>s.id===e.subjectId)?.name||'',baseFont,true),measure(TL.get(e.teacherId)||'',teacherFont))));return Math.max(66,Math.min(150,Math.ceil(widest+14)))});
- const margin=24,tableW=dayW+periodW+colWidths.reduce((a,b)=>a+b,0),width=Math.max(tableW+margin*2,focus?940:620),headH=44,topH=114,footH=(db.printSettings.showSignatures!==false||db.printSettings.showNotes!==false)?66:16;
+ const margin=24,tableW=dayW+periodW+colWidths.reduce((a,b)=>a+b,0),width=Math.max(tableW+margin*2,focus?940:620),headH=44,topH=114,footH0=0;
+ /* التذييل: الملاحظات القصيرة بجانب التواقيع؛ والطويلة في صندوق بعرض الصفحة فوق التواقيع، بأسطر ملتفّة ومحاذاة لليمين */
+ const showN=db.printSettings.showNotes!==false,showS=db.printSettings.showSignatures!==false,fullW0=width-2*margin;
+ const noteTxt=`أسباب تغيير الجدول: ${db.printSettings.changeReasons||'—'}`,noteExtra=db.printSettings.footer||'';
+ const sideLines=showN?wrap(noteTxt,fullW0*.34-20,12).concat(noteExtra?wrap(noteExtra,fullW0*.34-20,11):[]):[];
+ const stacked=showN&&sideLines.length>2;
+ const fullLines=stacked?wrap(noteTxt,fullW0-32,12).concat(noteExtra?wrap(noteExtra,fullW0-32,11):[]):[];
+ const noteH=stacked?16+fullLines.length*18:0;
+ const footH=!(showN||showS)?16:stacked?noteH+(showS?62:12):66;
  const rowHeights=rows.map(r=>{let h=focus?44:30;headings.forEach((item,ci)=>{const day=focus?item:r.day,sectionId=mode==='section'?id:item.id;const e=timetableIndex.get(day.id+'|'+r.period+'|'+(mode==='teacher'?id:sectionId));if(!e)return;const w=colWidths[ci]-10;const sub=db.subjects.find(s=>s.id===e.subjectId)?.name||'—',t=db.teachers.find(t=>t.id===e.teacherId)?.name||'—';const subLines=wrap(sub,w,baseFont,true).length,teachLines=db.printSettings.showTeachers===false?0:wrap(mode==='teacher'?exportSectionName(e.sectionId):(TL.get(e.teacherId)||teacherShort(t)),w,teacherFont).length;h=Math.max(h,7+subLines*baseFont*1.16+teachLines*teacherFont*1.16)});return h});
  const height=topH+headH+rowHeights.reduce((a,b)=>a+b,0)+footH;
  if(width>9000||height>9000||width*height>50000000)throw new Error('الصورة كبيرة لهذا الجهاز؛ جرّب تصدير مرحلة واحدة.');
@@ -2110,9 +2118,11 @@ async function renderScheduleCanvas(mode,id,opt){
  if(!focus){xx-=dayW;if(r.period===1){const start=ri,total=rows.slice(start,start+r.day.periods).reduce((sum,_,j)=>sum+rowHeights[start+j],0);box(xx,yy,dayW,total,dayColors[days.findIndex(d=>d.id===r.day.id)]||'#EAF1F8');c.save();c.translate(xx+dayW/2,yy+total/2);c.rotate(-Math.PI/2);text(r.day.name,0,0,20,OP.navy,true);c.restore()}}
  xx-=periodW;box(xx,yy,periodW,rh,OP.period,OP.line);text(String(r.period),xx+periodW/2,yy+rh/2,13,OP.navy,true);
  headings.forEach((item,i)=>{const w=colWidths[i];xx-=w;const day=focus?item:r.day,secId=mode==='section'?id:item.id;const e=timetableIndex.get(day.id+'|'+r.period+'|'+(mode==='teacher'?id:secId));const section=mode==='teacher'?db.sections.find(s=>s.id===e?.sectionId):mode==='section'?db.sections.find(s=>s.id===id):item;const pal=db.printSettings.showColors===false?['#F4F7FA','#334155','#64748B']:(exportPalettes[section?.stageId]||['#F4F7FA','#334155','#64748B']);const off=mode==='teacher'?r.period>day.periods:r.period>sectionDayPeriods(section,day);box(xx,yy,w,rh,off?OP.off:e?(focus?'#FFFFFF':OP.tint(item.stageId)):'#FFFFFF',OP.line);if(e){const sub=db.subjects.find(s=>s.id===e.subjectId)?.name||'—',teacher=db.teachers.find(t=>t.id===e.teacherId)?.name||'—';const t=mode==='teacher'?exportSectionName(e.sectionId):(TL.get(e.teacherId)||teacherShort(teacher)),subLines=wrap(sub,w-10,baseFont,true),tLines=db.printSettings.showTeachers===false?[]:wrap(t,w-10,teacherFont),LS=baseFont*1.16,LT=teacherFont*1.16,total=subLines.length*LS+tLines.length*LT,top=yy+(rh-total)/2;/* توسيط رأسي دقيق لكل سطر */subLines.forEach((line,k)=>text(line,xx+w/2,top+LS*(k+.5),baseFont,OP.ink,true));tLines.forEach((line,k)=>text(line,xx+w/2,top+subLines.length*LS+LT*(k+.5),teacherFont,OP.teacher,true))}else if(off)text('—',xx+w/2,yy+rh/2,15,'#9AA5B1')});yy+=rh});
- const fy=height-footH,fullW=width-2*margin,noteW=fullW*.34,sigW=fullW-noteW-16;
- if(db.printSettings.showNotes!==false){c.fillStyle='#FFFFFF';c.fillRect(width-margin-noteW,fy+8,noteW,footH-14);c.strokeStyle='#8A939E';c.strokeRect(width-margin-noteW+.5,fy+8.5,noteW-1,footH-15);text(`أسباب تغيير الجدول: ${db.printSettings.changeReasons||'—'}`,width-margin-noteW/2,fy+24,12,'#3C4654');if(db.printSettings.footer)text(db.printSettings.footer,width-margin-noteW/2,fy+44,11,'#3C4654')}
- if(db.printSettings.showSignatures!==false){const labels=[db.printSettings.signature1||'منظّم الجدول',db.printSettings.signature2||'معاون المدير',db.printSettings.signature3||'مدير المدرسة'],sw=db.printSettings.showNotes!==false?sigW:fullW;labels.forEach((label,i)=>{const x=margin+sw*(2.5-i)/3;text(label,x,fy+24,13,OP.navy,true);text('التوقيع: __________',x,fy+46,11,'#3C4654')})}
+ const fy=height-footH,fullW=width-2*margin,noteW=stacked?fullW:fullW*.34,sigW=stacked||!showN?fullW:fullW-noteW-16;
+ if(showN){const bx=width-margin-noteW,bh=stacked?noteH-4:footH-14;c.fillStyle='#FFFFFF';c.fillRect(bx,fy+8,noteW,bh);c.strokeStyle=OP.line;c.lineWidth=1;c.strokeRect(bx+.5,fy+8.5,noteW-1,bh-1);
+  const ls=stacked?fullLines:sideLines;ls.forEach((line,k)=>{const sz=k<(stacked?wrap(noteTxt,fullW0-32,12):wrap(noteTxt,fullW0*.34-20,12)).length?12:11;
+   const x=stacked?width-margin-14-measure(line,sz)/2:bx+noteW/2;text(line,x,fy+8+(stacked?16:(bh-ls.length*17)/2+9)+k*(stacked?18:17),sz,OP.muted)})}
+ if(showS){const labels=[db.printSettings.signature1||'منظّم الجدول',db.printSettings.signature2||'معاون المدير',db.printSettings.signature3||'مدير المدرسة'],sy=stacked?fy+noteH+10:fy;labels.forEach((label,i)=>{const x=margin+sigW*(2.5-i)/3;text(label,x,sy+24,13,OP.navy,true);text('التوقيع: __________',x,sy+46,11,OP.muted)})}
  return opt&&opt.vector?c:canvas;
 }
 async function exportSchedulePNG(mode,id){
