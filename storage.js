@@ -3,7 +3,7 @@
 (function(){
 'use strict';
 const VER='09441';
-const SCRIPTS=['dialogs.js','excel-export.js','word-export.js','excel-import.js','app.js','school-day.js','identity.js','print-view.js','output-identity.js','pdf-vector.js','manual-editor.js','storage-ui.js','ui-enhancements.js','cloud-config.js','state-diff.js','cloud.js','mobile.js','access.js','selfcheck.js'];
+const SCRIPTS=['dialogs.js','excel-export.js','word-export.js','excel-import.js','app.js','school-day.js','identity.js','print-view.js','output-identity.js','pdf-vector.js','manual-editor.js','storage-ui.js','ui-enhancements.js','cloud-config.js','state-diff.js','student-affairs-core.js','student-affairs-rest.js','cloud.js','student-affairs-sections.js','student-affairs-masar.js','student-affairs-masar-session.js','student-affairs-panel.js','mobile.js','access.js','selfcheck.js'];
 const DB_NAME='masar-store',STORE='kv';
 const cache=new Map();let idb=null,mode='localStorage',listeners=[],lastError=null,pending=0;
 const ls=(()=>{try{return window.localStorage}catch(e){return null}})();
