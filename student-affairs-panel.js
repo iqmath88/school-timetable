@@ -1,6 +1,6 @@
 (()=>{"use strict";
 function mount(){
- const link=document.querySelector('a[href="student-affairs.html"]');if(!link)return;
+ const link=document.querySelector('[data-student-cloud]')||document.querySelector('a[href="student-affairs.html"]');if(!link)return;
  link.textContent="شؤون الطلبة — تجريبي";
  link.addEventListener("click",async e=>{
  e.preventDefault();
