@@ -14,6 +14,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test student-affairs-core.test.js student-affairs-batch.test.js student-affairs-rest.test.js
+      - run: node --test student-affairs-core.test.js student-affairs-batch.test.js student-affairs-rest.test.js student-affairs-masar.test.js
       - run: |
           for f in student-affairs*.js cloud.js storage.js; do node --check "$f" || exit 1; done
