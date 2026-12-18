@@ -1,0 +1,19 @@
+name: Student Affairs tests
+on:
+  push:
+    branches: ['feature/student-affairs-1']
+  pull_request:
+    paths: ['student-affairs*', '.github/workflows/student-affairs.yml']
+permissions:
+  contents: read
+jobs:
+  domain-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test student-affairs-core.test.js student-affairs-batch.test.js
+      - run: |
+          for f in student-affairs*.js; do node --check "$f" || exit 1; done
