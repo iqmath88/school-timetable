@@ -1,0 +1,10 @@
+const assert = require("node:assert/strict");
+const test = require("node:test");
+const core = require("./student-affairs-core.js");
+const base = {studentId:"s1",date:"2026-12-19",period:null,status:"absent"};
+test("student fields normalized",()=>assert.deepEqual(core.student({id:" 1 ",name:" علي ",sectionId:" a "}),{id:"1",name:"علي",sectionId:"a"}));
+test("invalid calendar dates rejected",()=>assert.throws(()=>core.attendance({...base,date:"2026-02-30"})));
+test("invalid periods rejected",()=>assert.throws(()=>core.attendance({...base,period:0})));
+test("correction replaces previous entry",()=>assert.deepEqual(core.upsert([base],{...base,status:"excused"}),[{...base,status:"excused"}]));
+test("daily and lesson records distinct",()=>assert.notEqual(core.key(base),core.key({...base,period:2})));
+test("summary separates daily and lesson counts",()=>assert.deepEqual(core.summary([base,{...base,period:2},{...base,period:3,status:"excused"}],"s1"),{absentDays:1,excusedDays:0,absentPeriods:1,excusedPeriods:1}));
