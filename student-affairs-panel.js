@@ -15,6 +15,8 @@ function mount(){
  if(!Array.isArray(students))throw Error("استجابة غير صالحة");
  msg.textContent="نجح الاتصال — "+students.length+" سجل (حد العرض 1000)";
  const table=document.createElement("table");for(const s of students){const tr=document.createElement("tr");for(const v of [s.name,s.section_id]){const td=document.createElement("td");td.textContent=v;tr.append(td);}table.append(tr);}body.append(table);
+ const roster=document.createElement("form");const section=document.createElement("input");section.required=true;section.placeholder="معرف الشعبة";const names=document.createElement("textarea");names.required=true;names.placeholder="اسم طالب في كل سطر";const add=document.createElement("button");add.textContent="حفظ قائمة الطلبة";roster.append(section,names,add);body.append(roster);
+ roster.onsubmit=async e=>{e.preventDefault();add.disabled=true;try{const rows=[...new Set(names.value.split(/\r?\n/).map(n=>n.trim()).filter(Boolean))].map(name=>({name,sectionId:section.value.trim()}));await api.addStudents(rows);names.value="";msg.textContent="تم الحفظ؛ أغلق النافذة وأعد فتحها لتحديث القائمة";}catch(err){msg.textContent="تعذر حفظ القائمة: "+err.message;}finally{add.disabled=false;}};
  const form=document.createElement("form");
  const date=document.createElement("input");date.type="date";date.required=true;
  const period=document.createElement("select");for(let i=0;i<=7;i++){const o=document.createElement("option");o.value=String(i);o.textContent=i?"الحصة "+i:"يوم كامل";period.append(o);}
