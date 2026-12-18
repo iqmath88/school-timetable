@@ -10,7 +10,9 @@ function mount(){
  const msg=document.createElement("p");msg.setAttribute("role","status");msg.textContent="جارٍ التحقق من الاتصال";
  const body=document.createElement("div");dialog.append(title,close,msg,body);document.body.append(dialog);dialog.addEventListener("close",()=>dialog.remove(),{once:true});dialog.showModal();
  try{
- const api=await window.NippurStudentBridge.connect();
+ const login=document.createElement("form");const email=document.createElement("input");email.type="email";email.required=true;email.placeholder="بريد حساب الإدارة";email.autocomplete="username";const password=document.createElement("input");password.type="password";password.required=true;password.placeholder="كلمة المرور";password.autocomplete="current-password";const submit=document.createElement("button");submit.textContent="دخول شؤون الطلبة";login.append(email,password,submit);body.append(login);msg.textContent="سجل الدخول بحساب إدارة Masar School 1";
+ const session=await new Promise((resolve,reject)=>{dialog.addEventListener("close",()=>reject(Error("أغلقت النافذة")),{once:true});login.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{const pending=window.NippurMasarSession.connect({url:"https://uyzytmghqaidaeowdqiw.supabase.co",anonKey:"sb_publishable_N6YovBlaaoRaqgXlbBVHxg_NL6YpOcM"},email.value,password.value);password.value="";const session=await pending;if(!dialog.open){session.close();return;}resolve(session);}catch(err){msg.textContent=err.message;}finally{submit.disabled=false;}};});
+ dialog.addEventListener("close",()=>session.close(),{once:true});login.remove();const api=session.api;
  const students=await api.listStudents();
  if(!Array.isArray(students))throw Error("استجابة غير صالحة");
  msg.textContent="نجح الاتصال — "+students.length+" سجل (حد العرض 1000)";
