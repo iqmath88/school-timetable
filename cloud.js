@@ -227,4 +227,18 @@ if(typeof origSave==='function'){window.save=function(){const r=origSave.apply(t
 if(configured&&session?.access_token){list().catch(()=>{}).finally(()=>{setStatus(sync.school?(online()?'busy':'offline'):'off');if(sync.school){startLoop();setTimeout(()=>pull().then(push),1200)}})}
 else setStatus(configured?'login':'off');
 window.MASAR_SYNC={push,pull,state:()=>({status,sync,conflict}),hashNow};
+window.NippurStudentBridge=Object.freeze({
+ async connect(){
+  if(!configured||!session||!sync.school)throw Error('اربط المدرسة وسجل الدخول أولاً');
+  await list();
+  const id=sync.school;
+  if(!id||!schools.some(s=>s.id===id&&['owner','admin'].includes(s.role)))throw Error('صلاحية الإدارة مطلوبة');
+  if(!window.NippurStudentREST)throw Error('وحدة شؤون الطلبة غير محملة');
+  return window.NippurStudentREST.create(async(path,method,data,extra)=>{
+   if(!session||sync.school!==id||!['owner','admin'].includes(sync.role))throw Error('تغيرت جلسة المدرسة');
+   if(!/^\/rest\/v1\/nippur_(students|attendance)(\?|$)/.test(path))throw Error('مسار غير مسموح');
+   return authed(path,method,data,extra);
+  },()=>({school:sync.school===id?id:null,role:sync.role}));
+ }
+});
 })();
