@@ -67,6 +67,7 @@ const FILES=[
   "student-affairs-sections.js",
   "student-affairs-masar.js",
   "student-affairs-masar-session.js",
+  "student-affairs-migration-plan.js",
   "student-affairs-panel.js",
   "styles.css",
   "theme.css",
