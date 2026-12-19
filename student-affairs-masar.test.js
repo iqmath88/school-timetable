@@ -26,3 +26,14 @@ test("migration revalidation rejects changed cloud baseline",()=>{const p=migrat
 test("migration revalidation rejects changed source",()=>{const p=migrationPlan.prepare([assignment],[]);assert.throws(()=>migrationPlan.revalidate(p,[{...assignment,weekly_periods:6}],[]));});
 test("migration revalidation rejects tampered candidates",()=>{const p=migrationPlan.prepare([assignment],[]);p.candidates[0].weekly_periods=8;assert.throws(()=>migrationPlan.revalidate(p,[assignment],[]));});
 test("migration revalidation remains read-only",()=>{const p=migrationPlan.prepare([assignment],[]);assert.equal(migrationPlan.revalidate(p,[assignment],[]).writeAllowed,false);});
+
+const scheduleAssignments=[{id:"a",teacher_id:"t",section_id:"c"},{id:"b",teacher_id:"t",section_id:"d"},{id:"e",teacher_id:"u",section_id:"c"}];
+const scheduleDays=[{day_of_week:1,is_working_day:true,periods_count:7}];
+const lesson={assignment_id:"a",day_of_week:1,period_number:2};
+const schedulePlan=(l,r)=>migrationPlan.timetablePlan(l,r,scheduleAssignments,scheduleDays);
+test("schedule keeps exact existing lesson",()=>assert.equal(schedulePlan([lesson],[lesson]).rows[0].decision,"keep"));
+test("schedule rejects teacher conflict",()=>assert.equal(schedulePlan([lesson],[{...lesson,assignment_id:"b"}]).blocked,1));
+test("schedule rejects section conflict",()=>assert.equal(schedulePlan([lesson],[{...lesson,assignment_id:"e"}]).blocked,1));
+test("schedule rejects all local collisions",()=>assert.equal(schedulePlan([lesson,{...lesson,assignment_id:"b"}],[]).blocked,2));
+test("schedule rejects invalid day or period",()=>assert.equal(schedulePlan([{...lesson,period_number:8},{...lesson,day_of_week:2}],[]).blocked,2));
+test("schedule candidate remains read only",()=>{const p=schedulePlan([lesson],[]);assert.equal(p.rows[0].decision,"candidate");assert.equal(p.writeAllowed,false);});
