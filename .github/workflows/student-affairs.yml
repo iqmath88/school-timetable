@@ -1,5 +1,6 @@
 name: Student Affairs tests
 on:
+  workflow_dispatch:
   push:
     branches: ['main', 'feature/student-affairs-1']
   pull_request:
@@ -8,6 +9,7 @@ permissions:
   contents: read
 jobs:
   domain-tests:
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
