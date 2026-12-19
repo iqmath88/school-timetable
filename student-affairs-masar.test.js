@@ -11,3 +11,12 @@ test("teacher denied",async()=>{const {api,calls}=fixture("teacher");await asser
 test("cloud timetable is read-only, year-scoped and paginated",async()=>{const calls=[];const api=globalThis.NippurMasarAdapter.create(async(...args)=>{calls.push(args);return {value:args[0].endsWith("offset=0")?Array.from({length:500},(_,i)=>({id:String(i)})):[{id:"last"}]};},()=>({role:"admin"}));assert.equal((await api.cloudTimetable()).length,501);assert.equal(calls.length,2);for(const [path,method,data] of calls){assert.match(path,/academic_years.name=eq.2026-2027/);assert.match(path,/is_active=eq.true/);assert.ok(method===undefined||method==="GET");assert.equal(data,undefined);}assert.match(calls[1][0],/offset=500$/);});
 test("cloud timetable denies non-admin without network",async()=>{const {api,calls}=fixture("teacher");await assert.rejects(api.cloudTimetable());assert.equal(calls.length,0);});
 test("cloud timetable rejects malformed response",async()=>{const api=globalThis.NippurMasarAdapter.create(async()=>({value:{error:"bad"}}),()=>({role:"admin"}));await assert.rejects(api.cloudTimetable());});
+
+const migrationPlan=require("./student-affairs-migration-plan.js");
+const assignment={teacher_id:"t",subject_id:"s",section_id:"c",weekly_periods:5};
+test("migration preserves matching cloud assignment",()=>{const p=migrationPlan.plan([assignment],[assignment]);assert.equal(p.rows[0].decision,"keep");assert.equal(p.writeAllowed,false);});
+test("migration blocks every duplicate local assignment",()=>{assert.equal(migrationPlan.plan([assignment,assignment],[]).blocked,2);});
+test("migration blocks conflicting cloud loads",()=>{assert.equal(migrationPlan.plan([assignment],[{...assignment,weekly_periods:4}]).blocked,1);});
+test("migration candidate never enables writing",()=>{const p=migrationPlan.plan([assignment],[]);assert.equal(p.rows[0].decision,"candidate");assert.equal(p.writeAllowed,false);});
+test("migration blocks invalid weekly periods",()=>{assert.equal(migrationPlan.plan([{...assignment,weekly_periods:13}],[]).blocked,1);});
+test("migration blocks duplicate cloud assignments",()=>{assert.equal(migrationPlan.plan([assignment],[assignment,assignment]).blocked,1);});
