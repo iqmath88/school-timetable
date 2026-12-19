@@ -1,0 +1,37 @@
+name: Migration SQL tests
+on:
+  push:
+    paths:
+      - 'NIPPUR_MIGRATION_TRANSACTION_DRAFT.sql'
+      - 'tests/migration-transaction-*.sql'
+      - '.github/workflows/migration-sql.yml'
+  workflow_dispatch:
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: nippur_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nippur_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: fixture-only
+      PGDATABASE: nippur_test
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          psql -v ON_ERROR_STOP=1 -f tests/migration-transaction-fixture.sql
+          sed 's/^rollback;$/commit;/' NIPPUR_MIGRATION_TRANSACTION_DRAFT.sql > /tmp/fixture-migration.sql
+          psql -v ON_ERROR_STOP=1 -f /tmp/fixture-migration.sql
+          psql -v ON_ERROR_STOP=1 -f tests/migration-transaction-check.sql
