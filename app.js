@@ -178,11 +178,11 @@ function wireBackupProtection(){
  showStorageProtection();
 }
 
-const pages=[['school','لوحة التحكم'],['teacherHome','نظرة عامة'],['liveBoard','الدوام اليومي والشواغر'],['schoolSettings','إعدادات المدرسة'],['days','2. الأيام والحصص'],['sections','3. المراحل والشعب'],['subjects','4. المواد'],['teachers','5. المدرسون'],['loads','6. حصص المراحل'],['assignments','7. إدارة التكليفات'],['audit','8. تدقيق التكليفات'],['matrix','مصفوفة الحصص'],['constraints','9. قيود المدرسين'],['advanced','10. القيود المتقدمة'],['fixed','11. الحصص المثبتة'],['feasibility','12. فحص الجدوى'],['generator','13. توليد الجدول'],['workspaceTT','14. مساحة عمل الجدول'],['gapDiagnosis','15. تشخيص الفراغات'],['printSetup','16. التصميم والطباعة']];
+const pages=[['school','لوحة التحكم'],['teacherHome','نظرة عامة'],['timetableHome','نظرة عامة'],['liveBoard','الدوام اليومي والشواغر'],['schoolSettings','إعدادات المدرسة'],['days','2. الأيام والحصص'],['sections','3. المراحل والشعب'],['subjects','4. المواد'],['teachers','5. المدرسون'],['loads','6. حصص المراحل'],['assignments','7. إدارة التكليفات'],['audit','8. تدقيق التكليفات'],['matrix','مصفوفة الحصص'],['constraints','9. قيود المدرسين'],['advanced','10. القيود المتقدمة'],['fixed','11. الحصص المثبتة'],['feasibility','12. فحص الجدوى'],['generator','13. توليد الجدول'],['workspaceTT','14. مساحة عمل الجدول'],['gapDiagnosis','15. تشخيص الفراغات'],['printSetup','16. التصميم والطباعة']];
 const navigationGroups=[
  ['لوحة التحكم',['school']],
  ['شؤون التدريسيين',['teacherHome','teachers','assignments','matrix','audit','liveBoard']],
- ['جدول الحصص',['workspaceTT','constraints','advanced','fixed','feasibility','generator','gapDiagnosis']],
+ ['جدول الحصص',['timetableHome','workspaceTT','constraints','advanced','fixed','feasibility','generator','gapDiagnosis']],
  ['التقارير والطباعة',['printSetup']],
  ['الإعدادات',['schoolSettings','days','sections','subjects','loads']]
 ];
@@ -215,7 +215,7 @@ function nav(){
 
 function completeness(){let c=[!!db.school.name,db.days.some(d=>d.active&&d.periods>0),db.sections.length,db.subjects.length,db.teachers.length,db.assignments.length];return Math.round(c.filter(Boolean).length/c.length*100)}
 function renderSummary(){if(!$('#summary'))return;let configured=db.teachers.filter(t=>db.teacherRules[t.id]).length;$('#summary').innerHTML=`<div class="cards"><div class="stat">اكتمال البيانات<b>${completeness()}%</b></div><div class="stat">الشعب<b>${db.sections.length}</b></div><div class="stat">المواد<b>${db.subjects.length}</b></div><div class="stat">المدرسون<b>${db.teachers.length}</b></div><div class="stat">قيود مضبوطة<b>${configured}</b></div><div class="stat">حصص مثبتة<b>${db.fixedLessons.length}</b></div></div><div class="progress" style="margin-top:12px"><i style="width:${completeness()}%"></i></div>`}
-function render(){nav();renderSummary();document.body.classList.toggle('dashboard-page',page==='school');(({school,teacherHome,liveBoard,schoolSettings,days,sections,subjects,teachers,loads,assignments,audit,matrix,constraints,advanced,fixed,feasibility,generator,workspaceTT,gapDiagnosis,printSetup})[page]||(window.masarPages&&window.masarPages[page])||school)()}
+function render(){nav();renderSummary();document.body.classList.toggle('dashboard-page',page==='school');(({school,teacherHome,timetableHome,liveBoard,schoolSettings,days,sections,subjects,teachers,loads,assignments,audit,matrix,constraints,advanced,fixed,feasibility,generator,workspaceTT,gapDiagnosis,printSetup})[page]||(window.masarPages&&window.masarPages[page])||school)()}
 // Independent dashboard verification is ephemeral and tied to the exact input snapshot.
 let homeAudit=null;
 function homeAuditSignature(){return JSON.stringify([db.timetable,db.assignments,db.teacherRules,db.subjectRules,db.advancedRules,db.fixedLessons,db.days,db.stageDayPeriods]);}
@@ -329,6 +329,13 @@ function subjects(){
   document.querySelectorAll('[data-edit-sub]').forEach(b=>b.onclick=()=>editSubject(b.dataset.editSub));
   document.querySelectorAll('[data-del-sub]').forEach(b=>b.onclick=()=>{if(db.assignments.some(a=>a.subjectId===b.dataset.delSub))return alert('لا يمكن حذف مادة مرتبطة بتكليف');db.subjects=db.subjects.filter(x=>x.id!==b.dataset.delSub);save();subjects()});
 document.querySelectorAll('[data-rule-sub]').forEach(b=>b.onclick=()=>editSubjectRule(b.dataset.ruleSub));}
+function timetableHome(){
+ const expected=db.assignments.reduce((n,a)=>n+Math.max(0,Number(a.weeklyPeriods)||0),0),actual=db.timetable.length;
+ const tools=[['constraints','⛭','قيود المدرسين','ضبط التفرغ والحدود اليومية'],['advanced','◇','القيود المتقدمة','قواعد توزيع الحصص'],['fixed','♧','الحصص المثبتة','تحديد الحصص الثابتة'],['feasibility','◎','فحص الجدوى','فحص إمكانية التوليد'],['generator','✦','توليد الجدول','إنشاء جدول الحصص'],['gapDiagnosis','⌕','تشخيص الفراغات','مراجعة الحصص غير الموزعة'],['workspaceTT','▦','مساحة عمل الجدول','عرض الجدول وتعديله'],['printSetup','▧','التصميم والطباعة','إعداد المخرجات الرسمية']];
+ const checked=homeAudit&&homeAudit.signature===homeAuditSignature()?homeAudit:null;
+ $('#workspace').innerHTML=`<div class="teacher-workspace"><h2>جدول الحصص</h2><p>إعداد الجدول وتوليده ومراجعته من مساحة عمل واحدة.</p><div class="cards"><div class="stat">الحصص المطلوبة<b>${expected}</b></div><div class="stat">الحصص المجدولة<b>${actual}</b></div><div class="stat">الفرق العددي<b>${expected-actual}</b></div><div class="stat">الحصص المثبتة<b>${db.fixedLessons.length}</b></div></div><div class="notice">${checked?(checked.passed?'اجتاز التدقيق المستقل':'لم يجتز التدقيق المستقل'):'لم يُتحقق من سلامة الجدول الحالي؛ تطابق العدد وحده لا يكفي.'}</div><h3>أدوات الجدول</h3><div class="teacher-workspace-tools">${tools.map(([id,icon,label,desc])=>`<button type="button" class="secondary" data-timetable-tool="${id}"><span aria-hidden="true">${icon}</span><strong>${label}</strong><small>${desc}</small></button>`).join('')}</div></div>`;
+ document.querySelectorAll('[data-timetable-tool]').forEach(b=>b.onclick=()=>{page=b.dataset.timetableTool;render()});
+}
 function teacherHome(){
  const assigned=new Set(db.assignments.map(a=>a.teacherId));
  const total=db.assignments.reduce((n,a)=>n+Math.max(0,Number(a.weeklyPeriods)||0),0);
