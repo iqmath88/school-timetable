@@ -431,3 +431,6 @@ body.sidebar-compact .side-link{position:relative}
 .masar-import-input{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;overflow:hidden!important;clip-path:inset(50%)!important;pointer-events:none!important}
 .masar-import-label{display:inline-flex;align-items:center;justify-content:center;cursor:pointer;padding:10px 16px;border-radius:10px;border:1px solid #b9c9d1;color:#163a49;background:#eef5f7;font-weight:700}
 .masar-import-label:focus-visible{outline:3px solid #0f766e;outline-offset:3px}
+
+/* Teacher affairs workspace */
+.teacher-workspace-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0 24px}.teacher-workspace-tools button{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:start;padding:18px;min-height:110px;border-radius:14px;white-space:normal}.teacher-workspace-tools button span{font-size:24px}.teacher-workspace-tools button small{font-size:12px;opacity:.8}.teacher-workspace .cards{margin-block:16px}.teacher-workspace table{width:100%}@media(max-width:600px){.teacher-workspace-tools{grid-template-columns:1fr 1fr;gap:8px}.teacher-workspace-tools button{padding:12px;min-width:0}}
