@@ -6,14 +6,15 @@ function mount(root=document){
  e.preventDefault();
  const host=root.querySelector("[data-student-workspace]");const dialog=document.createElement(host?"section":"dialog");dialog.dir="rtl";if(host){dialog.className="student-workspace";dialog.open=true;dialog.close=()=>{dialog.open=false;dialog.dispatchEvent(new Event("close"));host.hidden=false;link.hidden=false;};}else dialog.style.cssText="width:min(95vw,850px);max-height:90vh;overflow:auto";
  const title=document.createElement("h2");title.textContent="شؤون الطلبة | سجل الطلبة";
- const close=document.createElement("button");close.textContent="تسجيل الخروج";close.onclick=()=>dialog.close();
+ const close=document.createElement("button");close.textContent="تسجيل الخروج";close.onclick=()=>{window.NippurMasarSession.logout();dialog.close();};
  const msg=document.createElement("p");msg.setAttribute("role","status");msg.textContent="جارٍ التحقق من الاتصال";
  const body=document.createElement("div");dialog.append(title,close,msg,body);(host||document.body).append(dialog);dialog.addEventListener("close",()=>dialog.remove(),{once:true});if(host){link.hidden=true;}else dialog.showModal();
  try{
  const login=document.createElement("form");const email=document.createElement("input");email.type="email";email.required=true;email.placeholder="بريد حساب الإدارة";email.autocomplete="username";const password=document.createElement("input");password.type="password";password.required=true;password.placeholder="كلمة المرور";password.autocomplete="current-password";const submit=document.createElement("button");submit.textContent="دخول شؤون الطلبة";login.append(email,password,submit);body.append(login);msg.textContent="سجل الدخول بحساب إدارة Masar School 1";
- const session=await new Promise((resolve,reject)=>{dialog.addEventListener("close",()=>reject(Error("أغلقت النافذة")),{once:true});login.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{const pending=window.NippurMasarSession.connect({url:"https://uyzytmghqaidaeowdqiw.supabase.co",anonKey:"sb_publishable_N6YovBlaaoRaqgXlbBVHxg_NL6YpOcM"},email.value,password.value);password.value="";const session=await pending;if(!dialog.open){session.close();return;}resolve(session);}catch(err){msg.textContent=err.message;}finally{submit.disabled=false;}};});
- dialog.addEventListener("close",()=>session.close(),{once:true});login.remove();const api=session.api;
+ const session=window.NippurMasarSession.get()||await new Promise((resolve,reject)=>{dialog.addEventListener("close",()=>reject(Error("أغلقت النافذة")),{once:true});login.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{const pending=window.NippurMasarSession.connect({url:"https://uyzytmghqaidaeowdqiw.supabase.co",anonKey:"sb_publishable_N6YovBlaaoRaqgXlbBVHxg_NL6YpOcM"},email.value,password.value);password.value="";const session=await pending;if(!dialog.open||!dialog.isConnected){window.NippurMasarSession.logout();return;}resolve(session);}catch(err){msg.textContent=err.message;}finally{submit.disabled=false;}};});
+ login.remove();const api=session.api;
  let students=await api.listStudents();
+ if(!dialog.isConnected)return;
  if(!Array.isArray(students))throw Error("استجابة غير صالحة");
  msg.textContent="نجح الاتصال — "+students.length+" سجل (حد العرض 1000)";
  const table=document.createElement("table");const search=document.createElement("input");search.placeholder="البحث عن طالب";body.append(search);let labels=new Map();function render(){table.replaceChildren();for(const s of students.filter(s=>s.name.includes(search.value.trim()))){const tr=document.createElement("tr");for(const v of [s.name,labels.get(s.section_id)||s.section_id]){const td=document.createElement("td");td.textContent=v;tr.append(td);}table.append(tr);}}search.oninput=render;body.append(table);render();
@@ -56,6 +57,7 @@ function mount(root=document){
  if(host){const groups=[["سجل الطلبة",[search,table,roster,manage,card]],["الغيابات",[form,batch,read,result]],["الأعذار والتصحيح",[correction]],["استيراد البيانات",[imp,history]],["التقارير والكشوفات",[reports]],["التكامل",[integration,mapping,audit]]];const nav=document.createElement("nav");nav.className="student-tabs";nav.setAttribute("aria-label","أقسام شؤون الطلبة");const panels=groups.map(([label,nodes],i)=>{const section=document.createElement("section");section.className="student-tab-panel";section.hidden=i!==0;const heading=document.createElement("h3");heading.textContent=label;section.append(heading,...nodes);body.append(section);const button=document.createElement("button");button.type="button";button.textContent=label;button.setAttribute("aria-pressed",String(i===0));nav.append(button);return {section,button};});for(const p of panels)p.button.onclick=()=>{for(const q of panels){q.section.hidden=q!==p;q.button.setAttribute("aria-pressed",String(q===p));}};body.prepend(nav);if(new URLSearchParams(location.search).get("tab")==="reports")panels[4].button.click();title.textContent="شؤون الطلبة";} 
  }catch(err){msg.textContent="تعذر الاتصال: "+err.message;}
  });
+ if(window.NippurMasarSession?.get())link.click();
 }
 window.NippurStudentWorkspace={mount};mount();
 })();
