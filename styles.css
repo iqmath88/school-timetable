@@ -436,3 +436,18 @@ body.sidebar-compact .side-link{position:relative}
 .teacher-workspace-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0 24px}.teacher-workspace-tools button{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:start;padding:18px;min-height:110px;border-radius:14px;white-space:normal}.teacher-workspace-tools button span{font-size:24px}.teacher-workspace-tools button small{font-size:12px;opacity:.8}.teacher-workspace .cards{margin-block:16px}.teacher-workspace table{width:100%}@media(max-width:600px){.teacher-workspace-tools{grid-template-columns:1fr 1fr;gap:8px}.teacher-workspace-tools button{padding:12px;min-width:0}}
 
 .student-workspace{padding:12px 0;min-width:0}.student-tabs{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0}.student-tabs button[aria-pressed=false]{background:#e7eef9;color:#142b54}.student-tab-panel[hidden]{display:none!important}.student-tab-panel{overflow-x:auto}.student-workspace fieldset,.student-workspace details{margin:12px 0;padding:12px;border:1px solid #b8c8df;border-radius:12px}.student-workspace input,.student-workspace select,.student-workspace textarea{max-width:100%;box-sizing:border-box}
+
+/* Studio 2.9: scoped responsive student workspace */
+.student-workspace-header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 16px;border:1px solid #b8c8df;border-radius:16px;background:linear-gradient(120deg,#142b54,#284875);color:#fff}
+.student-workspace-header h2{margin:0;color:inherit;font-size:clamp(18px,2.5vw,24px)}
+.student-workspace-header button{min-height:44px}
+.student-connection-status{font-size:13px;line-height:1.6;padding:8px 12px}
+.student-quick-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:12px 0}
+.student-quick-actions button{min-height:60px;white-space:normal;border-radius:12px;background:#203e68;color:white;border:1px solid #b49a65}
+.student-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.student-tabs button{min-height:44px;white-space:normal}
+.student-tab-panel>h3{font-size:18px;margin:12px 0}
+.student-tab-panel details>summary{cursor:pointer;font-weight:700;min-height:32px;padding:6px}
+.student-tab-panel input,.student-tab-panel select,.student-tab-panel button{min-height:44px}
+.student-tab-panel textarea{min-height:90px}
+@media(max-width:600px){.student-quick-actions,.student-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}.student-quick-actions button:last-child{grid-column:1/-1}.student-workspace-header{padding:10px}.student-tab-panel fieldset,.student-tab-panel details{padding:8px;min-width:0}.student-tab-panel input,.student-tab-panel select,.student-tab-panel textarea{font-size:16px}}
