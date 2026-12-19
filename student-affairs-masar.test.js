@@ -20,3 +20,9 @@ test("migration blocks conflicting cloud loads",()=>{assert.equal(migrationPlan.
 test("migration candidate never enables writing",()=>{const p=migrationPlan.plan([assignment],[]);assert.equal(p.rows[0].decision,"candidate");assert.equal(p.writeAllowed,false);});
 test("migration blocks invalid weekly periods",()=>{assert.equal(migrationPlan.plan([{...assignment,weekly_periods:13}],[]).blocked,1);});
 test("migration blocks duplicate cloud assignments",()=>{assert.equal(migrationPlan.plan([assignment],[assignment,assignment]).blocked,1);});
+
+test("migration preparation refuses blocked rows",()=>assert.throws(()=>migrationPlan.prepare([assignment,assignment],[])));
+test("migration revalidation rejects changed cloud baseline",()=>{const p=migrationPlan.prepare([assignment],[]);assert.throws(()=>migrationPlan.revalidate(p,[assignment],[assignment]));});
+test("migration revalidation rejects changed source",()=>{const p=migrationPlan.prepare([assignment],[]);assert.throws(()=>migrationPlan.revalidate(p,[{...assignment,weekly_periods:6}],[]));});
+test("migration revalidation rejects tampered candidates",()=>{const p=migrationPlan.prepare([assignment],[]);p.candidates[0].weekly_periods=8;assert.throws(()=>migrationPlan.revalidate(p,[assignment],[]));});
+test("migration revalidation remains read-only",()=>{const p=migrationPlan.prepare([assignment],[]);assert.equal(migrationPlan.revalidate(p,[assignment],[]).writeAllowed,false);});
