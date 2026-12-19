@@ -178,12 +178,12 @@ function wireBackupProtection(){
  showStorageProtection();
 }
 
-const pages=[['school','لوحة التحكم'],['teacherHome','نظرة عامة'],['timetableHome','نظرة عامة'],['liveBoard','الدوام اليومي والشواغر'],['schoolSettings','إعدادات المدرسة'],['days','2. الأيام والحصص'],['sections','3. المراحل والشعب'],['subjects','4. المواد'],['teachers','5. المدرسون'],['loads','6. حصص المراحل'],['assignments','7. إدارة التكليفات'],['audit','8. تدقيق التكليفات'],['matrix','مصفوفة الحصص'],['constraints','9. قيود المدرسين'],['advanced','10. القيود المتقدمة'],['fixed','11. الحصص المثبتة'],['feasibility','12. فحص الجدوى'],['generator','13. توليد الجدول'],['workspaceTT','14. مساحة عمل الجدول'],['gapDiagnosis','15. تشخيص الفراغات'],['printSetup','16. التصميم والطباعة']];
+const pages=[['school','لوحة التحكم'],['teacherHome','نظرة عامة'],['timetableHome','نظرة عامة'],['reportHome','مركز التقارير'],['liveBoard','الدوام اليومي والشواغر'],['schoolSettings','إعدادات المدرسة'],['days','2. الأيام والحصص'],['sections','3. المراحل والشعب'],['subjects','4. المواد'],['teachers','5. المدرسون'],['loads','6. حصص المراحل'],['assignments','7. إدارة التكليفات'],['audit','8. تدقيق التكليفات'],['matrix','مصفوفة الحصص'],['constraints','9. قيود المدرسين'],['advanced','10. القيود المتقدمة'],['fixed','11. الحصص المثبتة'],['feasibility','12. فحص الجدوى'],['generator','13. توليد الجدول'],['workspaceTT','14. مساحة عمل الجدول'],['gapDiagnosis','15. تشخيص الفراغات'],['printSetup','16. التصميم والطباعة']];
 const navigationGroups=[
  ['لوحة التحكم',['school']],
  ['شؤون التدريسيين',['teacherHome','teachers','assignments','matrix','audit','liveBoard']],
  ['جدول الحصص',['timetableHome','workspaceTT','constraints','advanced','fixed','feasibility','generator','gapDiagnosis']],
- ['التقارير والطباعة',['printSetup']],
+ ['التقارير والطباعة',['reportHome','printSetup']],
  ['الإعدادات',['schoolSettings','days','sections','subjects','loads']]
 ];
 const glassIcons={school:'✧',liveBoard:'◷',schoolSettings:'⚙',days:'◷',sections:'▦',subjects:'◈',loads:'▤',teachers:'♙',assignments:'⇄',matrix:'▦',audit:'✓',constraints:'⛭',advanced:'◇',fixed:'♧',feasibility:'◎',generator:'✦',gapDiagnosis:'⌕',workspaceTT:'▦',printSetup:'▧'};
@@ -215,7 +215,7 @@ function nav(){
 
 function completeness(){let c=[!!db.school.name,db.days.some(d=>d.active&&d.periods>0),db.sections.length,db.subjects.length,db.teachers.length,db.assignments.length];return Math.round(c.filter(Boolean).length/c.length*100)}
 function renderSummary(){if(!$('#summary'))return;let configured=db.teachers.filter(t=>db.teacherRules[t.id]).length;$('#summary').innerHTML=`<div class="cards"><div class="stat">اكتمال البيانات<b>${completeness()}%</b></div><div class="stat">الشعب<b>${db.sections.length}</b></div><div class="stat">المواد<b>${db.subjects.length}</b></div><div class="stat">المدرسون<b>${db.teachers.length}</b></div><div class="stat">قيود مضبوطة<b>${configured}</b></div><div class="stat">حصص مثبتة<b>${db.fixedLessons.length}</b></div></div><div class="progress" style="margin-top:12px"><i style="width:${completeness()}%"></i></div>`}
-function render(){nav();renderSummary();document.body.classList.toggle('dashboard-page',page==='school');(({school,teacherHome,timetableHome,liveBoard,schoolSettings,days,sections,subjects,teachers,loads,assignments,audit,matrix,constraints,advanced,fixed,feasibility,generator,workspaceTT,gapDiagnosis,printSetup})[page]||(window.masarPages&&window.masarPages[page])||school)()}
+function render(){nav();renderSummary();document.body.classList.toggle('dashboard-page',page==='school');(({school,teacherHome,timetableHome,reportHome,liveBoard,schoolSettings,days,sections,subjects,teachers,loads,assignments,audit,matrix,constraints,advanced,fixed,feasibility,generator,workspaceTT,gapDiagnosis,printSetup})[page]||(window.masarPages&&window.masarPages[page])||school)()}
 // Independent dashboard verification is ephemeral and tied to the exact input snapshot.
 let homeAudit=null;
 function homeAuditSignature(){return JSON.stringify([db.timetable,db.assignments,db.teacherRules,db.subjectRules,db.advancedRules,db.fixedLessons,db.days,db.stageDayPeriods]);}
@@ -329,6 +329,12 @@ function subjects(){
   document.querySelectorAll('[data-edit-sub]').forEach(b=>b.onclick=()=>editSubject(b.dataset.editSub));
   document.querySelectorAll('[data-del-sub]').forEach(b=>b.onclick=()=>{if(db.assignments.some(a=>a.subjectId===b.dataset.delSub))return alert('لا يمكن حذف مادة مرتبطة بتكليف');db.subjects=db.subjects.filter(x=>x.id!==b.dataset.delSub);save();subjects()});
 document.querySelectorAll('[data-rule-sub]').forEach(b=>b.onclick=()=>editSubjectRule(b.dataset.ruleSub));}
+function reportHome(){
+ const tools=[['printSetup','▧','تصميم وطباعة الجداول','إعداد مخرجات جدول المدرسة والمدرس والشعبة'],['teacherHome','♙','كشف النصاب الأسبوعي','عرض الحصص المكلفة والمجدولة لكل مدرس'],['workspaceTT','▦','الجداول المعتمدة للمراجعة','فتح مساحة عمل الجدول الحالية']];
+ $('#workspace').innerHTML=`<div class="teacher-workspace"><h2>مركز التقارير والطباعة</h2><p>الوصول إلى الكشوفات والإحصائيات وأدوات الإخراج من مكان واحد.</p><div class="teacher-workspace-tools">${tools.map(([id,icon,label,desc])=>`<button type="button" class="secondary" data-report-tool="${id}"><span aria-hidden="true">${icon}</span><strong>${label}</strong><small>${desc}</small></button>`).join('')}<button type="button" class="secondary" id="studentReportsLink"><span aria-hidden="true">▤</span><strong>تقارير غيابات الطلبة</strong><small>الخلاصات الشهرية والتراكمية ومصمم الكشوفات</small></button></div><p class="notice">تقارير الطلبة تتطلب تسجيل الدخول إلى شؤون الطلبة. كشف النصاب يعرض البيانات الحالية ولا يمثل سجل الدوام الفعلي.</p></div>`;
+ document.querySelectorAll('[data-report-tool]').forEach(b=>b.onclick=()=>{page=b.dataset.reportTool;render()});
+ document.getElementById('studentReportsLink').onclick=()=>{location.href='./student-affairs.html?v=24&tab=reports'};
+}
 function timetableHome(){
  const expected=db.assignments.reduce((n,a)=>n+Math.max(0,Number(a.weeklyPeriods)||0),0),actual=db.timetable.length;
  const tools=[['constraints','⛭','قيود المدرسين','ضبط التفرغ والحدود اليومية'],['advanced','◇','القيود المتقدمة','قواعد توزيع الحصص'],['fixed','♧','الحصص المثبتة','تحديد الحصص الثابتة'],['feasibility','◎','فحص الجدوى','فحص إمكانية التوليد'],['generator','✦','توليد الجدول','إنشاء جدول الحصص'],['gapDiagnosis','⌕','تشخيص الفراغات','مراجعة الحصص غير الموزعة'],['workspaceTT','▦','مساحة عمل الجدول','عرض الجدول وتعديله'],['printSetup','▧','التصميم والطباعة','إعداد المخرجات الرسمية']];
