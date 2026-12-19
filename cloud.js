@@ -227,6 +227,7 @@ if(typeof origSave==='function'){window.save=function(){const r=origSave.apply(t
 if(configured&&session?.access_token){list().catch(()=>{}).finally(()=>{setStatus(sync.school?(online()?'busy':'offline'):'off');if(sync.school){startLoop();setTimeout(()=>pull().then(push),1200)}})}
 else setStatus(configured?'login':'off');
 window.MASAR_SYNC={push,pull,state:()=>({status,sync,conflict}),hashNow};
+window.NippurCloudAccount=Object.freeze({open:show,summary:()=>({configured:!!configured,signedIn:!!session?.access_token,linked:!!sync.school,role:sync.role||null,auto:!!sync.auto,status:String(status||'off')})});
 window.NippurStudentBridge=Object.freeze({
  async connect(){
   if(!configured||!session||!sync.school)throw Error('اربط المدرسة وسجل الدخول أولاً');
