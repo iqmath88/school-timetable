@@ -1,14 +1,14 @@
 (()=>{"use strict";
 function mount(){
  const link=document.querySelector('[data-student-cloud]')||document.querySelector('a[href="student-affairs.html"]');if(!link)return;
- link.textContent="شؤون الطلبة — تجريبي";
+ link.textContent="دخول شؤون الطلبة";
  link.addEventListener("click",async e=>{
  e.preventDefault();
- const dialog=document.createElement("dialog");dialog.dir="rtl";dialog.style.cssText="width:min(95vw,850px);max-height:90vh;overflow:auto";
+ const host=document.querySelector("[data-student-workspace]");const dialog=document.createElement(host?"section":"dialog");dialog.dir="rtl";if(host){dialog.className="student-workspace";dialog.open=true;dialog.close=()=>{dialog.open=false;dialog.dispatchEvent(new Event("close"));host.hidden=false;link.hidden=false;};}else dialog.style.cssText="width:min(95vw,850px);max-height:90vh;overflow:auto";
  const title=document.createElement("h2");title.textContent="شؤون الطلبة | سجل الطلبة";
- const close=document.createElement("button");close.textContent="إغلاق";close.onclick=()=>dialog.close();
+ const close=document.createElement("button");close.textContent="تسجيل الخروج";close.onclick=()=>dialog.close();
  const msg=document.createElement("p");msg.setAttribute("role","status");msg.textContent="جارٍ التحقق من الاتصال";
- const body=document.createElement("div");dialog.append(title,close,msg,body);document.body.append(dialog);dialog.addEventListener("close",()=>dialog.remove(),{once:true});dialog.showModal();
+ const body=document.createElement("div");dialog.append(title,close,msg,body);(host||document.body).append(dialog);dialog.addEventListener("close",()=>dialog.remove(),{once:true});if(host){link.hidden=true;}else dialog.showModal();
  try{
  const login=document.createElement("form");const email=document.createElement("input");email.type="email";email.required=true;email.placeholder="بريد حساب الإدارة";email.autocomplete="username";const password=document.createElement("input");password.type="password";password.required=true;password.placeholder="كلمة المرور";password.autocomplete="current-password";const submit=document.createElement("button");submit.textContent="دخول شؤون الطلبة";login.append(email,password,submit);body.append(login);msg.textContent="سجل الدخول بحساب إدارة Masar School 1";
  const session=await new Promise((resolve,reject)=>{dialog.addEventListener("close",()=>reject(Error("أغلقت النافذة")),{once:true});login.onsubmit=async e=>{e.preventDefault();submit.disabled=true;try{const pending=window.NippurMasarSession.connect({url:"https://uyzytmghqaidaeowdqiw.supabase.co",anonKey:"sb_publishable_N6YovBlaaoRaqgXlbBVHxg_NL6YpOcM"},email.value,password.value);password.value="";const session=await pending;if(!dialog.open){session.close();return;}resolve(session);}catch(err){msg.textContent=err.message;}finally{submit.disabled=false;}};});
@@ -53,6 +53,7 @@ function mount(){
  const read=document.createElement("button");read.textContent="استرجاع غيابات التاريخ";read.type="button";const result=document.createElement("div");body.append(read,result);
  read.onclick=async()=>{if(!date.value){msg.textContent="حدد التاريخ";return;}read.disabled=true;try{const rows=await api.listAttendance(date.value);result.replaceChildren();for(const a of rows){const p=document.createElement("p");p.textContent=(students.find(s=>s.id===a.student_id)?.name||"طالب غير معروض")+" — "+(a.period?"الحصة "+a.period:"يوم كامل")+" — "+({present:"حاضر",absent:"غائب",excused:"مجاز"}[a.status]||a.status);result.append(p);}msg.textContent="تم الاسترجاع: "+rows.length+" سجل (حد العرض 1000)";}catch(err){msg.textContent="تعذر الاسترجاع: "+err.message;}finally{read.disabled=false;}};
 
+ if(host){const groups=[["سجل الطلبة",[search,table,roster,manage,card]],["الغيابات",[form,batch,read,result]],["الأعذار والتصحيح",[correction]],["استيراد البيانات",[imp,history]],["التقارير والكشوفات",[reports]],["التكامل",[integration,mapping,audit]]];const nav=document.createElement("nav");nav.className="student-tabs";nav.setAttribute("aria-label","أقسام شؤون الطلبة");const panels=groups.map(([label,nodes],i)=>{const section=document.createElement("section");section.className="student-tab-panel";section.hidden=i!==0;const heading=document.createElement("h3");heading.textContent=label;section.append(heading,...nodes);body.append(section);const button=document.createElement("button");button.type="button";button.textContent=label;button.setAttribute("aria-pressed",String(i===0));nav.append(button);return {section,button};});for(const p of panels)p.button.onclick=()=>{for(const q of panels){q.section.hidden=q!==p;q.button.setAttribute("aria-pressed",String(q===p));}};body.prepend(nav);title.textContent="شؤون الطلبة";} 
  }catch(err){msg.textContent="تعذر الاتصال: "+err.message;}
  });
 }
