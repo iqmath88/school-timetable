@@ -265,6 +265,7 @@ function school(){
  connectEl.onclick=()=>{page='studentHome';render();};
  logoutEl.onclick=()=>{window.NippurMasarSession?.logout();render();};
  const session=window.NippurMasarSession?.get();
+ if(!session&&window.NippurCloudAccount?.summary?.().signedIn){stateEl.textContent='تحقق من الدخول المشترك';connectEl.textContent='فتح شؤون الطلبة';}
  if(session){connectEl.textContent='فتح شؤون الطلبة';logoutEl.hidden=false;stateEl.textContent='جارٍ التحديث';statsEl.textContent='جارٍ قراءة السجلات السحابية';const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Baghdad',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const part=k=>today.find(p=>p.type===k).value;const date=part('year')+'-'+part('month')+'-'+part('day');session.api.dashboardStats(date).then(r=>{if(!countEl.isConnected||window.NippurMasarSession.get()!==session)return;countEl.textContent=r.students;stateEl.textContent='شعب العام 2026–2027';statsEl.textContent=r.date+' | غياب يوم كامل: '+r.absent+' طالب | مجاز: '+r.excused+' طالب | حصص غياب: '+r.absentLessons+' | حسب السجلات المدخلة فقط';}).catch(()=>{if(countEl.isConnected){stateEl.textContent='تعذر التحديث';statsEl.textContent='تعذر قراءة البيانات؛ تحقق من الاتصال والجلسة.';}});}
  const homeAuditButton=document.getElementById('homeAuditButton');if(homeAuditButton)homeAuditButton.onclick=runHomeAudit;
  document.querySelectorAll('[data-home-page]').forEach(b=>b.onclick=()=>{if(b.dataset.homePage==='studentAffairs'){page='studentHome';render();return;}page=b.dataset.homePage;render();window.scrollTo({top:0,behavior:'smooth'})});
@@ -336,9 +337,11 @@ function subjects(){
   document.querySelectorAll('[data-edit-sub]').forEach(b=>b.onclick=()=>editSubject(b.dataset.editSub));
   document.querySelectorAll('[data-del-sub]').forEach(b=>b.onclick=()=>{if(db.assignments.some(a=>a.subjectId===b.dataset.delSub))return alert('لا يمكن حذف مادة مرتبطة بتكليف');db.subjects=db.subjects.filter(x=>x.id!==b.dataset.delSub);save();subjects()});
 document.querySelectorAll('[data-rule-sub]').forEach(b=>b.onclick=()=>editSubjectRule(b.dataset.ruleSub));}
+let studentInitialTab=null;
 function studentHome(){
  const host=document.getElementById('workspace');
  host.innerHTML='<h2>شؤون الطلبة</h2><p>سجل الطلبة والغيابات والتقارير المدرسية.</p><button type="button" data-student-cloud>دخول شؤون الطلبة</button><div data-student-workspace></div>';
+ if(studentInitialTab){host.dataset.studentInitialTab=studentInitialTab;studentInitialTab=null;}else delete host.dataset.studentInitialTab;
  if(window.NippurStudentWorkspace)window.NippurStudentWorkspace.mount(host);
  else host.querySelector('[data-student-cloud]').onclick=()=>alert('تعذر تحميل وحدة شؤون الطلبة. أعد تحميل التطبيق.');
 }
@@ -355,7 +358,7 @@ function reportHome(){
  const tools=[['printSetup','▧','تصميم وطباعة الجداول','إعداد مخرجات جدول المدرسة والمدرس والشعبة'],['teacherHome','♙','كشف النصاب الأسبوعي','عرض الحصص المكلفة والمجدولة لكل مدرس'],['workspaceTT','▦','الجداول المعتمدة للمراجعة','فتح مساحة عمل الجدول الحالية']];
  $('#workspace').innerHTML=`<div class="teacher-workspace"><h2>مركز التقارير والطباعة</h2><p>الوصول إلى الكشوفات والإحصائيات وأدوات الإخراج من مكان واحد.</p><div class="teacher-workspace-tools">${tools.map(([id,icon,label,desc])=>`<button type="button" class="secondary" data-report-tool="${id}"><span aria-hidden="true">${icon}</span><strong>${label}</strong><small>${desc}</small></button>`).join('')}<button type="button" class="secondary" id="studentReportsLink"><span aria-hidden="true">▤</span><strong>تقارير غيابات الطلبة</strong><small>الخلاصات الشهرية والتراكمية ومصمم الكشوفات</small></button></div><p class="notice">تقارير الطلبة تتطلب تسجيل الدخول إلى شؤون الطلبة. كشف النصاب يعرض البيانات الحالية ولا يمثل سجل الدوام الفعلي.</p></div>`;
  document.querySelectorAll('[data-report-tool]').forEach(b=>b.onclick=()=>{page=b.dataset.reportTool;render()});
- document.getElementById('studentReportsLink').onclick=()=>{page='studentHome';render()};
+ document.getElementById('studentReportsLink').onclick=()=>{studentInitialTab='reports';page='studentHome';render()};
 }
 function timetableHome(){
  const expected=db.assignments.reduce((n,a)=>n+Math.max(0,Number(a.weeklyPeriods)||0),0),actual=db.timetable.length;
