@@ -2,7 +2,7 @@ name: Student Affairs tests
 on:
   workflow_dispatch:
   push:
-    branches: ['main', 'feature/student-affairs-1']
+    branches: ['main', 'feature/student-affairs-1', 'feature/attendance-interface-1-7']
   pull_request:
     paths: ['student-affairs*', 'app.js', 'storage.js', 'sw.js', 'index.html', '.github/workflows/student-affairs.yml']
 permissions:
