@@ -180,12 +180,11 @@ function wireBackupProtection(){
 
 const pages=[['school','لوحة التحكم'],['liveBoard','الدوام اليومي والشواغر'],['schoolSettings','إعدادات المدرسة'],['days','2. الأيام والحصص'],['sections','3. المراحل والشعب'],['subjects','4. المواد'],['teachers','5. المدرسون'],['loads','6. حصص المراحل'],['assignments','7. إدارة التكليفات'],['audit','8. تدقيق التكليفات'],['matrix','مصفوفة الحصص'],['constraints','9. قيود المدرسين'],['advanced','10. القيود المتقدمة'],['fixed','11. الحصص المثبتة'],['feasibility','12. فحص الجدوى'],['generator','13. توليد الجدول'],['workspaceTT','14. مساحة عمل الجدول'],['gapDiagnosis','15. تشخيص الفراغات'],['printSetup','16. التصميم والطباعة']];
 const navigationGroups=[
- ['الإعداد الأساسي',['school','schoolSettings','days','sections','subjects','loads']],
- ['إدارة الدوام اليومي',['liveBoard']],
- ['المدرسون والتكليفات',['teachers','assignments','matrix','audit']],
- ['القيود',['constraints','advanced','fixed']],
- ['التوليد والتشخيص',['feasibility','generator','gapDiagnosis']],
- ['الجداول والطباعة',['workspaceTT','printSetup']]
+ ['لوحة التحكم',['school']],
+ ['شؤون التدريسيين',['teachers','assignments','matrix','audit','liveBoard']],
+ ['جدول الحصص',['workspaceTT','constraints','advanced','fixed','feasibility','generator','gapDiagnosis']],
+ ['التقارير والطباعة',['printSetup']],
+ ['الإعدادات',['schoolSettings','days','sections','subjects','loads']]
 ];
 const glassIcons={school:'✧',liveBoard:'◷',schoolSettings:'⚙',days:'◷',sections:'▦',subjects:'◈',loads:'▤',teachers:'♙',assignments:'⇄',matrix:'▦',audit:'✓',constraints:'⛭',advanced:'◇',fixed:'♧',feasibility:'◎',generator:'✦',gapDiagnosis:'⌕',workspaceTT:'▦',printSetup:'▧'};
 function closeMobileMenu(){document.body.classList.remove('sidebar-open');const toggle=document.getElementById('menuToggle'),shade=document.getElementById('sidebarBackdrop');if(toggle)toggle.setAttribute('aria-expanded','false');if(shade)shade.hidden=true}
@@ -194,9 +193,10 @@ let navOpenGroup=(()=>{try{return Math.max(0,Math.min(navigationGroups.length-1,
 function glassSidebar(){const side=document.getElementById('sideNavigation');if(!side)return;
  const currentGroup=navigationGroups.findIndex(g=>g[1].includes(page));
  if(currentGroup>=0&&navOpenGroup===-2)navOpenGroup=currentGroup;
- side.innerHTML=navigationGroups.map((group,i)=>{const open=navOpenGroup===i;const active=group[1].includes(page);return `<div class="side-group ${open?'group-open':''}"><button type="button" class="side-group-trigger ${active?'group-active':''}" data-nav-group="${i}" aria-expanded="${open}" aria-controls="nav-group-${i}" title="${group[0]}"><span class="glass-icon group-symbol" aria-hidden="true">${['✧','◷','♙','⛭','✦','▤'][i]||'•'}</span><span class="group-label">${group[0]}</span><span class="group-chevron" aria-hidden="true">${open?'⌄':'‹'}</span></button><div class="side-group-items" id="nav-group-${i}" ${open?'':'hidden'}>${group[1].map(id=>{const item=pages.find(p=>p[0]===id);const label=item[1].replace(/^\d+\.\s*/, '');return `<button type="button" title="${label}" aria-label="${label}" class="side-link ${page===id?'selected':''}" data-side-page="${id}" ${page===id?'aria-current="page"':''}><span class="glass-icon side-icon" aria-hidden="true">${glassIcons[id]||'◇'}</span><span>${label}</span>${page===id?'<span class="side-active-dot"></span>':''}</button>`}).join('')}</div></div>`}).join('');
- side.querySelectorAll('[data-nav-group]').forEach(btn=>btn.onclick=()=>{const i=+btn.dataset.navGroup;navOpenGroup=navOpenGroup===i?-1:i;try{sessionStorage.setItem(NAV_GROUP_KEY,String(navOpenGroup))}catch(e){};glassSidebar()});
- side.querySelectorAll('[data-side-page]').forEach(btn=>btn.onclick=()=>{page=btn.dataset.sidePage;closeMobileMenu();render();window.scrollTo({top:0,behavior:'smooth'})});
+ const buttons=navigationGroups.map((group,i)=>{const active=group[1].includes(page);return `<button type="button" class="side-group-trigger ${active?'group-active':''}" data-nav-group="${i}" ${active?'aria-current="page"':''}><span class="glass-icon group-symbol" aria-hidden="true">${['✧','♙','▦','▧','⚙'][i]}</span><span class="group-label">${group[0]}</span></button>`});
+ buttons.splice(1,0,'<a class="side-group-trigger" href="./student-affairs.html?v=20" style="text-decoration:none"><span class="glass-icon group-symbol" aria-hidden="true">♧</span><span class="group-label">شؤون الطلبة</span></a>');
+ side.innerHTML=buttons.join('');
+ side.querySelectorAll('[data-nav-group]').forEach(btn=>btn.onclick=()=>{page=navigationGroups[+btn.dataset.navGroup][1][0];closeMobileMenu();render();window.scrollTo({top:0,behavior:'smooth'})});
  const toggle=document.getElementById('menuToggle'),shade=document.getElementById('sidebarBackdrop');if(toggle&&!toggle.dataset.bound){toggle.dataset.bound='1';toggle.onclick=()=>{const open=!document.body.classList.contains('sidebar-open');document.body.classList.toggle('sidebar-open',open);toggle.setAttribute('aria-expanded',String(open));if(shade)shade.hidden=!open}}if(shade&&!shade.dataset.bound){shade.dataset.bound='1';shade.onclick=closeMobileMenu}
 }
 
