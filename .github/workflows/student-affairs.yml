@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test student-affairs-core.test.js student-affairs-batch.test.js student-affairs-rest.test.js student-affairs-masar.test.js teacher-duty-core.test.js student-affairs-rollover.test.js academic-studio-core.test.js
+      - run: node --test student-affairs-core.test.js student-affairs-batch.test.js student-affairs-rest.test.js student-affairs-masar.test.js teacher-duty-core.test.js student-affairs-rollover.test.js academic-studio-core.test.js academic-studio-batch.test.js
       - run: |
           for f in academic-studio*.js student-affairs*.js cloud.js storage.js app.js sw.js; do node --check "$f" || exit 1; done
   browser-smoke:
