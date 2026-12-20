@@ -3,7 +3,7 @@ on:
   push:
     branches: ['main', 'feature/backup-vault-security']
   pull_request:
-    paths: ['SUPABASE_SETUP.sql','SUPABASE_STUDENT_AFFAIRS_DRAFT.sql','tests/security-rls-*.sql','.github/workflows/store-security.yml']
+    paths: ['SUPABASE_SETUP.sql','SUPABASE_STUDENT_AFFAIRS_DRAFT.sql','tests/security-rls-*.sql','NIPPUR_STORE_SECURITY_AUDIT_READ_ONLY.sql','.github/workflows/store-security.yml']
 permissions:
   contents: read
 jobs:
@@ -34,3 +34,4 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f SUPABASE_SETUP.sql
           psql -v ON_ERROR_STOP=1 -f SUPABASE_STUDENT_AFFAIRS_DRAFT.sql
           psql -v ON_ERROR_STOP=1 -f tests/security-rls-check.sql
+          psql -v ON_ERROR_STOP=1 -f NIPPUR_STORE_SECURITY_AUDIT_READ_ONLY.sql > /tmp/security-inventory.log
