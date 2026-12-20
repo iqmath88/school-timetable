@@ -1,0 +1,36 @@
+name: Store security isolation tests
+on:
+  push:
+    branches: ['main', 'feature/backup-vault-security']
+  pull_request:
+    paths: ['SUPABASE_SETUP.sql','SUPABASE_STUDENT_AFFAIRS_DRAFT.sql','tests/security-rls-*.sql','.github/workflows/store-security.yml']
+permissions:
+  contents: read
+jobs:
+  fixture-rls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: nippur_security
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nippur_security"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: fixture-only
+      PGDATABASE: nippur_security
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          psql -v ON_ERROR_STOP=1 -f tests/security-rls-fixture.sql
+          psql -v ON_ERROR_STOP=1 -f SUPABASE_SETUP.sql
+          psql -v ON_ERROR_STOP=1 -f SUPABASE_STUDENT_AFFAIRS_DRAFT.sql
+          psql -v ON_ERROR_STOP=1 -f tests/security-rls-check.sql

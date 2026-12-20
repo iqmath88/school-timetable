@@ -1,0 +1,21 @@
+const {chromium,webkit}=require("playwright"),assert=require("node:assert/strict"),fs=require("node:fs/promises");
+(async()=>{for(const engine of [chromium,webkit]){const browser=await engine.launch();try{
+const page=await browser.newPage({viewport:{width:1280,height:900},acceptDownloads:true,serviceWorkers:"block"});const base="http://127.0.0.1:8765/";
+await page.route("**/*",r=>r.request().url().startsWith(base)?r.continue():r.abort());
+await page.goto(base+"index.html");await page.waitForFunction(()=>window.NippurCloudAccount&&window.NippurBackupVault&&window.MASAR_CLOUD_BRIDGE&&MStore.mode==="idb");
+await page.evaluate(()=>{window.__MASAR_AUTO={confirm:true};db.school.name="مدرسة النسخة التجريبية";save();window.schoolSettings();});await page.waitForFunction(()=>MStore.pending===0);
+const panel=page.locator("#vaultPanel");await panel.locator("summary").click();
+const pass="synthetic passphrase 2026";await panel.locator("#vaultPass").fill(pass);await panel.locator("#vaultConfirm").fill(pass);
+const dlPromise=page.waitForEvent("download");await panel.locator("#vaultExport").click();const dl=await dlPromise;const raw=await fs.readFile(await dl.path());assert.ok(!raw.toString().includes("مدرسة النسخة التجريبية"));assert.equal(JSON.parse(raw).format,"nippur-encrypted-timetable");
+await page.evaluate(()=>{db.school.name="مدرسة الوضع الحالي";save();});await page.waitForFunction(()=>MStore.pending===0);
+await panel.locator("#vaultFile").setInputFiles({name:"synthetic.json",mimeType:"application/json",buffer:raw});
+await panel.locator("#vaultPass").fill("wrong passphrase 2026");await panel.locator("#vaultVerify").click();await panel.locator("#vaultStatus").filter({hasText:/تعذر التحقق/}).waitFor();assert.equal(await panel.locator("#vaultRestore").isEnabled(),false);
+await panel.locator("#vaultPass").fill(pass);await panel.locator("#vaultVerify").click();await panel.locator("#vaultStatus").filter({hasText:/نجح التحقق دون تغيير البيانات/}).waitFor();assert.equal(await page.evaluate(()=>db.school.name),"مدرسة الوضع الحالي");
+const stale=await page.evaluate(async()=>{const before=MStore.getItem(KEY);try{await MStore.commitBatch({[KEY]:"invalid"},{[KEY]:"stale"});return false;}catch{return MStore.getItem(KEY)===before;}});assert.equal(stale,true);
+await page.evaluate(()=>{window.__vaultOriginalCloud=window.NippurCloudAccount;window.NippurCloudAccount={summary:()=>({linked:true,signedIn:true})};});
+await panel.locator("#vaultRestore").click();await panel.locator("#vaultStatus").filter({hasText:/افصل المزامنة/}).waitFor();assert.equal(await page.evaluate(()=>db.school.name),"مدرسة الوضع الحالي");await page.evaluate(()=>window.NippurCloudAccount=window.__vaultOriginalCloud);
+await panel.locator("#vaultRestore").click();await page.waitForFunction(()=>db.school.name==="مدرسة النسخة التجريبية");
+assert.equal(await page.evaluate(()=>JSON.parse(MStore.getItem(KEY+"-recovery")).data.school.name),"مدرسة الوضع الحالي");
+await page.reload();await page.waitForFunction(()=>window.MASAR_CLOUD_BRIDGE&&window.NippurBackupVault);assert.equal(await page.evaluate(()=>db.school.name),"مدرسة النسخة التجريبية");assert.equal(await page.evaluate(()=>JSON.parse(MStore.getItem(KEY+"-recovery")).data.school.name),"مدرسة الوضع الحالي");
+console.log(engine.name()+" encrypted backup, wrong password, preview, atomic restore and reload passed");
+}finally{await browser.close();}}})().catch(e=>{console.error(e);process.exitCode=1;});

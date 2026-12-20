@@ -1,9 +1,10 @@
 /* نيبور — Service Worker: يعمل التطبيق بلا إنترنت. الشبكة أولاً (لتصل التحديثات فور رفعها) ثم النسخة المخزنة. */
-const V='nippur-0.9.47.0';
+const V='nippur-0.9.47.1';
 const FILES=[
   "./",
   "access.js",
   "app.js",
+  "backup-vault.js",
   "apple-touch-icon.png",
   "candidate-validator.js",
   "cloud-config.js",

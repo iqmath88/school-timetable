@@ -2,10 +2,10 @@
    تُحمَّل أولاً، وتحمّل بقية ملفات التطبيق بعد جاهزية التخزين. */
 (function(){
 'use strict';
-const VER='09470';
-const SCRIPTS=['dialogs.js','excel-export.js','word-export.js','excel-import.js','app.js','school-day.js','identity.js','print-view.js','output-identity.js','pdf-vector.js','manual-editor.js','storage-ui.js','ui-enhancements.js','cloud-config.js','state-diff.js','student-affairs-core.js','student-affairs-rest.js','cloud.js','student-affairs-sections.js','student-affairs-masar.js','student-affairs-masar-session.js','student-affairs-migration-plan.js','student-affairs-panel.js','mobile.js','access.js','selfcheck.js'];
+const VER='09471';
+const SCRIPTS=['dialogs.js','excel-export.js','word-export.js','excel-import.js','backup-vault.js','app.js','school-day.js','identity.js','print-view.js','output-identity.js','pdf-vector.js','manual-editor.js','storage-ui.js','ui-enhancements.js','cloud-config.js','state-diff.js','student-affairs-core.js','student-affairs-rest.js','cloud.js','student-affairs-sections.js','student-affairs-masar.js','student-affairs-masar-session.js','student-affairs-migration-plan.js','student-affairs-panel.js','mobile.js','access.js','selfcheck.js'];
 const DB_NAME='masar-store',STORE='kv';
-const cache=new Map();let idb=null,mode='localStorage',listeners=[],lastError=null,pending=0;
+const cache=new Map();let idb=null,mode='localStorage',listeners=[],lastError=null,pending=0,batchBusy=false;
 const ls=(()=>{try{return window.localStorage}catch(e){return null}})();
 const isOurs=k=>/^(school-timetable-v01|masar-)/.test(k);
 
@@ -32,10 +32,27 @@ function persist(op){
 }
 const MStore={
   getItem(k){k=String(k);if(mode==='idb')return cache.has(k)?cache.get(k):null;return ls?ls.getItem(k):null},
-  setItem(k,v){k=String(k);v=String(v);
+  setItem(k,v){if(batchBusy)throw Error('storage-transaction-busy');k=String(k);v=String(v);
     if(mode==='idb'){cache.set(k,v);persist(s=>s.put(v,k))}else{if(!ls)throw new Error('no-storage');ls.setItem(k,v)}
     listeners.forEach(f=>{try{f(k)}catch(_){}})},
-  removeItem(k){k=String(k);if(mode==='idb'){cache.delete(k);persist(s=>s.delete(k))}else if(ls)ls.removeItem(k)},
+  removeItem(k){if(batchBusy)throw Error('storage-transaction-busy');k=String(k);if(mode==='idb'){cache.delete(k);persist(s=>s.delete(k))}else if(ls)ls.removeItem(k)},
+  async commitBatch(entries,expected){
+    if(mode!=='idb'||!idb)throw Error('الاستعادة الآمنة تتطلب IndexedDB');
+    if(batchBusy)throw Error('عملية تخزين أخرى قيد التنفيذ');
+    const pairs=Object.entries(entries);if(!pairs.length||pairs.some(([k,v])=>!isOurs(k)||typeof v!=='string')||Object.keys(expected).some(k=>!isOurs(k)))throw Error('مفاتيح تخزين غير صالحة');
+    batchBusy=true;try{
+      await new Promise((resolve,reject)=>{
+        const t=idb.transaction(STORE,'readwrite'),s=t.objectStore(STORE);let reason=null;
+        t.oncomplete=resolve;t.onabort=()=>reject(reason||t.error||Error('transaction aborted'));t.onerror=()=>{};
+        const checks=Object.entries(expected);let remaining=checks.length;
+        function commit(){try{for(const [k,v] of pairs)s.put(v,k);}catch(e){reason=e;t.abort();}}
+        if(!remaining){commit();return;}
+        for(const [k,v] of checks){const q=s.get(k);q.onsuccess=()=>{if(reason)return;if((q.result??null)!==v){reason=Error('تغيرت البيانات منذ المعاينة؛ أعد المحاولة');t.abort();return;}if(--remaining===0)commit();};}
+      });
+      for(const [k,v] of pairs)cache.set(k,v);
+    }finally{batchBusy=false;}
+    for(const [k] of pairs)listeners.forEach(f=>{try{f(k)}catch(_){}});
+  },
   get mode(){return mode},get lastError(){return lastError},get pending(){return pending},
   onWrite(f){listeners.push(f)},
   keys(){return mode==='idb'?[...cache.keys()]:(ls?Object.keys(ls):[])},

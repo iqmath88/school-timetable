@@ -2,9 +2,9 @@ name: Student Affairs tests
 on:
   workflow_dispatch:
   push:
-    branches: ['main', 'feature/student-affairs-1', 'feature/attendance-interface-1-7', 'feature/warning-studio-2-3', 'fix/student-card-pdf', 'feature/student-comprehensive-report', 'feature/easy-warning-reports', 'fix/student-workspace-loader', 'feature/student-roster-actions', 'feature/store-readiness-privacy']
+    branches: ['main', 'feature/student-affairs-1', 'feature/attendance-interface-1-7', 'feature/warning-studio-2-3', 'fix/student-card-pdf', 'feature/student-comprehensive-report', 'feature/easy-warning-reports', 'fix/student-workspace-loader', 'feature/student-roster-actions', 'feature/store-readiness-privacy', 'feature/backup-vault-security']
   pull_request:
-    paths: ['student-affairs*', 'student-roster-edit.test.cjs', 'report-pdf*', 'app.js', 'storage.js', 'sw.js', 'index.html', '.github/workflows/student-affairs.yml']
+    paths: ['student-affairs*', 'backup-vault*', 'student-roster-edit.test.cjs', 'report-pdf*', 'app.js', 'storage.js', 'sw.js', 'index.html', '.github/workflows/student-affairs.yml']
 permissions:
   contents: read
 jobs:
@@ -16,7 +16,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test student-affairs-core.test.js student-affairs-batch.test.js student-affairs-rest.test.js student-affairs-masar.test.js student-affairs-session.test.js teacher-duty-core.test.js student-affairs-rollover.test.js
+      - run: node --test backup-vault.test.js student-affairs-core.test.js student-affairs-batch.test.js student-affairs-rest.test.js student-affairs-masar.test.js student-affairs-session.test.js teacher-duty-core.test.js student-affairs-rollover.test.js
       - run: |
           for f in student-affairs*.js report-pdf*.js cloud.js storage.js app.js sw.js; do node --check "$f" || exit 1; done
   browser-smoke:
@@ -36,3 +36,4 @@ jobs:
           node student-affairs-browser.test.cjs
           node student-workspace-loader.test.cjs
           node student-roster-edit.test.cjs
+          node backup-vault-browser.test.cjs

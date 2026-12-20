@@ -1,4 +1,4 @@
-const APP_VERSION='0.9.47.0';
+const APP_VERSION='0.9.47.1';
 const KEY='school-timetable-v01';
 const stageDefaults=[['الأول',1,'#587B9B'],['الثاني',2,'#6F8F72'],['الثالث',3,'#9A7B60'],['الرابع',4,'#7D7398'],['الخامس',5,'#A16F78'],['السادس',6,'#557F83']];
 const defaultDays=[['الأحد',7,true],['الاثنين',7,true],['الثلاثاء',6,true],['الأربعاء',7,true],['الخميس',5,true],['الجمعة',0,false],['السبت',0,false]];
@@ -170,12 +170,31 @@ function wireVersions(){
 
 function backupProtectionUI(){
  const last=(()=>{try{return MStore.getItem(BACKUP_DATE_KEY)}catch(e){return null}})();
- return `<section class="backup-protection glass-surface"><h3>حماية بيانات المدرسة</h3><p>يُحفظ العمل في هذا المتصفح. حذف بيانات Safari أو تبديل الجهاز قد يفقد النسخة المحلية؛ احفظ ملف JSON خارج الجهاز بانتظام.</p><p><strong>آخر تصدير بدأ من التطبيق:</strong> ${last?esc(new Date(last).toLocaleString('ar-IQ')):'لا يوجد تصدير مسجل'}</p><p class="backup-disclaimer">التاريخ يعني بدء تنزيل الملف، وليس تأكيد حفظه في «الملفات» أو iCloud.</p><div class="actions"><button type="button" id="backupNow">تصدير نسخة مؤرخة</button><button type="button" class="secondary" id="storagePersist">طلب تخزين دائم</button></div><p id="storageProtectionStatus" role="status"></p></section>`;
+ return `<section class="backup-protection glass-surface"><h3>حماية بيانات المدرسة</h3><p>يُحفظ العمل في هذا المتصفح. حذف بيانات Safari أو تبديل الجهاز قد يفقد النسخة المحلية؛ احفظ ملف JSON خارج الجهاز بانتظام.</p><p><strong>آخر تصدير بدأ من التطبيق:</strong> ${last?esc(new Date(last).toLocaleString('ar-IQ')):'لا يوجد تصدير مسجل'}</p><p class="backup-disclaimer">التاريخ يعني بدء تنزيل الملف، وليس تأكيد حفظه في «الملفات» أو iCloud.</p><div class="actions"><button type="button" id="backupNow">تصدير نسخة مؤرخة</button><button type="button" class="secondary" id="storagePersist">طلب تخزين دائم</button></div><p id="storageProtectionStatus" role="status"></p><details id="vaultPanel"><summary>نسخ مشفرة والتحقق من الاستعادة</summary><p>نسخة مساحة عمل الجداول الحالية فقط، لا تشمل سجلات الطلبة السحابية أو حسابات الدخول. احتفظ بعبارة المرور في مكان آمن؛ لا يمكن استعادتها.</p><label for="vaultPass">عبارة المرور (12 حرفاً على الأقل)</label><input id="vaultPass" type="password" autocomplete="new-password" minlength="12" maxlength="200"><label for="vaultConfirm">تأكيد عبارة المرور للتصدير</label><input id="vaultConfirm" type="password" autocomplete="new-password" maxlength="200"><div class="actions"><button type="button" id="vaultExport">تنزيل نسخة مشفرة</button></div><label for="vaultFile">ملف النسخة المشفرة للتحقق</label><input id="vaultFile" type="file" accept=".json,application/json"><div class="actions"><button type="button" id="vaultVerify">تحقق من النسخة</button><button type="button" class="secondary" id="vaultRestore" disabled>استعادة محلية بعد التحقق</button></div><p id="vaultStatus" role="status" aria-live="polite"></p></details></section>`;
 }
 function wireBackupProtection(){
  const b=document.getElementById('backupNow');if(b)b.onclick=exportSafeBackup;
  const p=document.getElementById('storagePersist');if(p)p.onclick=requestPersistentStorage;
- showStorageProtection();
+ showStorageProtection();wireVault();
+}
+function wireVault(){
+ const panel=document.getElementById('vaultPanel');if(!panel)return;
+ const pass=panel.querySelector('#vaultPass'),confirmPass=panel.querySelector('#vaultConfirm'),file=panel.querySelector('#vaultFile'),exp=panel.querySelector('#vaultExport'),verify=panel.querySelector('#vaultVerify'),restore=panel.querySelector('#vaultRestore'),out=panel.querySelector('#vaultStatus');
+ let verified=null,busy=false;const vault=window.NippurBackupVault;
+ function clearVerified(){verified=null;restore.disabled=true;}
+ file.onchange=clearVerified;pass.oninput=clearVerified;
+ panel.addEventListener('toggle',()=>{if(!panel.open){clearVerified();pass.value=confirmPass.value='';}});
+ function lock(){if(busy)return false;busy=true;exp.disabled=verify.disabled=restore.disabled=file.disabled=pass.disabled=confirmPass.disabled=true;return true;}
+ function unlock(){busy=false;exp.disabled=verify.disabled=file.disabled=pass.disabled=confirmPass.disabled=false;restore.disabled=!verified;}
+ exp.onclick=async()=>{if(!lock())return;try{clearVerified();if(pass.value!==confirmPass.value)throw Error('عبارتا المرور غير متطابقتين');if(!vault)throw Error('وحدة التشفير غير متاحة');const sealed=await vault.seal(structuredClone(db),pass.value);if(!panel.isConnected||!panel.open)return;downloadJsonData(sealed,'nippur-encrypted-'+new Date().toISOString().slice(0,10)+'.json');out.textContent='بدأ تنزيل النسخة المشفرة؛ تأكد من حفظ الملف وعبارة المرور.';}catch(e){out.textContent=e.message;}finally{pass.value=confirmPass.value='';unlock();}};
+ verify.onclick=async()=>{if(!lock())return;clearVerified();try{if(!vault||!file.files[0]||file.files[0].size>vault.maxFileBytes)throw Error('اختر ملف نسخة مشفرة صالحاً');const data=await vault.open(JSON.parse(await file.files[0].text()),pass.value);if(!panel.isConnected||!panel.open)return;verified=data;out.textContent='نجح التحقق دون تغيير البيانات — المدرسة: '+String(data.school.name||'بدون اسم')+' | المدرسون: '+data.teachers.length+' | الشعب: '+data.sections.length+' | الحصص: '+data.timetable.length;}catch(e){out.textContent='تعذر التحقق: '+e.message;}finally{pass.value=confirmPass.value='';unlock();}};
+ restore.onclick=async()=>{if(!verified||!lock())return;try{const checked=verified;const cloud=window.NippurCloudAccount?.summary?.();if(!cloud||cloud.linked||cloud.signedIn)throw Error('سجل الخروج وافصل المزامنة السحابية قبل الاستعادة المحلية');if(typeof MStore.commitBatch!=='function'||MStore.mode!=='idb')throw Error('الاستعادة الآمنة تتطلب IndexedDB');
+ const previous=JSON.stringify(db);const stored=MStore.getItem(KEY),workspaces=MStore.getItem(WORKSPACE_KEY),oldRecovery=MStore.getItem(RECOVERY_KEY);const w=readWorkspaces();const active=w.items.find(x=>x.id===w.active);if(!active)throw Error('مساحة العمل الحالية غير صالحة');
+ const incoming=migrate(structuredClone(checked));if(!(await masarConfirm('استعادة النسخة المحلية للمدرسة '+String(incoming.school.name||'بدون اسم')+'؟ ستُستبدل بيانات مساحة العمل الحالية فقط، مع حفظ نقطة رجوع.')))return;
+ const c=window.NippurCloudAccount?.summary?.();if(!panel.isConnected||!panel.open||!c||c.linked||c.signedIn||JSON.stringify(db)!==previous||MStore.getItem(KEY)!==stored||MStore.getItem(WORKSPACE_KEY)!==workspaces)throw Error('تغيرت البيانات أو حالة الاتصال؛ أعد المعاينة');
+ const entries={[KEY]:JSON.stringify(incoming),[RECOVERY_KEY]:JSON.stringify({savedAt:new Date().toISOString(),reason:'قبل استعادة النسخة المشفرة',data:JSON.parse(previous)})};if(w.items.length>1){active.data=structuredClone(incoming);entries[WORKSPACE_KEY]=JSON.stringify(w);}
+ await MStore.commitBatch(entries,{[KEY]:stored,[WORKSPACE_KEY]:workspaces,[RECOVERY_KEY]:oldRecovery});db=incoming;clearVerified();render();alert('تمت الاستعادة المحلية وحفظ نقطة الرجوع. لم يتم رفع البيانات إلى السحابة.');
+ }catch(e){out.textContent='تعذرت الاستعادة: '+e.message;}finally{unlock();}};
 }
 
 const pages=[['school','لوحة التحكم'],['studentHome','شؤون الطلبة'],['teacherHome','نظرة عامة'],['timetableHome','نظرة عامة'],['reportHome','مركز التقارير'],['settingsHome','نظرة عامة'],['liveBoard','الدوام اليومي والشواغر'],['schoolSettings','إعدادات المدرسة'],['days','2. الأيام والحصص'],['sections','3. المراحل والشعب'],['subjects','4. المواد'],['teachers','5. المدرسون'],['loads','6. حصص المراحل'],['assignments','7. إدارة التكليفات'],['audit','8. تدقيق التكليفات'],['matrix','مصفوفة الحصص'],['constraints','9. قيود المدرسين'],['advanced','10. القيود المتقدمة'],['fixed','11. الحصص المثبتة'],['feasibility','12. فحص الجدوى'],['generator','13. توليد الجدول'],['workspaceTT','14. مساحة عمل الجدول'],['gapDiagnosis','15. تشخيص الفراغات'],['printSetup','16. التصميم والطباعة']];
