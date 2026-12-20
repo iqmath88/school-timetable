@@ -1,0 +1,39 @@
+name: Masar production-policy hardening fixture
+on:
+  push:
+    branches: ['main','feature/masar-audited-hardening']
+    paths: ['NIPPUR_MASAR_SECURITY_HARDENING_DRAFT.sql','tests/masar-hardening-*.sql','.github/workflows/masar-hardening.yml']
+  pull_request:
+    paths: ['NIPPUR_MASAR_SECURITY_HARDENING_DRAFT.sql','tests/masar-hardening-*.sql','.github/workflows/masar-hardening.yml']
+permissions:
+  contents: read
+jobs:
+  postgres-fixture:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: nippur_hardening_fixture
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres -d nippur_hardening_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: fixture-only
+      PGDATABASE: nippur_hardening_fixture
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          psql -v ON_ERROR_STOP=1 -f tests/masar-hardening-fixture.sql
+          # Test the safe draft first (rollback), then commit only inside this fixture.
+          psql -v ON_ERROR_STOP=1 -f NIPPUR_MASAR_SECURITY_HARDENING_DRAFT.sql
+          sed 's/^rollback;$/commit;/' NIPPUR_MASAR_SECURITY_HARDENING_DRAFT.sql > /tmp/fixture-hardening.sql
+          psql -v ON_ERROR_STOP=1 -f /tmp/fixture-hardening.sql
+          psql -v ON_ERROR_STOP=1 -f tests/masar-hardening-check.sql
