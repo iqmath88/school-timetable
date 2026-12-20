@@ -1,7 +1,14 @@
 -- Nippur 0.9.47: READ-ONLY security inventory. Does not query student rows or change data.
 -- Run only by the authorized database administrator. Review output privately.
 begin transaction read only;
-with expected(name) as (values ('profiles'),('students'),('sections'),('academic_years'),('grades'),('nippur_attendance'),('nippur_student_warnings'),('nippur_students'),('schools'),('school_members'),('school_states'),('school_state_history'),('exams'),('scores'),('teacher_assignments','timetable','nippur_teacher_duty'))
+with expected(name) as (
+  select unnest(array[
+    'profiles','students','sections','academic_years','grades',
+    'nippur_attendance','nippur_student_warnings','nippur_students',
+    'schools','school_members','school_states','school_state_history',
+    'exams','scores','teacher_assignments','timetable','nippur_teacher_duty'
+  ]::text[])
+)
 select e.name as table_name, c.oid is not null as exists_in_public,
        c.relrowsecurity as rls_enabled, c.relforcerowsecurity as force_rls,
        case when c.oid is not null then has_table_privilege('anon',c.oid,'SELECT') end as anon_read,
