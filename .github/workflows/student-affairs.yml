@@ -2,9 +2,9 @@ name: Student Affairs tests
 on:
   workflow_dispatch:
   push:
-    branches: ['main', 'feature/student-affairs-1', 'feature/attendance-interface-1-7', 'feature/warning-studio-2-3', 'fix/student-card-pdf', 'feature/student-comprehensive-report', 'feature/easy-warning-reports', 'fix/student-workspace-loader']
+    branches: ['main', 'feature/student-affairs-1', 'feature/attendance-interface-1-7', 'feature/warning-studio-2-3', 'fix/student-card-pdf', 'feature/student-comprehensive-report', 'feature/easy-warning-reports', 'fix/student-workspace-loader', 'feature/student-roster-actions']
   pull_request:
-    paths: ['student-affairs*', 'report-pdf*', 'app.js', 'storage.js', 'sw.js', 'index.html', '.github/workflows/student-affairs.yml']
+    paths: ['student-affairs*', 'student-roster-edit.test.cjs', 'report-pdf*', 'app.js', 'storage.js', 'sw.js', 'index.html', '.github/workflows/student-affairs.yml']
 permissions:
   contents: read
 jobs:
@@ -35,3 +35,4 @@ jobs:
           for i in {1..20}; do curl -fsS http://127.0.0.1:8765/student-affairs.html >/dev/null && break; sleep 1; done
           node student-affairs-browser.test.cjs
           node student-workspace-loader.test.cjs
+          node student-roster-edit.test.cjs
