@@ -1,0 +1,4 @@
+(function(root){"use strict";
+function preview(roster,entries,max){if(!Array.isArray(roster)||!Array.isArray(entries)||entries.length>1000||typeof max!=="number"||!Number.isFinite(max)||max<=0)throw Error("Invalid batch");const ids=new Set(),seen=new Set(),rows=[];for(const s of roster){if(!s.id||ids.has(s.id))throw Error("Invalid roster");ids.add(s.id);}for(const e of entries){if(!ids.has(e.studentId)||seen.has(e.studentId))throw Error("Unknown or duplicate student");seen.add(e.studentId);if(e.value===null||e.value==="")continue;if(typeof e.value!=="number"||!Number.isFinite(e.value)||e.value<0||e.value>max)throw Error("Invalid grade");rows.push({studentId:e.studentId,value:e.value});}return {rows,missing:ids.size-rows.length,writeAllowed:false};}
+const api={preview};if(typeof module==="object"&&module.exports)module.exports=api;else root.NippurAcademicBatch=api;
+})(typeof globalThis!=="undefined"?globalThis:this);
