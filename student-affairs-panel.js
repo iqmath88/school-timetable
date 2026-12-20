@@ -1,10 +1,13 @@
 (()=>{"use strict";
 function mount(root=document){
- const link=root.querySelector('[data-student-cloud]')||document.querySelector('a[href="student-affairs.html"]');if(!link||link.dataset.studentBound)return;link.dataset.studentBound="1";
+ const link=root.querySelector('[data-student-cloud]')||document.querySelector('a[href="student-affairs.html"]');if(!link||link.dataset.studentBound)return;root=link.closest("#workspace")||root;
+ // Do not bind a partially loaded main workspace; the recovery loader mounts it once ready.
+ if(window.NippurStudentLoader&&!window.NippurStudentLoader.ready())return;
+ link.onclick=null;link.dataset.studentBound="1";
  link.textContent="دخول شؤون الطلبة";
  link.addEventListener("click",async e=>{
  e.preventDefault();
- const host=root.querySelector("[data-student-workspace]");const dialog=document.createElement(host?"section":"dialog");dialog.dir="rtl";if(host){dialog.className="student-workspace";dialog.open=true;dialog.close=()=>{dialog.open=false;dialog.dispatchEvent(new Event("close"));host.hidden=false;link.hidden=false;};}else dialog.style.cssText="width:min(95vw,850px);max-height:90vh;overflow:auto";
+ const host=root.querySelector("[data-student-workspace]");if(link.hidden||host?.querySelector(".student-workspace"))return;const dialog=document.createElement(host?"section":"dialog");dialog.dir="rtl";if(host){dialog.className="student-workspace";dialog.open=true;dialog.close=()=>{dialog.open=false;dialog.dispatchEvent(new Event("close"));host.hidden=false;link.hidden=false;};}else dialog.style.cssText="width:min(95vw,850px);max-height:90vh;overflow:auto";
  const title=document.createElement("h2");title.textContent="شؤون الطلبة | سجل الطلبة";
  const close=document.createElement("button");close.textContent="تسجيل الخروج";close.onclick=()=>{window.NippurMasarSession.logout();dialog.close();};
  const msg=document.createElement("p");msg.setAttribute("role","status");msg.textContent="جارٍ التحقق من الاتصال";

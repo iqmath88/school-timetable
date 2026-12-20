@@ -1,5 +1,5 @@
 /* نيبور — Service Worker: يعمل التطبيق بلا إنترنت. الشبكة أولاً (لتصل التحديثات فور رفعها) ثم النسخة المخزنة. */
-const V='nippur-0.9.46.3';
+const V='nippur-0.9.46.4';
 const FILES=[
   "./",
   "access.js",
@@ -102,7 +102,10 @@ self.addEventListener('fetch',e=>{
       if(net&&net.ok&&net.type==='basic'){c.put(r,net.clone()).catch(()=>{})}
       return net;
     }catch(err){
-      const hit=await c.match(r,{ignoreSearch:true});
+      // A request for another release must not silently use this worker's older scripts.
+      const release=u.searchParams.get('v');const current=V.replace('nippur-','').replace(/\./g,'');
+      const releaseAsset=/^\d{5}$/.test(release||'');
+      const hit=await c.match(r)||((!releaseAsset||release===current)?await c.match(r,{ignoreSearch:true}):undefined);
       if(hit)return hit;
       if(r.mode==='navigate'){const idx=await c.match('./index.html',{ignoreSearch:true})||await c.match('./');if(idx)return idx}
       return new Response('غير متاح دون اتصال',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
