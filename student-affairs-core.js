@@ -43,14 +43,19 @@ function summary(records,studentId){
 // Report-only projection of stored history; never writes or infers missing attendance.
 function cardHistory(records,from,to){
  from=date(from);to=date(to);if(from>to||!Array.isArray(records))throw Error("فترة أو سجل غير صالح");
- const rows=[],counts=[0,0,0,0];
- for(const a of records){if(!a||!["absent","excused"].includes(a.status)||a.attendance_date<from||a.attendance_date>to)continue;
+ const rows=[],entries=[],counts=[0,0,0,0];
+ for(const a of records){if(!a||!["present","absent","excused","late"].includes(a.status)||a.attendance_date<from||a.attendance_date>to)continue;
   const day=date(a.attendance_date),period=a.period===null||a.period===undefined?0:Number(a.period);
   if(!Number.isInteger(period)||period<0||period>12)throw Error("رقم حصة غير صالح في سجل الطالب");
-  rows.push({...a,attendance_date:day,period});counts[(period>0?2:0)+(a.status==="excused"?1:0)]++;
+  const entry={...a,attendance_date:day,period};entries.push(entry);if(["absent","excused"].includes(a.status)){rows.push(entry);counts[(period>0?2:0)+(a.status==="excused"?1:0)]++;}
  }
  rows.sort((a,b)=>a.attendance_date.localeCompare(b.attendance_date)||a.period-b.period);
- return {rows,counts,emptyMessage:rows.length?"":"لا توجد سجلات غياب أو إجازة خلال الفترة المحددة"};
+ entries.sort((a,b)=>a.attendance_date.localeCompare(b.attendance_date)||a.period-b.period);
+ const wholeDays=new Set(rows.filter(a=>a.period===0).map(a=>a.attendance_date));
+ const eligible=rows.filter(a=>a.period>0&&a.status==="absent"&&!wholeDays.has(a.attendance_date)).length;
+ const convertedDays=Math.floor(eligible/4),remainingLessons=eligible%4,totalAbsenceDays=counts[0]+convertedDays;
+ const calculated={convertedDays,remainingLessons,totalAbsenceDays,totalDailyRecords:counts[0]+counts[1],excludedLessons:counts[2]-eligible,attendanceGrade:Math.max(0,100-2*totalAbsenceDays)};
+ return {rows,entries,counts,calculated,emptyMessage:rows.length?"":"لا توجد سجلات غياب أو إجازة خلال الفترة المحددة"};
 }
 const api=Object.freeze({student,attendance,key,upsert,summary,statuses,cardHistory});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
