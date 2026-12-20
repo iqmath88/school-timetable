@@ -3,4 +3,4 @@
 - Reject stale/concurrent sign-in after logout and identity changes during refresh.
 - Privacy policy now accurately describes student and guardian information.
 - Read-only SQL security inventory; no database changes.
-- Privacy contact, production authorization audit and Android packaging remain release gates for the store.
+- Retention/deletion process, production authorization audit and Android packaging remain release gates for the store.
