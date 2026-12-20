@@ -16,7 +16,7 @@ select set_config('request.jwt.claim.sub','00000000-0000-4000-8000-000000000002'
 do $$declare n integer;begin
  if not public.teacher_has_assignment('40000000-0000-4000-8000-000000000002') then raise exception 'active teacher denied';end if;
  if public.teacher_has_assignment('40000000-0000-4000-8000-000000000004') or public.teacher_has_assignment('40000000-0000-4000-8000-000000000005') or public.teacher_has_assignment('40000000-0000-4000-8000-000000000006') then raise exception 'unrelated, expired or unscheduled assignment allowed';end if;
- if (select count(*) from public.students)<>1 or (select count(*) from public.scores)<>2 then raise exception 'teacher read scope incorrect';end if;
+ if (select count(*) from public.students)<>1 or (select count(*) from public.scores)<>2 then raise exception 'teacher read scope incorrect: students %, scores %, teacher assignments %, profile %, teacher %, exams %, belongs %',(select count(*) from public.students),(select count(*) from public.scores),(select count(*) from public.teacher_assignments),(select count(*) from public.profiles),(select count(*) from public.teachers),(select count(*) from public.exams),public.student_in_assignment('20000000-0000-4000-8000-000000000001','40000000-0000-4000-8000-000000000002');end if;
  if (select count(*) from public.teacher_assignments)<>3 then raise exception 'historical own assignments must remain visible';end if;
  update public.scores set score=81 where id='70000000-0000-4000-8000-000000000001';get diagnostics n=row_count;if n<>1 then raise exception 'valid score update denied';end if;
  begin
