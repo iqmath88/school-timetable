@@ -4,3 +4,5 @@ test("score distinguishes zero from missing",()=>{assert.equal(score(0,100).valu
 test("incomplete grades never produce a final percentage",()=>{assert.equal(gradePreview([{id:"a",value:50,max:100},{id:"b",value:null,max:100}]).percentage,null);});
 test("complete grade preview is explicitly unofficial",()=>{assert.deepEqual(gradePreview([{id:"a",value:80,max:100},{id:"b",value:40,max:50}]),{total:120,max:150,missing:0,percentage:80,official:false});});
 test("duplicate assessments rejected",()=>assert.throws(()=>gradePreview([{id:"a",value:1,max:2},{id:"a",value:1,max:2}])));
+
+test("vacancies only suggest confirmed present and unoccupied teachers",()=>{const {vacancies}=require("./academic-studio-core");const result=vacancies([{id:"a",teacher_id:"t1",section_id:"s"},{id:"b",teacher_id:"t2",section_id:"z"}],[{assignment_id:"a",day_of_week:1,period_number:2},{assignment_id:"b",day_of_week:1,period_number:2}],[{teacher_id:"t1",status:"absent"},{teacher_id:"t2",status:"present"},{teacher_id:"t3",status:"present"}],[{id:"t1"},{id:"t2"},{id:"t3"},{id:"t4"}],1);assert.equal(result.length,1);assert.deepEqual(result[0].candidates,["t3"]);});
