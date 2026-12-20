@@ -1,0 +1,13 @@
+# Nippur Store Readiness — 0.9.47.0
+## Phase 1
+- Separate student sign-in: recheck active admin before requests, reject stale sign-ins after logout, bind refresh to original identity, reject non-approved endpoints/private keys. Tests use synthetic responses only.
+- Updated privacy disclosure for student/guardian data, cloud/local handling, exports and limitations.
+- Read-only SQL inventory for database administrators. No production migration.
+## Blocking gates before public distribution
+- Confirm real developer privacy contact and retention/deletion process. Complete accurate Data safety declarations.
+- Verify production RLS and RPC grants privately; test two distinct schools, unauthenticated, teacher and inactive admin with synthetic data in an isolated staging environment. Client guards are not proof of database authorization.
+- Verify account removal workflow and deletion request URL as applicable; protect legally required school records.
+- Test physical Android phones, printing, interrupted sync, backup and restore without production student data.
+- Prepare signed AAB and current target SDK; configure Digital Asset Links if using Trusted Web Activity.
+- Create dedicated demo school for reviewers with synthetic data only, never production access.
+- Complete Play Console review and applicable closed testing.
