@@ -40,7 +40,19 @@ function summary(records,studentId){
  }
  return result;
 }
-const api=Object.freeze({student,attendance,key,upsert,summary,statuses});
+// Report-only projection of stored history; never writes or infers missing attendance.
+function cardHistory(records,from,to){
+ from=date(from);to=date(to);if(from>to||!Array.isArray(records))throw Error("فترة أو سجل غير صالح");
+ const rows=[],counts=[0,0,0,0];
+ for(const a of records){if(!a||!["absent","excused"].includes(a.status)||a.attendance_date<from||a.attendance_date>to)continue;
+  const day=date(a.attendance_date),period=a.period===null||a.period===undefined?0:Number(a.period);
+  if(!Number.isInteger(period)||period<0||period>12)throw Error("رقم حصة غير صالح في سجل الطالب");
+  rows.push({...a,attendance_date:day,period});counts[(period>0?2:0)+(a.status==="excused"?1:0)]++;
+ }
+ rows.sort((a,b)=>a.attendance_date.localeCompare(b.attendance_date)||a.period-b.period);
+ return {rows,counts,emptyMessage:rows.length?"":"لا توجد سجلات غياب أو إجازة خلال الفترة المحددة"};
+}
+const api=Object.freeze({student,attendance,key,upsert,summary,statuses,cardHistory});
 if(typeof module!=="undefined"&&module.exports)module.exports=api;
 else root.NippurStudentAffairs=api;
 })(typeof globalThis!=="undefined"?globalThis:this);
