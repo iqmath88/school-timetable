@@ -2,7 +2,7 @@
    تُحمَّل أولاً، وتحمّل بقية ملفات التطبيق بعد جاهزية التخزين. */
 (function(){
 'use strict';
-const VER='09463';
+const VER='09464';
 const SCRIPTS=['dialogs.js','excel-export.js','word-export.js','excel-import.js','app.js','school-day.js','identity.js','print-view.js','output-identity.js','pdf-vector.js','manual-editor.js','storage-ui.js','ui-enhancements.js','cloud-config.js','state-diff.js','student-affairs-core.js','student-affairs-rest.js','cloud.js','student-affairs-sections.js','student-affairs-masar.js','student-affairs-masar-session.js','student-affairs-migration-plan.js','student-affairs-panel.js','mobile.js','access.js','selfcheck.js'];
 const DB_NAME='masar-store',STORE='kv';
 const cache=new Map();let idb=null,mode='localStorage',listeners=[],lastError=null,pending=0;
@@ -62,8 +62,35 @@ async function migrate(all){
   return {done:true,count:keys.length};
 }
 
-function loadScripts(){
-  let i=0;const next=()=>{if(i>=SCRIPTS.length)return;const s=document.createElement('script');s.src=SCRIPTS[i++]+'?v='+VER;s.async=false;s.onload=next;s.onerror=()=>{console.error('failed',s.src);next()};document.head.appendChild(s)};next();
+// Coordinate early navigation with the sequential boot loader. Retry only missing modules.
+const STUDENT_MODULES=[
+ ['student-affairs-core.js','NippurStudentAffairs'],['student-affairs-rest.js','NippurStudentREST'],
+ ['student-affairs-sections.js','NippurStudentSections'],['student-affairs-masar.js','NippurMasarAdapter'],
+ ['student-affairs-masar-session.js','NippurMasarSession'],['student-affairs-migration-plan.js','NippurMigrationPlan'],
+ ['student-affairs-panel.js','NippurStudentWorkspace']
+];
+let bootStudentDone;const studentBoot=new Promise(resolve=>bootStudentDone=resolve);let recovery=null;
+const studentReady=()=>STUDENT_MODULES.every(([,name])=>!!window[name])&&typeof window.NippurStudentWorkspace?.mount==='function';
+function appendScript(file,retry=false){return new Promise((resolve,reject)=>{
+ const script=document.createElement('script');script.src=file+'?v='+VER+(retry?'&retry=1':'');script.async=false;
+ let timer;const finish=(ok)=>{clearTimeout(timer);script.onload=script.onerror=null;if(ok)resolve();else{script.remove();reject(Error(file));}};
+ script.onload=()=>finish(true);script.onerror=()=>finish(false);
+ if(retry||STUDENT_MODULES.some(([name])=>name===file))timer=setTimeout(()=>finish(false),15000);document.head.appendChild(script);
+});}
+window.NippurStudentLoader=Object.freeze({ready:studentReady,ensure(){
+ if(studentReady())return Promise.resolve();
+ if(!recovery)recovery=(async()=>{
+  let timer;try{await Promise.race([studentBoot,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('boot-timeout')),20000)})]);}finally{clearTimeout(timer);}
+  for(const [file,name] of STUDENT_MODULES)if(!window[name]){await appendScript(file,true);if(!window[name])throw Error(file);}
+  if(!studentReady())throw Error('student-workspace-not-ready');
+ })().finally(()=>{recovery=null;});
+ return recovery;
+}});
+async function loadScripts(){
+ for(const file of SCRIPTS){
+  try{await appendScript(file);}catch(e){console.error('failed',file);}
+  if(file==='student-affairs-panel.js')bootStudentDone();
+ }
 }
 (async function boot(){
   try{

@@ -1,4 +1,4 @@
-const APP_VERSION='0.9.46.3';
+const APP_VERSION='0.9.46.4';
 const KEY='school-timetable-v01';
 const stageDefaults=[['الأول',1,'#587B9B'],['الثاني',2,'#6F8F72'],['الثالث',3,'#9A7B60'],['الرابع',4,'#7D7398'],['الخامس',5,'#A16F78'],['السادس',6,'#557F83']];
 const defaultDays=[['الأحد',7,true],['الاثنين',7,true],['الثلاثاء',6,true],['الأربعاء',7,true],['الخميس',5,true],['الجمعة',0,false],['السبت',0,false]];
@@ -340,10 +340,23 @@ document.querySelectorAll('[data-rule-sub]').forEach(b=>b.onclick=()=>editSubjec
 let studentInitialTab=null;
 function studentHome(){
  const host=document.getElementById('workspace');
- host.innerHTML='<h2>شؤون الطلبة</h2><p>سجل الطلبة والغيابات والتقارير المدرسية.</p><button type="button" data-student-cloud>دخول شؤون الطلبة</button><div data-student-workspace></div>';
+ if(host.querySelector('.student-workspace')?.open&&!studentInitialTab)return;
+ const previous=host.querySelector('.student-workspace');if(previous?.open&&typeof previous.close==='function')previous.close();
+ host.innerHTML='<h2>شؤون الطلبة</h2><p>سجل الطلبة والغيابات والتقارير المدرسية.</p><button type="button" data-student-cloud>دخول شؤون الطلبة</button><p data-student-load-status role="status" aria-live="polite"></p><a href="student-affairs.html" data-student-recovery hidden>فتح شؤون الطلبة في صفحة مستقلة</a><div data-student-workspace></div>';
  if(studentInitialTab){host.dataset.studentInitialTab=studentInitialTab;studentInitialTab=null;}else delete host.dataset.studentInitialTab;
- if(window.NippurStudentWorkspace)window.NippurStudentWorkspace.mount(host);
- else host.querySelector('[data-student-cloud]').onclick=()=>alert('تعذر تحميل وحدة شؤون الطلبة. أعد تحميل التطبيق.');
+ const button=host.querySelector('[data-student-cloud]'),status=host.querySelector('[data-student-load-status]'),fallback=host.querySelector('[data-student-recovery]');
+ if(window.NippurStudentWorkspace&&window.NippurStudentLoader?.ready()){window.NippurStudentWorkspace.mount(host);return;}
+ button.onclick=async()=>{
+   button.disabled=true;status.textContent='جارٍ تجهيز شؤون الطلبة…';fallback.hidden=true;
+   try{
+     if(!window.NippurStudentLoader)throw Error('وحدة التحميل غير متاحة');
+     await window.NippurStudentLoader.ensure();
+     if(!button.isConnected||page!=='studentHome')return;
+     button.disabled=false;button.onclick=null;status.textContent='';
+     window.NippurStudentWorkspace.mount(host);
+     if(!button.hidden)button.click();
+   }catch(e){if(button.isConnected){button.disabled=false;status.textContent='تعذر تحميل الوحدة. حاول الدخول مجدداً أو افتح الصفحة المستقلة.';fallback.hidden=false;}}
+ };
 }
 function settingsHome(){
  const tools=[['schoolSettings','⚙','بيانات المدرسة وحماية البيانات','إعدادات المدرسة والنسخ الاحتياطي المتاحة'],['days','◷','أيام الدوام والحصص','ضبط أيام العمل وعدد الحصص'],['sections','▦','المراحل والشعب','تنظيم الصفوف والشعب'],['subjects','◈','المواد الدراسية','إدارة أسماء المواد'],['loads','▤','حصص المراحل','ضبط الحصص الأسبوعية المطلوبة']];
