@@ -2,7 +2,7 @@ name: Student Affairs tests
 on:
   workflow_dispatch:
   push:
-    branches: ['main', 'feature/student-affairs-1', 'feature/attendance-interface-1-7', 'feature/academic-studio-1']
+    branches: ['main', 'feature/student-affairs-1', 'feature/attendance-interface-1-7', 'feature/academic-studio-1', 'feature/administration-reporting-1']
   pull_request:
     paths: ['student-affairs*', 'app.js', 'storage.js', 'sw.js', 'index.html', '.github/workflows/student-affairs.yml']
 permissions:
@@ -16,9 +16,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test student-affairs-core.test.js student-affairs-batch.test.js student-affairs-rest.test.js student-affairs-masar.test.js teacher-duty-core.test.js student-affairs-rollover.test.js academic-studio-core.test.js academic-studio-batch.test.js
+      - run: node --test student-affairs-core.test.js student-affairs-batch.test.js student-affairs-rest.test.js student-affairs-masar.test.js teacher-duty-core.test.js student-affairs-rollover.test.js academic-studio-core.test.js academic-studio-batch.test.js administration-report-core.test.js
       - run: |
-          for f in academic-studio*.js student-affairs*.js cloud.js storage.js app.js sw.js; do node --check "$f" || exit 1; done
+          for f in administration-report*.js academic-studio*.js student-affairs*.js cloud.js storage.js app.js sw.js; do node --check "$f" || exit 1; done
   browser-smoke:
     runs-on: ubuntu-latest
     timeout-minutes: 15
