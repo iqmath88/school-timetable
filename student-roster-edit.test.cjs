@@ -4,7 +4,7 @@ const assert=require("node:assert/strict");
 const page=await browser.newPage({viewport:{width:1024,height:768}});
 await page.route("**/*",r=>r.request().url().startsWith("http://127.0.0.1:8765/")?r.continue():r.abort());
 const errors=[];page.on("pageerror",e=>errors.push(e.message));
-await page.route("**/student-affairs-masar-session.js",r=>r.fulfill({contentType:"application/javascript",body:`
+await page.route("**/student-affairs-masar-session.js*",r=>r.fulfill({contentType:"application/javascript",body:`
 const roster=[{id:'original',name:'طالب تجريبي',section_id:'test-section',student_code:'S000001',status:'active',updated_at:'initial'}];
 window.rosterCalls=[];window.rosterFixture=roster;
 window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async()=>({api:{
