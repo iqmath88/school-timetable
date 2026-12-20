@@ -2,7 +2,7 @@ name: Student Affairs tests
 on:
   workflow_dispatch:
   push:
-    branches: ['main', 'feature/student-affairs-1', 'feature/attendance-interface-1-7', 'feature/warning-studio-2-3', 'fix/student-card-pdf', 'feature/student-comprehensive-report']
+    branches: ['main', 'feature/student-affairs-1', 'feature/attendance-interface-1-7', 'feature/warning-studio-2-3', 'fix/student-card-pdf', 'feature/student-comprehensive-report', 'feature/easy-warning-reports']
   pull_request:
     paths: ['student-affairs*', 'report-pdf*', 'app.js', 'storage.js', 'sw.js', 'index.html', '.github/workflows/student-affairs.yml']
 permissions:
