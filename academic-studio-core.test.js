@@ -1,0 +1,6 @@
+const test=require("node:test"),assert=require("node:assert/strict"),{workload,score,gradePreview}=require("./academic-studio-core");
+test("workload reports missing rule and teacher collision",()=>{const r=workload([{id:"a",teacher_id:"t"},{id:"b",teacher_id:"t"}],[{assignment_id:"a",weekly_periods:5}],[{assignment_id:"a",day_of_week:1,period_number:1},{assignment_id:"b",day_of_week:1,period_number:1}])[0];assert.deepEqual(r,{teacherId:"t",required:5,scheduled:2,missingRules:1,conflicts:1,difference:3});});
+test("score distinguishes zero from missing",()=>{assert.equal(score(0,100).value,0);assert.equal(score(null,100).status,"missing");assert.throws(()=>score(101,100));assert.throws(()=>score(-1,100));});
+test("incomplete grades never produce a final percentage",()=>{assert.equal(gradePreview([{id:"a",value:50,max:100},{id:"b",value:null,max:100}]).percentage,null);});
+test("complete grade preview is explicitly unofficial",()=>{assert.deepEqual(gradePreview([{id:"a",value:80,max:100},{id:"b",value:40,max:50}]),{total:120,max:150,missing:0,percentage:80,official:false});});
+test("duplicate assessments rejected",()=>assert.throws(()=>gradePreview([{id:"a",value:1,max:2},{id:"a",value:1,max:2}])));
