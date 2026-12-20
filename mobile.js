@@ -1,8 +1,8 @@
 'use strict';
-/* مسار — تحسينات الهاتف: شريط تنقل سفلي، إخفاء الشريط العلوي عند النزول، طيّ الفقرات الطويلة. لا يغيّر أي بيانات. */
+/* نيبور — تحسينات الهاتف: شريط تنقل سفلي، إخفاء الشريط العلوي عند النزول، طيّ الفقرات الطويلة. لا يغيّر أي بيانات. */
 (function(){
 const mq=window.matchMedia?matchMedia('(max-width:780px)'):{matches:false};
-const ITEMS=[['school','◈','الرئيسية'],['liveBoard','◷','الدوام'],['workspaceTT','▦','الجدول'],['teachers','♙','المدرسون'],['__more','☰','المزيد']];
+const ITEMS=[['school','◈','الرئيسية'],['studentHome','♧','الطلبة'],['teacherHome','♙','التدريسيون'],['timetableHome','▦','الجدول'],['__more','☰','المزيد']];
 let bar=null;
 function build(){
  if(bar)return;bar=document.createElement('nav');bar.id='mobileNav';bar.setAttribute('aria-label','التنقل السريع');
@@ -19,7 +19,8 @@ function build(){
 }
 function mark(){
  if(!bar)return;let cur;try{cur=page}catch(_){cur=window.page}
- bar.querySelectorAll('button').forEach(b=>{const on=b.dataset.mn===cur;b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
+ bar.querySelectorAll('button').forEach(b=>{const group=typeof navigationGroups!=='undefined'?navigationGroups.find(g=>g[1].includes(cur)):null;
+ const on=b.dataset.mn===cur||(group&&group[1][0]===b.dataset.mn);b.classList.toggle('on',on);if(on)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});
 }
 /* طيّ الفقرات الطويلة: اضغط للتوسيع */
 function clamp(){
@@ -47,9 +48,9 @@ function init(){
  const o=window.render;
  if(typeof o==='function'&&!o.__mobileWrapped){const w=function(){const r=o.apply(this,arguments);try{mark();clamp();showTop()}catch(_){}return r};w.__mobileWrapped=true;window.render=w}
  const ws=document.getElementById('workspace');
- if(ws&&window.MutationObserver)new MutationObserver(()=>{clamp()}).observe(ws,{childList:true});
+ if(ws&&window.MutationObserver)new MutationObserver(()=>{mark();clamp()}).observe(ws,{childList:true});
  if(mq.addEventListener)mq.addEventListener('change',()=>{if(!mq.matches)showTop();clamp()});
- render&&0;
+
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init);else init();
 })();
