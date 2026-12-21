@@ -1,4 +1,4 @@
-# Nippur Android Application Studio — 0.9.50.1 candidate
+# Nippur Android Application Studio — 0.9.51.0 candidate
 
 This is an Android Studio Gradle project, not a replacement for the published web app. The preview launcher opens the existing school-timetable website via a direct Android HTTPS intent, with a browser chooser as recovery. The unsigned release candidate retains the Android Browser Helper TWA route for later origin verification. No embedded WebView, app-owned student database, account tokens, or native JavaScript bridge. The browser controls session history, back navigation, PDF downloads, printing and sharing. Browser session/storage may be shared with existing website use; use **synthetic accounts only** for testing.
 
@@ -6,9 +6,9 @@ This is an Android Studio Gradle project, not a replacement for the published we
 
 - JDK 17; Gradle 8.13; Android SDK platform 36 / build tools 36.0.0. Open the `android/` directory in Android Studio or run from repository root:
   ```sh
-  gradle -p android :app:assembleDebug :app:bundleRelease :app:lintDebug
+  gradle -p android :app:assembleTwaPreview :app:bundleRelease :app:lintTwaPreview
   ```
-- The Android Candidate workflow builds and uploads the debug APK (separate package ID `io.github.iqmath88.nippur.preview`) and an **unsigned**, non-installable release AAB. Download the artifacts from the workflow run only after all checks succeed. Debug signing is disposable and future builds may need uninstall/reinstall of the preview app; never use a debug key for Play. Browser data is managed separately.
+- The Android Candidate workflow builds and uploads a dedicated direct-launch TWA debug candidate (package ID `io.github.iqmath88.nippur.twa.preview`) and an **unsigned**, non-installable release AAB. Download the artifacts from the workflow run only after all checks succeed. Debug signing is disposable and future builds may need uninstall/reinstall of the preview app; never use a debug key for Play. Browser data is managed separately.
 - The preview asks for confirmation before opening the existing web origin. If the default browser does not open, select the browser chooser and choose Chrome or Samsung Internet. The preview reports the launch request, not page load success. This change addresses a physical-device report of the previous helper returning to the native entry screen. No private test credentials or synthetic school are bundled. The release package ID is proposed; confirm it before Play registration.
 - Test launcher, landscape, Android Back, authentication, offline shell, PDF downloads, system share/print and sign-out on an Android device with no real student records. Full-screen TWA requires Digital Asset Links; the visible browser toolbar is expected until verified. No origin-wide association is published.
 
@@ -24,3 +24,7 @@ References:
 - https://github.com/GoogleChrome/android-browser-helper
 - https://developer.chrome.com/docs/android/trusted-web-activity/quick-start/
 - https://support.google.com/googleplay/android-developer/answer/11926878
+
+## TWA Integration 0.9.51.0
+
+The separate `twaPreview` build launches the internal TWA activity immediately, with the native screen retained for recovery on return. The usual `debug` build still opens the browser directly. The workflow generates an association **draft** from the actual signing certificate, never publishes it automatically. Until the domain's root `/.well-known/assetlinks.json` contains the exact approved statement, a full-screen experience is not guaranteed. Do not install or associate the debug candidate for public distribution; test only with synthetic school data. New CI runs may produce different certificate fingerprints. For permanent Android distribution, sign through a controlled key process and associate the actual Play App Signing certificate, not a candidate debug key. The production website and existing local sessions are not migrated.

@@ -59,7 +59,7 @@ public final class MainActivity extends Activity {
         addText(body, getString(R.string.brand_title), 34, true, 20);
         addText(body, getString(R.string.brand_subtitle), 17, false, 4);
         if (BuildConfig.DEBUG) addText(body, getString(R.string.preview_title), 16, true, 20);
-        addText(body, getString(BuildConfig.DEBUG ? R.string.preview_notice : R.string.release_notice), 15, false, 8);
+        addText(body, getString(BuildConfig.TWA_DIRECT ? R.string.twa_notice : (BuildConfig.DEBUG ? R.string.preview_notice : R.string.release_notice)), 15, false, 8);
 
         Button open = addButton(body, R.string.open_app, true);
         open.setOnClickListener(view -> confirmPreview(this::openNippur));
@@ -78,6 +78,11 @@ public final class MainActivity extends Activity {
         privacy.setOnClickListener(view -> openBrowser(getString(R.string.privacy_url), false));
         addText(body, getString(R.string.version_label, BuildConfig.VERSION_NAME), 12, false, 18);
         setContentView(scroll);
+        if (BuildConfig.TWA_DIRECT && savedInstanceState == null) {
+            // Skip the native entry screen for this separately installed TWA candidate.
+            // The host browser still decides whether the domain/signature is verified.
+            openTwa();
+        }
     }
 
     private void addText(LinearLayout parent, String text, float sp, boolean bold, int top) {
@@ -125,15 +130,14 @@ public final class MainActivity extends Activity {
     private void openNippur() {
         // A preview cannot verify Digital Asset Links. Use Android's normal HTTPS intent
         // rather than starting the TWA launcher, which can finish without showing a page.
-        if (BuildConfig.DEBUG) {
-            openBrowser(getString(R.string.start_url), false);
-            return;
-        }
-        // The separately signed, origin-verified release uses the internal TWA launcher.
+        if (BuildConfig.TWA_DIRECT || !BuildConfig.DEBUG) { openTwa(); return; }
+        openBrowser(getString(R.string.start_url), false);
+    }
+
+    private void openTwa() {
+        // Explicit internal launch; never forward an external Intent, arbitrary URL or credentials.
         try { startActivity(new Intent(this, LauncherActivity.class)); }
-        catch (ActivityNotFoundException | SecurityException ex) {
-            openBrowser(getString(R.string.start_url), false);
-        }
+        catch (ActivityNotFoundException | SecurityException ex) { report(R.string.twa_error); }
     }
 
     private void openBrowser(String fixedUrl, boolean choose) {
