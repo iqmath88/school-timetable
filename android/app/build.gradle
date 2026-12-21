@@ -1,5 +1,14 @@
 plugins { id 'com.android.application' }
 
+// Keep existing browser preview as default. A new root origin is explicit and build-time only.
+def suppliedOrigin = providers.gradleProperty('nippurOrigin').orNull
+def origin = suppliedOrigin ?: 'https://iqmath88.github.io'
+if (suppliedOrigin != null && (!(origin ==~ /https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+/) || origin == 'https://iqmath88.github.io')) {
+    throw new GradleException('nippurOrigin must be a dedicated HTTPS origin without path, port or query')
+}
+def base = suppliedOrigin == null ? origin + '/school-timetable/' : origin + '/'
+def statements = '[{\\"relation\\":[\\"delegate_permission/common.handle_all_urls\\"],\\"target\\":{\\"namespace\\":\\"web\\",\\"site\\":\\"' + origin + '\\"}}]'
+
 android {
     namespace 'io.github.iqmath88.nippur'
     compileSdk 36
@@ -8,8 +17,12 @@ android {
         applicationId 'io.github.iqmath88.nippur'
         minSdk 24
         targetSdk 36
-        versionCode 95100
-        versionName '0.9.51.0'
+        versionCode 95200
+        versionName '0.9.52.0'
+        resValue 'string', 'start_url', base + 'index.html'
+        resValue 'string', 'privacy_url', base + 'privacy.html'
+        resValue 'string', 'asset_statements', statements
+        manifestPlaceholders = [nippurStartUrl: base + 'index.html']
     }
     buildFeatures { buildConfig true }
     buildTypes {

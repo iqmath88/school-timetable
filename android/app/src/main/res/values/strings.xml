@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="start_url" translatable="false">https://iqmath88.github.io/school-timetable/index.html</string>
-    <string name="privacy_url" translatable="false">https://iqmath88.github.io/school-timetable/privacy.html</string>
-    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://iqmath88.github.io\"}}]</string>
     <string name="brand_title">نيبور</string>
     <string name="brand_subtitle">منظومة إدارة التعليم</string>
     <string name="open_app">فتح نيبور</string>

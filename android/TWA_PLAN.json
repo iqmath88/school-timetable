@@ -1,12 +1,12 @@
 {
-  "status": "twa-candidate-awaiting-origin-association",
+  "status": "dedicated-origin-configuration-test-awaiting-owned-host",
   "packageId": "io.github.iqmath88.nippur",
   "manifestUrl": "https://iqmath88.github.io/school-timetable/manifest.json",
   "startUrl": "https://iqmath88.github.io/school-timetable/index.html",
   "origin": "https://iqmath88.github.io",
   "targetSdk": 36,
-  "versionName": "0.9.51.0",
-  "versionCode": 95100,
+  "versionName": "0.9.52.0",
+  "versionCode": 95200,
   "assetLinksPath": "/.well-known/assetlinks.json",
   "signing": "ephemeral-ci-debug-candidate-only",
   "previewPackageId": "io.github.iqmath88.nippur.preview",
@@ -14,5 +14,7 @@
   "browserHelper": "2.8.0",
   "webVersion": "0.9.49.0",
   "previewLaunch": "direct internal TWA launcher for separate candidate; web fallback until verified",
-  "twaPreviewPackageId": "io.github.iqmath88.nippur.twa.preview"
+  "twaPreviewPackageId": "io.github.iqmath88.nippur.twa.preview",
+  "dedicatedOrigin": null,
+  "configurationTestOrigin": "https://nippur.example"
 }
