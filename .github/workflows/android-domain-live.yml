@@ -1,0 +1,19 @@
+name: Android live domain verification
+on:
+  push:
+    branches: [nippur-domain-probe]
+    paths: ['.github/workflows/android-domain-live.yml', 'android/domain-probe/.well-known/assetlinks.json']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify live HTTPS association and diagnostic page
+        run: |
+          set -euo pipefail
+          python3 android/verify_origin.py https://nippur-android-test.vercel.app android/domain-probe/.well-known/assetlinks.json
+          curl --fail --silent --show-error --max-time 20 https://nippur-android-test.vercel.app/index.html | grep -F '0.9.52.1'
+          curl --fail --silent --show-error --max-time 20 https://nippur-android-test.vercel.app/privacy.html | grep -F 'خصوصية اختبار نيبور'
