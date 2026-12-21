@@ -21,9 +21,7 @@ assert twa.get(ANDROID+"exported") == "false"
 assert not twa.findall("intent-filter")
 meta = {m.get(ANDROID+"name"): m for m in twa.findall("meta-data")}
 assert meta["android.support.customtabs.trusted.FALLBACK_STRATEGY"].get(ANDROID+"value") == "customtabs"
-assert meta["android.support.customtabs.trusted.DEFAULT_URL"].get(ANDROID+"value") in (
-    "@string/start_url", "https://iqmath88.github.io/school-timetable/index.html"
-) or meta["android.support.customtabs.trusted.DEFAULT_URL"].get(ANDROID+"value", "").startswith("@0x")
+assert meta["android.support.customtabs.trusted.DEFAULT_URL"].get(ANDROID+"value") == "https://iqmath88.github.io/school-timetable/index.html"
 permissions = {p.get(ANDROID + "name") for p in manifest.findall("uses-permission")}
 for forbidden in ("READ_CONTACTS", "WRITE_CONTACTS", "RECORD_AUDIO", "CAMERA", "ACCESS_FINE_LOCATION", "READ_EXTERNAL_STORAGE", "MANAGE_EXTERNAL_STORAGE", "REQUEST_INSTALL_PACKAGES"):
     assert "android.permission." + forbidden not in permissions, forbidden
