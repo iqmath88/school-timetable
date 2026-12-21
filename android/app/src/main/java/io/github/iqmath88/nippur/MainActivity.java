@@ -4,6 +4,14 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.ComponentName;
+import android.os.Handler;
+import android.os.Looper;
+import androidx.browser.customtabs.CustomTabsCallback;
+import androidx.browser.customtabs.CustomTabsClient;
+import androidx.browser.customtabs.CustomTabsServiceConnection;
+import androidx.browser.customtabs.CustomTabsSession;
+import androidx.browser.trusted.TrustedWebActivityIntentBuilder;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -24,6 +32,12 @@ import com.google.androidbrowserhelper.trusted.LauncherActivity;
 /** Native entry screen. No database, WebView, credentials, arbitrary intent URLs or analytics. */
 public final class MainActivity extends Activity {
     private TextView launchStatus;
+    private static final String CHROME = "com.android.chrome";
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private CustomTabsServiceConnection chromeConnection;
+    private boolean chromeBound;
+    private boolean launchPending;
+    private final Runnable launchTimeout = () -> { if (launchPending) failChrome(R.string.chrome_timeout); };
     private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
 
     @Override public void onCreate(Bundle savedInstanceState) {
@@ -65,6 +79,7 @@ public final class MainActivity extends Activity {
         open.setOnClickListener(view -> confirmPreview(this::openNippur));
         if (BuildConfig.DEBUG) {
             Button choose = addButton(body, R.string.choose_browser, false);
+            choose.setText(BuildConfig.TWA_DIRECT ? R.string.open_browser_diagnostic : R.string.choose_browser);
             choose.setOnClickListener(view -> confirmPreview(() -> openBrowser(getString(R.string.start_url), true)));
         }
         launchStatus = new TextView(this);
@@ -78,11 +93,6 @@ public final class MainActivity extends Activity {
         privacy.setOnClickListener(view -> openBrowser(getString(R.string.privacy_url), false));
         addText(body, getString(R.string.version_label, BuildConfig.VERSION_NAME), 12, false, 18);
         setContentView(scroll);
-        if (BuildConfig.TWA_DIRECT && savedInstanceState == null) {
-            // Skip the native entry screen for this separately installed TWA candidate.
-            // The host browser still decides whether the domain/signature is verified.
-            openTwa();
-        }
     }
 
     private void addText(LinearLayout parent, String text, float sp, boolean bold, int top) {
@@ -130,8 +140,74 @@ public final class MainActivity extends Activity {
     private void openNippur() {
         // A preview cannot verify Digital Asset Links. Use Android's normal HTTPS intent
         // rather than starting the TWA launcher, which can finish without showing a page.
-        if (BuildConfig.TWA_DIRECT || !BuildConfig.DEBUG) { openTwa(); return; }
+        if (BuildConfig.TWA_DIRECT) { openChromeTwa(); return; }
+        if (!BuildConfig.DEBUG) { openTwa(); return; }
         openBrowser(getString(R.string.start_url), false);
+    }
+
+    // Explicit Chrome session: no default-provider selection, no silent intermediary,
+    // no externally supplied URI. Chrome itself decides whether DAL permits full-screen.
+    private void openChromeTwa() {
+        if (launchPending) return;
+        disconnectChrome();
+        launchPending = true;
+        report(R.string.chrome_connecting);
+        chromeConnection = new CustomTabsServiceConnection() {
+            @Override public void onCustomTabsServiceConnected(ComponentName name, CustomTabsClient client) {
+                if (chromeConnection != this || !launchPending || isFinishing() || isDestroyed()) return;
+                handler.removeCallbacks(launchTimeout);
+                try {
+                    client.warmup(0);
+                    CustomTabsSession session = client.newSession(new CustomTabsCallback());
+                    if (session == null) { failChrome(R.string.chrome_session_error); return; }
+                    launchPending = false;
+                    new TrustedWebActivityIntentBuilder(Uri.parse(getString(R.string.start_url)))
+                        .build(session).launchTrustedWebActivity(MainActivity.this);
+                    report(R.string.chrome_launched);
+                } catch (RuntimeException ex) {
+                    failChrome(R.string.chrome_session_error);
+                }
+            }
+            @Override public void onServiceDisconnected(ComponentName name) {
+                if (chromeConnection != this) return;
+                if (launchPending) failChrome(R.string.chrome_session_error);
+            }
+        };
+        try {
+            chromeBound = CustomTabsClient.bindCustomTabsService(this, CHROME, chromeConnection);
+            if (!chromeBound) { failChrome(R.string.chrome_unavailable); return; }
+            handler.postDelayed(launchTimeout, 8000);
+        } catch (RuntimeException ex) {
+            failChrome(R.string.chrome_unavailable);
+        }
+    }
+
+    private void failChrome(int message) {
+        launchPending = false;
+        disconnectChrome();
+        report(message);
+    }
+
+    private void disconnectChrome() {
+        handler.removeCallbacks(launchTimeout);
+        CustomTabsServiceConnection old = chromeConnection;
+        chromeConnection = null;
+        if (chromeBound && old != null) {
+            chromeBound = false;
+            unbindService(old);
+        }
+    }
+
+    @Override protected void onStop() {
+        super.onStop();
+        // Do not launch over another app if the user leaves before Chrome connects.
+        if (launchPending) failChrome(R.string.chrome_cancelled);
+    }
+
+    @Override protected void onDestroy() {
+        launchPending = false;
+        disconnectChrome();
+        super.onDestroy();
     }
 
     private void openTwa() {

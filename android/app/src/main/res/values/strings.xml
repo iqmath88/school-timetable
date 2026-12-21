@@ -17,4 +17,11 @@
     <string name="launch_requested">تم إرسال طلب فتح نيبور. إذا بقيت هنا، اضغط اختيار المتصفح وجرب Chrome أو Samsung Internet.</string>
     <string name="twa_notice">نسخة تكامل تجريبية. يتطلب العرض دون شريط المتصفح اعتماد النطاق ومطابقة شهادة هذه الحزمة. لا تستخدم حسابات أو سجلات طلبة حقيقية أثناء الاختبار.</string>
     <string name="twa_error">تعذر تشغيل الوضع المستقل. تحقق من المتصفح واعتماد النطاق، أو استخدم اختيار المتصفح مؤقتًا.</string>
+    <string name="open_browser_diagnostic">فتح في المتصفح (تشخيص فقط)</string>
+    <string name="chrome_connecting">جارٍ الاتصال بـ Chrome لفتح صفحة اختبار نيبور…</string>
+    <string name="chrome_timeout">لم يستجب Chrome خلال 8 ثوانٍ. حدّثه وحاول مجددًا.</string>
+    <string name="chrome_unavailable">تعذر الاتصال بخدمة Chrome. تأكد من تثبيته وتفعيله وتحديثه.</string>
+    <string name="chrome_session_error">تعذر إنشاء جلسة التشغيل المستقل في Chrome. جرّب فتح صفحة التشخيص في المتصفح.</string>
+    <string name="chrome_launched">أُرسل طلب التشغيل إلى Chrome؛ تحقق من ظهور صفحة الاختبار دون شريط العنوان.</string>
+    <string name="chrome_cancelled">أُلغي الاتصال قبل اكتماله. اضغط فتح نيبور لإعادة المحاولة.</string>
 </resources>

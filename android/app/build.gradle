@@ -17,8 +17,8 @@ android {
         applicationId 'io.github.iqmath88.nippur'
         minSdk 24
         targetSdk 36
-        versionCode 95201
-        versionName '0.9.52.1'
+        versionCode 95202
+        versionName '0.9.52.2'
         resValue 'string', 'start_url', base + 'index.html'
         resValue 'string', 'privacy_url', base + 'privacy.html'
         resValue 'string', 'asset_statements', statements

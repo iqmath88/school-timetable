@@ -53,28 +53,28 @@ jobs:
           python3 android/generate_assetlinks.py /tmp/nippur-apk-certificate.txt candidate-association/assetlinks.json
           cp /tmp/nippur-apk-certificate.txt candidate-association/certificate.txt
           printf "%s\n" "$NIPPUR_ORIGIN" > candidate-association/origin.txt
-          cp "$APK" candidate-apk/Nippur-0.9.52.1-twa-preview.apk
-          cp "$AAB" candidate-aab/Nippur-0.9.52.1-unsigned.aab
+          cp "$APK" candidate-apk/Nippur-0.9.52.2-twa-preview.apk
+          cp "$AAB" candidate-aab/Nippur-0.9.52.2-unsigned.aab
           (cd candidate-apk && sha256sum *.apk > SHA256SUMS.txt)
           (cd candidate-aab && sha256sum *.aab > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         if: (github.event_name == 'workflow_dispatch' && inputs.origin != '') || (github.event_name == 'push' && github.ref_name == 'nippur-domain-probe')
         with:
-          name: Nippur-Android-0.9.52.1-twa-preview
+          name: Nippur-Android-0.9.52.2-twa-preview
           path: candidate-apk/
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v4
         if: (github.event_name == 'workflow_dispatch' && inputs.origin != '') || (github.event_name == 'push' && github.ref_name == 'nippur-domain-probe')
         with:
-          name: Nippur-Android-0.9.52.1-association-draft
+          name: Nippur-Android-0.9.52.2-association-draft
           path: candidate-association/
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v4
         if: (github.event_name == 'workflow_dispatch' && inputs.origin != '') || (github.event_name == 'push' && github.ref_name == 'nippur-domain-probe')
         with:
-          name: Nippur-Android-0.9.52.1-unsigned-AAB
+          name: Nippur-Android-0.9.52.2-unsigned-AAB
           path: candidate-aab/
           if-no-files-found: error
           retention-days: 14

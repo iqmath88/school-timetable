@@ -6,10 +6,14 @@ import xml.etree.ElementTree as ET
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 manifest = ET.parse(sys.argv[1]).getroot()
 assert manifest.attrib["package"] == "io.github.iqmath88.nippur.twa.preview"
-assert manifest.get(ANDROID+"versionName") == "0.9.52.1-twa-preview"
-assert manifest.get(ANDROID+"versionCode") == "95201"
+assert manifest.get(ANDROID+"versionName") == "0.9.52.2-twa-preview"
+assert manifest.get(ANDROID+"versionCode") == "95202"
 sdk = manifest.find("uses-sdk")
 assert sdk is not None and sdk.get(ANDROID + "targetSdkVersion") == "36"
+queries = manifest.find("queries")
+assert queries is not None
+assert any(p.get(ANDROID+"name") == "com.android.chrome" for p in queries.findall("package"))
+assert any(a.get(ANDROID+"name") == "android.support.customtabs.action.CustomTabsService" for i in queries.findall("intent") for a in i.findall("action"))
 app = manifest.find("application")
 assert app is not None
 assert app.get(ANDROID + "allowBackup") == "false"

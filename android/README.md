@@ -38,3 +38,6 @@ The separate `twaPreview` build launches the internal TWA activity immediately, 
 - Check the root HTTPS association after publishing the approved test certificate on an isolated staging origin:
   `python3 android/verify_origin.py https://YOUR-OWNED-HOST path/to/assetlinks.json`
   It rejects redirects, incorrect content types and nonmatching identities. Then verify launch and back navigation on the physical Android device. No store publication until stable Play signing and full security gates.
+
+## Chrome connection recovery 0.9.52.2 (isolated test only)
+The TWA preview now waits for explicit consent, connects to the installed stable Chrome package via Custom Tabs, and requests a TWA using the returned session. A bounded eight-second timeout, binding failure, and null session are surfaced in Arabic. Browser diagnostic fallback is clearly separate. Chrome, not the launcher, determines trust; verify the new APK certificate on the isolated origin and test physically. No database access, production merge or public distribution. The previous preview signing identity may differ; uninstall only the test APK if Android rejects an update.
