@@ -2,7 +2,7 @@
    تُحمَّل أولاً، وتحمّل بقية ملفات التطبيق بعد جاهزية التخزين. */
 (function(){
 'use strict';
-const VER='09480';
+const VER='09490';
 const SCRIPTS=['dialogs.js','excel-export.js','word-export.js','excel-import.js','backup-vault.js','app.js','school-day.js','identity.js','print-view.js','output-identity.js','pdf-vector.js','manual-editor.js','storage-ui.js','ui-enhancements.js','cloud-config.js','state-diff.js','student-affairs-core.js','student-affairs-rest.js','cloud.js','student-affairs-sections.js','student-affairs-masar.js','student-affairs-masar-session.js','student-affairs-migration-plan.js','student-affairs-panel.js','mobile.js','access.js','selfcheck.js'];
 const DB_NAME='masar-store',STORE='kv';
 const cache=new Map();let idb=null,mode='localStorage',listeners=[],lastError=null,pending=0,batchBusy=false;
@@ -103,13 +103,18 @@ window.NippurStudentLoader=Object.freeze({ready:studentReady,ensure(){
  })().finally(()=>{recovery=null;});
  return recovery;
 }});
+function bootStatus(phase,failed=[]){window.__nippurBoot={phase,failed:[...failed]};window.dispatchEvent(new CustomEvent('nippur:boot',{detail:window.__nippurBoot}));}
 async function loadScripts(){
+ const failed=[];
  for(const file of SCRIPTS){
-  try{await appendScript(file);}catch(e){console.error('failed',file);}
+  try{await appendScript(file);}catch(e){failed.push(file);console.error('failed',file);}
+  if(file==='app.js')bootStatus(failed.includes('app.js')||typeof window.render!=='function'?'failed':'app',failed);
   if(file==='student-affairs-panel.js')bootStudentDone();
  }
+ bootStatus(failed.includes('app.js')||typeof window.render!=='function'?'failed':failed.length?'degraded':'ready',failed);
 }
 (async function boot(){
+  bootStatus('storage');
   try{
     idb=await openDB();
     const all=await readAll();
@@ -121,6 +126,7 @@ async function loadScripts(){
     mode='localStorage';fail(e);
     window.__masarStorageFallback=String(e&&e.message||e);
   }
+  bootStatus('loading');
   loadScripts();
 })();
 })();

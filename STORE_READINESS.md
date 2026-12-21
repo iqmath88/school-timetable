@@ -1,4 +1,4 @@
-# Nippur Store Readiness — 0.9.48.0
+# Nippur Store Readiness — 0.9.49.0
 ## Phase 1
 - Separate student sign-in: recheck active admin before requests, reject stale sign-ins after logout, bind refresh to original identity, reject non-approved endpoints/private keys. Tests use synthetic responses only.
 - Updated privacy disclosure for student/guardian data, cloud/local handling, exports and limitations.
@@ -11,6 +11,10 @@
 - Quick phone navigation to students, teachers and timetable; full menu retains additional sections.
 - Responsive roster with visible edit and card actions, labelled fields, larger controls, and screen-only styling. Browser regression tests at phone and desktop widths use synthetic records.
 - Masar hardening draft remains unapplied; verify on isolated staging before touching production.
+## Mobile App Foundation
+- Startup and network status; no automatic reload on reconnect or worker activation. Installation entry, Safari guidance and explicit update action.
+- Service worker limits persistent cache to named static assets; no query strings or Authorization requests cached; cloud access still requires connection and authentication.
+- Android TWA packaging plan under android/; package ID proposed, API 36 target, signing and root Digital Asset Links remain unconfigured. No APK/AAB built or uploaded.
 ## Blocking gates before public distribution
 - Developer privacy contact approved and published; finalize retention/deletion process. Complete accurate Data safety declarations.
 - Verify production RLS and RPC grants privately; test two distinct schools, unauthenticated, teacher and inactive admin with synthetic data in an isolated staging environment. Client guards are not proof of database authorization.
