@@ -49,10 +49,11 @@ function saveDemoGrades(examId,revision,rows){const book=gradeBook(examId),e=exa
 // Versioned, optional, isolated test ledger. No production storage keys or sync.
 const STORAGE_KEY='nippur-android-demo-ledger-v1',MAX_BYTES=1400000;
 let savedRaw=null,enabled=false,storageError='',stale=false;
+const audit=[];
 const mutable={students,attendance,exams,scores,warnings,history,duty};
-function snapshot(){return clone({schema:1,year:year.name,seq,records:mutable,replacements:[...replacements].map(([date,slots])=>[date,[...slots]])});}
+function snapshot(){return clone({schema:1,year:year.name,seq,records:mutable,audit,replacements:[...replacements].map(([date,slots])=>[date,[...slots]])});}
 const uuid=v=>typeof v==='string'&&/^00000000-0000-4000-8000-\d{12}$/.test(v),day=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v))&&new Date(v+'T00:00:00Z').toISOString().slice(0,10)===v;
-function validateSnapshot(x){if(!x||x.schema!==1||x.year!==year.name||!Number.isSafeInteger(x.seq)||x.seq<1000||!x.records||!Array.isArray(x.replacements))throw Error('صيغة النسخة التجريبية غير صالحة');const r=x.records;for(const k of Object.keys(mutable)){const rows=r[k];if(!Array.isArray(rows)||rows.length>10000||rows.some(v=>!v||!uuid(v.id))||new Set(rows.map(v=>v.id)).size!==rows.length)throw Error('سجل محلي غير صالح: '+k);}const ids=new Set(r.students.map(v=>v.id)),examIds=new Map(r.exams.map(v=>[v.id,v])),validSection=id=>sections.some(s=>s.id===id),validSubject=id=>subjects.some(s=>s.id===id),validTeacher=id=>teachers.some(s=>s.id===id);
+function validateSnapshot(x){if(!x||x.schema!==1||x.year!==year.name||!Number.isSafeInteger(x.seq)||x.seq<1000||!x.records||!Array.isArray(x.replacements))throw Error('صيغة النسخة التجريبية غير صالحة');if(x.audit!==undefined&&(!Array.isArray(x.audit)||x.audit.length>300||x.audit.some(v=>!v||!['manager','deputy','teacher','demo-admin'].includes(v.role)||typeof v.action!=='string'||!/^[a-zA-Z0-9_ ./-]{1,80}$/.test(v.action)||!['ok','denied'].includes(v.outcome)||typeof v.timestamp!=='string'||!Number.isFinite(Date.parse(v.timestamp)))))throw Error('سجل تدقيق غير صالح');const r=x.records;for(const k of Object.keys(mutable)){const rows=r[k];if(!Array.isArray(rows)||rows.length>10000||rows.some(v=>!v||!uuid(v.id))||new Set(rows.map(v=>v.id)).size!==rows.length)throw Error('سجل محلي غير صالح: '+k);}const ids=new Set(r.students.map(v=>v.id)),examIds=new Map(r.exams.map(v=>[v.id,v])),validSection=id=>sections.some(s=>s.id===id),validSubject=id=>subjects.some(s=>s.id===id),validTeacher=id=>teachers.some(s=>s.id===id);
  if(r.students.some(v=>typeof v.full_name!=='string'||!['active','inactive','transferred','graduated'].includes(v.status)||(v.section_id!=null&&!validSection(v.section_id))))throw Error('سجل طلبة غير صالح');
  if(r.attendance.some(v=>!ids.has(v.student_id)||!day(v.attendance_date)||!Number.isInteger(Number(v.period))||Number(v.period)<0||Number(v.period)>12||!['present','absent','excused','late'].includes(v.status)))throw Error('سجل دوام غير صالح');
  if(r.exams.some(v=>!validSection(v.section_id)||!validSubject(v.subject_id)||!day(v.exam_date)||typeof v.name!=='string'||!Number.isFinite(v.max_score)||v.max_score<=0||v.max_score>100||!Number.isSafeInteger(v.revision)||v.revision<0))throw Error('سجل امتحانات غير صالح');
@@ -60,17 +61,57 @@ function validateSnapshot(x){if(!x||x.schema!==1||x.year!==year.name||!Number.is
  if(r.warnings.some(v=>!ids.has(v.student_id)||!['issued','notified','cancelled'].includes(v.status))||r.history.some(v=>!ids.has(v.student_id))||r.duty.some(v=>!validTeacher(v.teacher_id)||!day(v.duty_date)||!['present','absent','leave','late'].includes(v.status)))throw Error('سجل متابعة غير صالح');
  if(x.replacements.length>400||new Set(x.replacements.map(v=>v?.[0])).size!==x.replacements.length||x.replacements.some(v=>!Array.isArray(v)||!day(v[0])||!Array.isArray(v[1])||v[1].some(pair=>!Array.isArray(pair)||!timetable.some(t=>t.id===pair[0])||!validTeacher(pair[1]))))throw Error('سجل بدلاء غير صالح');
  const maxId=Math.max(1000,...Object.values(r).flatMap(rows=>rows.map(v=>Number(v.id.slice(-12)))));if(x.seq<maxId)throw Error('تسلسل المعرفات غير صالح');return x;}
-function restore(x){seq=x.seq;for(const k of Object.keys(mutable)){mutable[k].length=0;for(const row of x.records[k])mutable[k].push(row);}for(const e of exams)e.teacher_assignments={subjects:subjects.find(s=>s.id===e.subject_id)};for(const g of scores)g.exams=exams.find(e=>e.id===g.exam_id);replacements.clear();for(const [date,slots] of x.replacements)replacements.set(date,new Map(slots));}
+function restore(x){seq=x.seq;audit.splice(0,audit.length,...(x.audit||[]));for(const k of Object.keys(mutable)){mutable[k].length=0;for(const row of x.records[k])mutable[k].push(row);}for(const e of exams)e.teacher_assignments={subjects:subjects.find(s=>s.id===e.subject_id)};for(const g of scores)g.exams=exams.find(e=>e.id===g.exam_id);replacements.clear();for(const [date,slots] of x.replacements)replacements.set(date,new Map(slots));}
 function readLocal(){return root.localStorage.getItem(STORAGE_KEY);}
 function storageStatus(){if(enabled&&!stale)try{if(readLocal()!==savedRaw)stale=true;}catch(e){storageError='تعذر الوصول إلى التخزين المحلي';}return {enabled,stale,error:storageError};}
 function writeLocal(){const raw=JSON.stringify(validateSnapshot(snapshot()));if(raw.length>MAX_BYTES)throw Error('بلغت النسخة التجريبية حد التخزين المحلي');if(readLocal()!==savedRaw){stale=true;throw Error('تغيرت النسخة في نافذة أخرى؛ أعد فتح التطبيق');}root.localStorage.setItem(STORAGE_KEY,raw);savedRaw=raw;}
-function transaction(fn){if(enabled&&storageStatus().stale)throw Error('تغيرت النسخة في نافذة أخرى؛ أعد فتح التطبيق قبل الحفظ');const before=snapshot();try{const out=fn();if(enabled)writeLocal();return out;}catch(e){restore(before);throw e;}}
-async function request(path,method='GET',data){return method==='GET'?requestInner(path,method,data):transaction(()=>requestInner(path,method,data));}
+function logAudit(role,action,outcome='ok'){audit.push({role,action,outcome,timestamp:now()});if(audit.length>300)audit.shift();}
+function transaction(fn,role='demo-admin',action='record.change'){if(enabled&&storageStatus().stale)throw Error('تغيرت النسخة في نافذة أخرى؛ أعد فتح التطبيق قبل الحفظ');const before=snapshot();try{const out=fn();logAudit(role,action);if(enabled)writeLocal();return out;}catch(e){restore(before);throw e;}}
+async function request(path,method='GET',data){return method==='GET'?requestInner(path,method,data):transaction(()=>requestInner(path,method,data),'demo-admin',method+' '+new URL(path,'https://demo.invalid').pathname.split('/').pop());}
 function enableLocal(){if(enabled)return storageStatus();if(storageError||readLocal()!==null)throw Error('توجد نسخة محلية سابقة؛ أعد التحميل أو احذفها صراحةً');savedRaw=null;writeLocal();enabled=true;return storageStatus();}
 function forgetLocal(){const raw=readLocal();if(enabled&&raw!==savedRaw)throw Error('تغيرت النسخة في نافذة أخرى؛ أعد فتح التطبيق أولاً');root.localStorage.removeItem(STORAGE_KEY);enabled=false;savedRaw=null;stale=false;storageError='';return storageStatus();}
 try{const raw=readLocal();if(raw!==null){if(raw.length>MAX_BYTES)throw Error('النسخة المحلية كبيرة جداً');const x=validateSnapshot(JSON.parse(raw));restore(x);savedRaw=raw;enabled=true;}}catch(e){storageError='تعذر استعادة النسخة المحلية؛ لم يتم استبدالها. اعمل في الذاكرة أو احذف النسخة صراحةً.';}
 let current=null;
 function get(){return current?.valid()?current:null;}
-function open(){if(get())return current;let active=true;const api=root.NippurMasarAdapter.create(async(...args)=>{if(!active)throw Error("انتهت جلسة الاختبار");return request(...args);},()=>({role:active?"admin":null}));const guarded=fn=>(...args)=>{if(!active)throw Error('انتهت جلسة الاختبار');return clone(fn(...args));};current={api,academic:Object.freeze({catalog:guarded(gradeCatalog),book:guarded(gradeBook),create:guarded(data=>transaction(()=>createDemoExam(data))),save:guarded((...args)=>transaction(()=>saveDemoGrades(...args)))}),valid:()=>active,close:()=>{active=false;}};return current;}
-root.NippurMasarSession=Object.freeze({get,open,dutyDesk:date=>clone(dutyView(date)),setDeskDuty:(date,id,status)=>clone(transaction(()=>setDeskDuty(date,id,status))),setDeskSubstitute:(date,id,teacher)=>clone(transaction(()=>setDeskSubstitute(date,id,teacher))),storageStatus,enableLocal,forgetLocal,async dashboardPreview(date){const api=root.NippurMasarAdapter.create(request,()=>({role:'admin'}));const stats=await api.dashboardStats(date);const alerts=await api.alertDutyStats(date).catch(()=>null);if(alerts&&alerts.working){try{const v=dutyView(date);alerts.affected=v.slots.filter(x=>!x.substitute).length;alerts.covered=v.slots.filter(x=>x.substitute).length;}catch(e){}}return {...stats,dutyAlerts:alerts};},logout(){current?.close();current=null;},connect(){throw Error("لا تُستخدم حسابات حقيقية في نسخة الاختبار");}});
+function open(){if(get())return current;let active=true;const api=root.NippurMasarAdapter.create(async(...args)=>{if(!active)throw Error("انتهت جلسة الاختبار");return request(...args);},()=>({role:active?"admin":null}));const guarded=fn=>(...args)=>{if(!active)throw Error('انتهت جلسة الاختبار');return clone(fn(...args));};current={api,academic:Object.freeze({catalog:guarded(gradeCatalog),book:guarded(gradeBook),create:guarded(data=>transaction(()=>createDemoExam(data),'demo-admin','exam.create')),save:guarded((...args)=>transaction(()=>saveDemoGrades(...args),'demo-admin','grades.save'))}),valid:()=>active,close:()=>{active=false;}};return current;}
+
+ // Explicitly a local permissions simulation, not a boundary for real accounts.
+ const roleCaps={manager:['roster','grades','grades.save','attendance','warnings','audit','backup','restore'],deputy:['roster','attendance','warnings'],teacher:['roster','grades','grades.save']};
+ const scopedAssignment=assignments[0];
+ function roleSession(role){
+   if(!Object.hasOwn(roleCaps,role))throw Error('دور تجريبي غير صالح');
+   const deny=action=>{logAudit(role,action,'denied');throw Error('الصلاحية غير متاحة لهذا الدور التجريبي');};
+   const allow=action=>{if(!roleCaps[role].includes(action))deny(action);};
+   const checkExam=(examId,action)=>{allow(action);const e=exams.find(x=>x.id===examId);if(!e||role==='teacher'&&(e.section_id!==scopedAssignment.section_id||e.subject_id!==scopedAssignment.subject_id))deny(action);return e;};
+   return Object.freeze({role,capabilities:()=>[...roleCaps[role]],
+     roster(){allow('roster');return clone(students.filter(s=>role!=='teacher'||s.section_id===scopedAssignment.section_id));},
+     exams(){allow('grades');return clone(gradeCatalog().exams.filter(e=>role!=='teacher'||e.section_id===scopedAssignment.section_id&&e.subject_id===scopedAssignment.subject_id));},
+     book(examId){checkExam(examId,'grades');return clone(gradeBook(examId));},
+     save(examId,revision,rows){checkExam(examId,'grades.save');return clone(transaction(()=>saveDemoGrades(examId,revision,rows),role,'grades.save'));},
+     attendance(){allow('attendance');return clone(attendance);},
+     warnings(){allow('warnings');return clone(warnings);},
+     audit(){allow('audit');return clone(audit);},
+     async backup(password){allow('backup');const raw=JSON.stringify(validateSnapshot(snapshot()));const out=await encryptBackup(raw,password);return out;},
+     async restoreBackup(raw,password){allow('restore');const x=validateSnapshot(JSON.parse(await decryptBackup(raw,password)));transaction(()=>{const previous=clone(audit);restore(x);audit.splice(0,audit.length,...previous);},role,'backup.restore');return true;}
+   });
+ }
+ const bytesTo64=bytes=>btoa(Array.from(bytes,b=>String.fromCharCode(b)).join(''));
+ function from64(s){if(typeof s!=='string'||!/^[A-Za-z0-9+/]+={0,2}$/.test(s))throw Error('ملف نسخة غير صالح');return Uint8Array.from(atob(s),c=>c.charCodeAt(0));}
+ async function backupKey(password,salt){
+   if(typeof password!=='string'||password.length<12||password.length>256)throw Error('استخدم عبارة مرور من 12 حرفاً على الأقل');
+   if(!root.isSecureContext||!root.crypto?.subtle)throw Error('التشفير يحتاج اتصالاً آمناً ومتصفحاً يدعمه');
+   const material=await root.crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+   return root.crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:250000,hash:'SHA-256'},material,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ }
+ async function encryptBackup(raw,password){
+   const salt=root.crypto.getRandomValues(new Uint8Array(16)),iv=root.crypto.getRandomValues(new Uint8Array(12)),key=await backupKey(password,salt);
+   const cipher=await root.crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(raw));
+   return JSON.stringify({format:'nippur-demo-encrypted-v1',salt:bytesTo64(salt),iv:bytesTo64(iv),cipher:bytesTo64(new Uint8Array(cipher))});
+ }
+ async function decryptBackup(raw,password){
+   if(typeof raw!=='string'||raw.length>4_000_000)throw Error('حجم ملف النسخة غير صالح');
+   try{const x=JSON.parse(raw);if(x.format!=='nippur-demo-encrypted-v1')throw Error();const salt=from64(x.salt),iv=from64(x.iv),cipher=from64(x.cipher);if(salt.length!==16||iv.length!==12||cipher.length<16)throw Error();const key=await backupKey(password,salt);return new TextDecoder().decode(await root.crypto.subtle.decrypt({name:'AES-GCM',iv},key,cipher));}catch(e){throw Error('تعذر فتح النسخة: عبارة المرور أو الملف غير صالح');}
+ }
+
+root.NippurMasarSession=Object.freeze({get,open,roleSession,dutyDesk:date=>clone(dutyView(date)),setDeskDuty:(date,id,status)=>clone(transaction(()=>setDeskDuty(date,id,status),'demo-admin','duty.save')),setDeskSubstitute:(date,id,teacher)=>clone(transaction(()=>setDeskSubstitute(date,id,teacher),'demo-admin','substitute.save')),storageStatus,enableLocal,forgetLocal,async dashboardPreview(date){const api=root.NippurMasarAdapter.create(request,()=>({role:'admin'}));const stats=await api.dashboardStats(date);const alerts=await api.alertDutyStats(date).catch(()=>null);if(alerts&&alerts.working){try{const v=dutyView(date);alerts.affected=v.slots.filter(x=>!x.substitute).length;alerts.covered=v.slots.filter(x=>x.substitute).length;}catch(e){}}return {...stats,dutyAlerts:alerts};},logout(){current?.close();current=null;},connect(){throw Error("لا تُستخدم حسابات حقيقية في نسخة الاختبار");}});
 })(globalThis);
