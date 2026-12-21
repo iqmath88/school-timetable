@@ -16,3 +16,28 @@
 .student-workspace .student-menu-secondary .student-menu-item{min-height:62px;padding:10px 12px}
 .student-workspace .student-sections-back{background:#e7eef9;color:#142b54;border:1px solid #b8c8df;min-height:44px}
 @media(max-width:480px){.student-menu-primary{gap:7px}.student-workspace .student-menu .student-menu-item{padding:12px 9px;min-height:88px}.student-menu-item strong{font-size:15px}.student-menu-item small{font-size:12px}}
+
+.attendance-desk{min-width:0}
+.attendance-desk .attendance-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.attendance-desk .attendance-filters label{display:grid;gap:4px;font-weight:600;min-width:0}
+.attendance-desk .attendance-filters input,.attendance-desk .attendance-filters select,.attendance-tools input,.attendance-tools select{width:100%;margin:0;min-height:44px}
+.attendance-message{min-height:1.5em;line-height:1.6;color:#233f68}
+.attendance-tools,.attendance-footer{padding:10px;border:1px solid #b8c8df;border-radius:12px;background:#eef3fb;margin:12px 0}
+.attendance-tools[hidden],.attendance-footer[hidden],.attendance-row[hidden],.attendance-revert[hidden]{display:none!important}
+.attendance-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}
+.attendance-actions button:first-child{grid-column:1/-1}
+.attendance-actions button,.attendance-footer button{margin:0;min-height:44px;white-space:normal}
+.attendance-tools input,.attendance-tools select{margin-bottom:8px}
+.attendance-row{padding:12px;margin:8px 0;border:1px solid #c7d3e4;border-radius:12px;background:#fff}
+.attendance-row.attendance-dirty{border-inline-start:4px solid #9c761d}
+.attendance-row-heading{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-bottom:8px;align-items:baseline}
+.attendance-row-heading strong{font-size:16px;overflow-wrap:anywhere}
+.attendance-state{font-size:12px;color:#405675}
+.attendance-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.attendance-choices button{margin:0;min-height:46px;border:1px solid #a8b8cf;background:#f2f5fa;color:#243b5c;white-space:normal;font-weight:600;padding:8px 4px}
+.attendance-choices button[data-status=present][aria-pressed=true]{background:#d5eedf;border-color:#41845b;color:#174b30}
+.attendance-choices button[data-status=absent][aria-pressed=true]{background:#fce2e1;border-color:#b54d52;color:#8c2429}
+.attendance-choices button[data-status=excused][aria-pressed=true]{background:#fff0bd;border-color:#9c761d;color:#594000}
+.attendance-choices .attendance-revert{grid-column:1/-1;min-height:44px;background:#fff}
+.attendance-footer button{width:100%}
+@media(max-width:600px){.attendance-desk .attendance-filters{grid-template-columns:1fr 1fr}.attendance-filters label:first-child{grid-column:1/-1}}

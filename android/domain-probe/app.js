@@ -1,4 +1,4 @@
-const APP_VERSION='0.9.53.2';
+const APP_VERSION='0.9.54.0';
 const KEY='school-timetable-v01';
 const stageDefaults=[['الأول',1,'#587B9B'],['الثاني',2,'#6F8F72'],['الثالث',3,'#9A7B60'],['الرابع',4,'#7D7398'],['الخامس',5,'#A16F78'],['السادس',6,'#557F83']];
 const defaultDays=[['الأحد',7,true],['الاثنين',7,true],['الثلاثاء',6,true],['الأربعاء',7,true],['الخميس',5,true],['الجمعة',0,false],['السبت',0,false]];
@@ -234,7 +234,7 @@ function nav(){
 
 function completeness(){let c=[!!db.school.name,db.days.some(d=>d.active&&d.periods>0),db.sections.length,db.subjects.length,db.teachers.length,db.assignments.length];return Math.round(c.filter(Boolean).length/c.length*100)}
 function renderSummary(){if(!$('#summary'))return;let configured=db.teachers.filter(t=>db.teacherRules[t.id]).length;$('#summary').innerHTML=`<div class="cards"><div class="stat">اكتمال البيانات<b>${completeness()}%</b></div><div class="stat">الشعب<b>${db.sections.length}</b></div><div class="stat">المواد<b>${db.subjects.length}</b></div><div class="stat">المدرسون<b>${db.teachers.length}</b></div><div class="stat">قيود مضبوطة<b>${configured}</b></div><div class="stat">حصص مثبتة<b>${db.fixedLessons.length}</b></div></div><div class="progress" style="margin-top:12px"><i style="width:${completeness()}%"></i></div>`}
-function render(){if(page!=='studentHome'){const old=document.querySelector('#workspace .student-workspace');if(old&&old.open&&typeof old.close==='function')old.close();}nav();renderSummary();document.body.classList.toggle('dashboard-page',page==='school');(({school,studentHome,teacherHome,timetableHome,reportHome,settingsHome,liveBoard,schoolSettings,days,sections,subjects,teachers,loads,assignments,audit,matrix,constraints,advanced,fixed,feasibility,generator,workspaceTT,gapDiagnosis,printSetup})[page]||(window.masarPages&&window.masarPages[page])||school)()}
+function render(){if(page!=='studentHome'){const old=document.querySelector('#workspace .student-workspace');if(old&&old.open&&typeof old.close==='function'){if(old.canLeave&&!old.canLeave()){page='studentHome';nav();return;}old.close();}}nav();renderSummary();document.body.classList.toggle('dashboard-page',page==='school');(({school,studentHome,teacherHome,timetableHome,reportHome,settingsHome,liveBoard,schoolSettings,days,sections,subjects,teachers,loads,assignments,audit,matrix,constraints,advanced,fixed,feasibility,generator,workspaceTT,gapDiagnosis,printSetup})[page]||(window.masarPages&&window.masarPages[page])||school)()}
 // Independent dashboard verification is ephemeral and tied to the exact input snapshot.
 let homeAudit=null;
 function homeAuditSignature(){return JSON.stringify([db.timetable,db.assignments,db.teacherRules,db.subjectRules,db.advancedRules,db.fixedLessons,db.days,db.stageDayPeriods]);}
@@ -360,7 +360,7 @@ let studentInitialTab=null;
 function studentHome(){
  const host=document.getElementById('workspace');
  if(host.querySelector('.student-workspace')?.open&&!studentInitialTab)return;
- const previous=host.querySelector('.student-workspace');if(previous?.open&&typeof previous.close==='function')previous.close();
+ const previous=host.querySelector('.student-workspace');if(previous?.open&&typeof previous.close==='function'){if(previous.canLeave&&!previous.canLeave()){studentInitialTab=null;return;}previous.close();}
  host.innerHTML='<h2>شؤون الطلبة</h2><p>سجل الطلبة والغيابات والتقارير المدرسية.</p><button type="button" data-student-cloud>دخول شؤون الطلبة</button><p data-student-load-status role="status" aria-live="polite"></p><a href="student-affairs.html" data-student-recovery hidden>فتح شؤون الطلبة في صفحة مستقلة</a><div data-student-workspace></div>';
  if(studentInitialTab){host.dataset.studentInitialTab=studentInitialTab;studentInitialTab=null;}else delete host.dataset.studentInitialTab;
  const button=host.querySelector('[data-student-cloud]'),status=host.querySelector('[data-student-load-status]'),fallback=host.querySelector('[data-student-recovery]');

@@ -1,7 +1,7 @@
 name: Android isolated full demo
 on:
   push:
-    branches: ['feature/android-full-demo-053','feature/android-navigation-0531','feature/android-student-workspace-0532']
+    branches: ['feature/android-full-demo-053','feature/android-navigation-0531','feature/android-student-workspace-0532','feature/android-attendance-0540']
 permissions:
   contents: read
 jobs:
