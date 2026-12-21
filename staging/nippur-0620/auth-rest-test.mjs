@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import {randomBytes} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {createStagingClient} from './client.mjs';
+const url='http://127.0.0.1:54321',key=process.env.ANON_KEY,adminKey=process.env.SERVICE_ROLE_KEY,db=process.env.DB_URL;
+assert.ok(key&&adminKey&&db&&new URL(db).hostname==='127.0.0.1');
+const A='10000000-0000-4000-8000-000000000001',B='10000000-0000-4000-8000-000000000002',S1='30000000-0000-4000-8000-000000000001',S2='30000000-0000-4000-8000-000000000002',C1='20000000-0000-4000-8000-000000000001';
+const roles=['manager','deputy','teacher','other','newuser'],people={};
+for(const role of roles){
+ const email=role+'@example.com',password=randomBytes(24).toString('hex')+'!A1';
+ const res=await fetch(url+'/auth/v1/admin/users',{method:'POST',headers:{apikey:adminKey,Authorization:'Bearer '+adminKey,'Content-Type':'application/json'},body:JSON.stringify({email,password,email_confirm:true,user_metadata:{role:'manager'}})});
+ assert.ok(res.ok,'provisioning failed: '+res.status);
+ const user=await res.json(),client=createStagingClient({url,key});
+ await client.signIn(email,password);people[role]={id:user.id,email,password,client};
+}
+execFileSync('psql',[db,'-v','ON_ERROR_STOP=1',...roles.slice(0,4).flatMap(r=>['-v',r+'='+people[r].id]),'-f',fileURLToPath(new URL('./fixtures.sql',import.meta.url))],{stdio:'inherit'});
+const m=people.manager.client,d=people.deputy.client,t=people.teacher.client,o=people.other.client,n=people.newuser.client;
+const denied=fn=>assert.rejects(fn,e=>e.status===403||e.code==='42501');
+const conflict=fn=>assert.rejects(fn,e=>e.code==='40001');
+assert.equal((await m.list('students',A)).length,2);
+assert.equal((await d.list('students',A)).length,2);
+assert.equal((await t.list('students',A)).length,1);
+assert.equal((await o.list('students',A)).length,0);
+assert.equal((await m.list('students',B)).length,0);
+assert.equal((await n.list('schools')).length,0,'user_metadata role must not authorize');
+assert.equal((await t.list('schools')).length,1);
+await denied(()=>t.saveGrade(A,S2,'رياضيات',88,0));
+await denied(()=>t.saveGrade(A,S1,'لغة عربية',88,0));
+await denied(()=>t.saveGrade(B,S1,'رياضيات',88,0));
+await denied(()=>d.saveGrade(A,S1,'رياضيات',88,0));
+assert.equal(await t.saveGrade(A,S1,'رياضيات',0,0),1);
+assert.equal((await t.list('grades',A))[0].score,0);
+const attempts=await Promise.allSettled([t.saveGrade(A,S1,'رياضيات',70,1),m.saveGrade(A,S1,'رياضيات',80,1)]);
+assert.equal(attempts.filter(a=>a.status==='fulfilled').length,1);
+assert.equal(attempts.filter(a=>a.status==='rejected'&&a.reason.code==='40001').length,1);
+await conflict(()=>t.saveGrade(A,S1,'رياضيات',99,1));
+assert.equal((await m.list('grades',A))[0].revision,2);
+assert.equal((await d.list('grades',A)).length,0);
+await denied(()=>t.saveAttendance(A,S1,'2026-12-21','absent',0));
+await denied(()=>d.saveAttendance(B,S1,'2026-12-21','absent',0));
+assert.equal(await d.saveAttendance(A,S1,'2026-12-21','absent',0),1);
+assert.equal((await m.list('attendance',A)).length,1);
+assert.equal((await t.list('attendance',A)).length,0);
+await denied(()=>d.setMember(A,people.newuser.id,'manager',true));
+await denied(()=>m.setMember(A,people.newuser.id,'manager',true));
+await denied(()=>m.setMember(B,people.newuser.id,'teacher',true));
+await m.setMember(A,people.newuser.id,'teacher',true);
+assert.equal((await n.list('students',A)).length,0);
+await m.setAssignment(A,people.newuser.id,C1,'رياضيات',true);
+assert.equal((await n.list('students',A)).length,1);
+await m.setMember(A,people.teacher.id,'teacher',false);
+assert.equal((await t.list('students',A)).length,0);
+await denied(()=>t.saveGrade(A,S1,'رياضيات',90,2));
+assert.equal((await d.list('audit',A)).length,0);
+assert.ok((await m.list('audit',A)).length>=6);
+assert.equal((await o.list('audit',A)).length,0);
+// Test raw REST endpoints too; UI guards are not relied upon.
+const logged=await fetch(url+'/auth/v1/token?grant_type=password',{method:'POST',headers:{apikey:key,'Content-Type':'application/json'},body:JSON.stringify({email:people.manager.email,password:people.manager.password})}).then(r=>r.json());
+const h={apikey:key,Authorization:'Bearer '+logged.access_token,'Content-Type':'application/json'};
+for(const [path,method,body] of [['n62_members','POST',{school_id:A,user_id:people.newuser.id,role:'manager'}],['n62_audit?id=gt.0','DELETE',undefined],['n62_grades?school_id=eq.'+A,'PATCH',{score:100}]]){
+ const res=await fetch(url+'/rest/v1/'+path,{method,headers:h,body:body&&JSON.stringify(body)});assert.ok(!res.ok,'direct write bypass: '+path);
+}
+const anon=await fetch(url+'/rest/v1/n62_students?select=*',{headers:{apikey:key,Authorization:'Bearer '+key}});assert.ok(!anon.ok);
+await m.signOut();assert.equal(m.session(),null);await assert.rejects(()=>m.list('schools'));
+console.log('PASS: real local Supabase Auth and REST, RLS tenant isolation, roles, direct write denial, revocation, optimistic concurrency, audit, logout.');

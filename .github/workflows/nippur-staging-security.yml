@@ -1,0 +1,46 @@
+name: Nippur isolated staging security
+on:
+  push:
+    branches: ['feature/nippur-cloud-0620']
+permissions:
+  contents: read
+jobs:
+  postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: local-ci-only
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 3s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: PGPASSWORD=local-ci-only psql -h 127.0.0.1 -U postgres -f staging/nippur-0620/postgres-test.sql
+  auth-rest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - name: Start disposable local Supabase
+        run: |
+          mkdir -p /tmp/nippur-0620
+          cd /tmp/nippur-0620
+          supabase init
+          mkdir -p supabase/migrations
+          cp "$GITHUB_WORKSPACE/staging/nippur-0620/001_security.sql" supabase/migrations/20261221000100_nippur.sql
+          supabase start > /tmp/n62-start.log 2>&1 || { tail -n 30 /tmp/n62-start.log; exit 1; }
+      - name: Verify real Auth and REST boundaries
+        run: |
+          cd /tmp/nippur-0620
+          eval "$(supabase status -o env)"
+          export ANON_KEY SERVICE_ROLE_KEY DB_URL
+          node "$GITHUB_WORKSPACE/staging/nippur-0620/auth-rest-test.mjs"
+      - name: Destroy disposable test environment
+        if: always()
+        run: cd /tmp/nippur-0620 && supabase stop --no-backup
