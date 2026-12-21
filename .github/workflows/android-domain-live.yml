@@ -18,7 +18,7 @@ jobs:
           for attempt in {1..12}; do
             if python3 android/verify_origin.py "$origin" android/domain-probe/.well-known/assetlinks.json \
               && curl --fail --silent --show-error --max-time 15 "$origin/index.html" -D /tmp/demo-headers -o /tmp/demo-index \
-              && grep -q '0.9.56.0' /tmp/demo-index \
+              && grep -q '0.9.57.0' /tmp/demo-index \
               && grep -i 'content-security-policy:' /tmp/demo-headers | grep -F "connect-src 'self'" \
               && curl --fail --silent --show-error --max-time 15 "$origin/student-affairs-masar-session.js" | grep -F 'Isolated synthetic Android demo' \
               && curl --fail --silent --show-error --max-time 15 "$origin/privacy.html" | grep -F 'خصوصية اختبار نيبور'; then
