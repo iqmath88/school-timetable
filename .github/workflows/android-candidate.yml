@@ -1,8 +1,13 @@
 name: Android candidate
 on:
   workflow_dispatch:
+    inputs:
+      origin:
+        description: 'Explicit dedicated HTTPS origin (no path). Leave empty for reserved example configuration test.'
+        required: false
+        type: string
   push:
-    branches: ['main', 'feature/android-candidate-050', 'fix/android-preview-launch-0501', 'feature/android-integration-051']
+    branches: ['main', 'feature/android-candidate-050', 'fix/android-preview-launch-0501', 'feature/android-integration-051', 'feature/android-domain-052']
     paths: ['android/**', '.github/workflows/android-candidate.yml']
   pull_request:
     paths: ['android/**', '.github/workflows/android-candidate.yml']
@@ -10,6 +15,8 @@ permissions:
   contents: read
 jobs:
   build-android:
+    env:
+      NIPPUR_ORIGIN: ${{ inputs.origin || 'https://nippur.example' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -25,8 +32,10 @@ jobs:
         uses: android-actions/setup-android@v4
         with:
           packages: "platform-tools platforms;android-36 build-tools;36.0.0"
+      - name: Test origin validation
+        run: python3 -m unittest discover -s android -p 'test_origin*.py'
       - name: Build preview and unsigned candidate
-        run: gradle -p android --no-daemon :app:assembleTwaPreview :app:bundleRelease :app:lintTwaPreview
+        run: gradle -p android --no-daemon "-PnippurOrigin=$NIPPUR_ORIGIN" :app:assembleTwaPreview :app:bundleRelease :app:lintTwaPreview
       - name: Inspect artifacts and verify preview signature
         run: |
           set -euo pipefail
@@ -36,29 +45,36 @@ jobs:
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           "$SDK/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK" | tee /tmp/nippur-apk-certificate.txt
           apkanalyzer manifest print "$APK" > /tmp/nippur-preview-manifest.xml
-          python3 android/verify_candidate.py /tmp/nippur-preview-manifest.xml "$AAB"
+          python3 android/verify_candidate.py /tmp/nippur-preview-manifest.xml "$AAB" "$NIPPUR_ORIGIN/index.html"
+          apkanalyzer resources value --config default --type string --name start_url "$APK" | grep -Fx "$NIPPUR_ORIGIN/index.html"
+          apkanalyzer resources value --config default --type string --name asset_statements "$APK" > /tmp/nippur-asset-statements.txt
+          python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))[0]["target"]["site"] == sys.argv[2]' /tmp/nippur-asset-statements.txt "$NIPPUR_ORIGIN"
           mkdir -p candidate-apk candidate-aab candidate-association
           python3 android/generate_assetlinks.py /tmp/nippur-apk-certificate.txt candidate-association/assetlinks.json
           cp /tmp/nippur-apk-certificate.txt candidate-association/certificate.txt
-          cp "$APK" candidate-apk/Nippur-0.9.51.0-twa-preview.apk
-          cp "$AAB" candidate-aab/Nippur-0.9.51.0-unsigned.aab
+          printf "%s\n" "$NIPPUR_ORIGIN" > candidate-association/origin.txt
+          cp "$APK" candidate-apk/Nippur-0.9.52.0-twa-preview.apk
+          cp "$AAB" candidate-aab/Nippur-0.9.52.0-unsigned.aab
           (cd candidate-apk && sha256sum *.apk > SHA256SUMS.txt)
           (cd candidate-aab && sha256sum *.aab > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.origin != ''
         with:
-          name: Nippur-Android-0.9.51.0-twa-preview
+          name: Nippur-Android-0.9.52.0-twa-preview
           path: candidate-apk/
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.origin != ''
         with:
-          name: Nippur-Android-0.9.51.0-association-draft
+          name: Nippur-Android-0.9.52.0-association-draft
           path: candidate-association/
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'workflow_dispatch' && inputs.origin != ''
         with:
-          name: Nippur-Android-0.9.51.0-unsigned-AAB
+          name: Nippur-Android-0.9.52.0-unsigned-AAB
           path: candidate-aab/
           if-no-files-found: error
           retention-days: 14

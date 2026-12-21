@@ -28,3 +28,13 @@ References:
 ## TWA Integration 0.9.51.0
 
 The separate `twaPreview` build launches the internal TWA activity immediately, with the native screen retained for recovery on return. The usual `debug` build still opens the browser directly. The workflow generates an association **draft** from the actual signing certificate, never publishes it automatically. Until the domain's root `/.well-known/assetlinks.json` contains the exact approved statement, a full-screen experience is not guaranteed. Do not install or associate the debug candidate for public distribution; test only with synthetic school data. New CI runs may produce different certificate fingerprints. For permanent Android distribution, sign through a controlled key process and associate the actual Play App Signing certificate, not a candidate debug key. The production website and existing local sessions are not migrated.
+
+
+## Dedicated-origin integration 0.9.52.0
+
+- The origin is a build-time Gradle property, not an externally supplied Intent URL. Use a verified dedicated HTTPS origin, e.g. `-PnippurOrigin=https://nippur.example` (reserved example, NOT a working deployment). Android start URL, privacy URL and native DAL statements are derived together. The existing GitHub site is unchanged.
+- Automatic CI builds against the reserved example origin and uploads no installable artifacts. Only manually dispatch with the actual owned, authorized staging origin after it is configured. A debug APK and DAL draft are test-only; retain the exact artifact pair.
+- Do not point the new host at real school records yet: the current web shell contains production Supabase integration. The separate domain has different cookies, IndexedDB and local storage. No automatic migration, no public debug trust on the shared GitHub origin. Use a synthetic isolated staging backend and validate authentication/RLS before testing the full app.
+- Check the root HTTPS association after publishing the approved test certificate on an isolated staging origin:
+  `python3 android/verify_origin.py https://YOUR-OWNED-HOST path/to/assetlinks.json`
+  It rejects redirects, incorrect content types and nonmatching identities. Then verify launch and back navigation on the physical Android device. No store publication until stable Play signing and full security gates.

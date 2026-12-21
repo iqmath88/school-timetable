@@ -19,7 +19,7 @@
         <activity android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
             android:exported="false"
             android:theme="@android:style/Theme.Translucent.NoTitleBar">
-            <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="https://iqmath88.github.io/school-timetable/index.html" />
+            <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="${nippurStartUrl}" />
             <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/nippur_blue" />
             <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/nippur_blue" />
             <meta-data android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY" android:value="customtabs" />
