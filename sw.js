@@ -1,5 +1,5 @@
 /* نيبور — Service Worker: يعمل التطبيق بلا إنترنت. الشبكة أولاً (لتصل التحديثات فور رفعها) ثم النسخة المخزنة. */
-const V='nippur-0.9.48.0';
+const V='nippur-0.9.49.0';
 const FILES=[
   "./",
   "access.js",
@@ -36,6 +36,7 @@ const FILES=[
   "generator-worker.js",
   "highs-engine.js",
   "highs.wasm",
+  "highs.js",
   "icon-192.png",
   "icon-512.png",
   "icon-maskable-512.png",
@@ -58,6 +59,7 @@ const FILES=[
   "print-view.js",
   "privacy.html",
   "pwa.js",
+  "pwa.css",
   "school-day.js",
   "selfcheck.js",
   "state-diff.js",
@@ -65,6 +67,8 @@ const FILES=[
   "storage.js",
   "student-affairs.html",
   "student-affairs-core.js",
+  "student-affairs-batch.js",
+  "teacher-duty-core.js",
   "student-affairs-rest.js",
   "student-affairs-sections.js",
   "student-affairs-masar.js",
@@ -79,38 +83,34 @@ const FILES=[
   "ui-enhancements.js",
   "word-export.js"
 ];
+const scope=new URL(self.registration.scope);
+const allowed=new Set(FILES.map(f=>new URL(f,scope).href));
+const version=V.slice('nippur-'.length),compact=version.replace(/\./g,'');
+function classify(request){
+ if(request.method!=='GET'||request.headers.has('authorization')||request.headers.has('range'))return null;
+ const u=new URL(request.url),base=new URL(u);base.search='';base.hash='';
+ if(!allowed.has(base.href))return null;
+ const navigation=request.mode==='navigate';
+ if(navigation)return {key:base.href,cacheWrite:!u.search,cacheFirst:false}; // query parameters are never stored
+ const params=[...u.searchParams];
+ if(!params.length)return {key:base.href,cacheWrite:true,cacheFirst:false};
+ const valid=params.every(([k,v])=>(k==='v'&&(v===compact||v===version||(base.pathname.endsWith('/student-affairs-sections.js')&&v==='16')))||(k==='retry'&&v==='1'));
+ if(!valid||params.filter(([k])=>k==='v').length!==1||params.length>2)return null;
+ return {key:base.href,cacheWrite:true,cacheFirst:!u.searchParams.has('retry')};
+}
 self.addEventListener('install',e=>{
-  e.waitUntil((async()=>{
-    const c=await caches.open(V);
-    await Promise.all(FILES.map(async f=>{try{const r=await fetch(f,{cache:'reload'});if(r.ok)await c.put(f,r)}catch(_){}}));
-  })());
+ e.waitUntil((async()=>{const c=await caches.open(V);await Promise.all(FILES.map(async f=>{try{const url=new URL(f,scope);const r=await fetch(url,{cache:'reload'});if(r.ok&&r.type==='basic')await c.put(url,r)}catch(_){}}));})());
 });
 self.addEventListener('activate',e=>{
-  e.waitUntil((async()=>{
-    for(const k of await caches.keys())if((k.startsWith('masar-')||k.startsWith('nippur-'))&&k!==V)await caches.delete(k);
-    await self.clients.claim();
-  })());
+ e.waitUntil((async()=>{for(const k of await caches.keys())if((k.startsWith('masar-')||k.startsWith('nippur-'))&&k!==V)await caches.delete(k);await self.clients.claim();})());
 });
 self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});
 self.addEventListener('fetch',e=>{
-  const r=e.request;
-  if(r.method!=='GET')return;
-  const u=new URL(r.url);
-  if(u.origin!==location.origin)return;
-  e.respondWith((async()=>{
-    const c=await caches.open(V);
-    try{
-      const net=await fetch(r);
-      if(net&&net.ok&&net.type==='basic'){c.put(r,net.clone()).catch(()=>{})}
-      return net;
-    }catch(err){
-      // A request for another release must not silently use this worker's older scripts.
-      const release=u.searchParams.get('v');const current=V.replace('nippur-','').replace(/\./g,'');
-      const releaseAsset=/^\d{5}$/.test(release||'');
-      const hit=await c.match(r)||((!releaseAsset||release===current)?await c.match(r,{ignoreSearch:true}):undefined);
-      if(hit)return hit;
-      if(r.mode==='navigate'){const idx=await c.match('./index.html',{ignoreSearch:true})||await c.match('./');if(idx)return idx}
-      return new Response('غير متاح دون اتصال',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});
-    }
-  })());
+ const r=e.request,rule=classify(r);if(!rule)return;
+ e.respondWith((async()=>{
+  const c=await caches.open(V);
+  if(rule.cacheFirst){const hit=await c.match(rule.key);if(hit)return hit;}
+  try{const net=await fetch(r);if(net.ok&&net.type==='basic'&&rule.cacheWrite)await c.put(rule.key,net.clone()).catch(()=>{});return net;}
+  catch(err){const hit=await c.match(rule.key);if(hit)return hit;return new Response('غير متاح دون اتصال',{status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}});}
+ })());
 });
