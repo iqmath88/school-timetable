@@ -31,5 +31,5 @@ async function request(path,method="GET",data){const url=new URL(path,"https://d
 let current=null;
 function get(){return current?.valid()?current:null;}
 function open(){if(get())return current;let active=true;const api=root.NippurMasarAdapter.create(async(...args)=>{if(!active)throw Error("انتهت جلسة الاختبار");return request(...args);},()=>({role:active?"admin":null}));current={api,valid:()=>active,close:()=>{active=false;}};return current;}
-root.NippurMasarSession=Object.freeze({get,open,logout(){current?.close();current=null;},connect(){throw Error("لا تُستخدم حسابات حقيقية في نسخة الاختبار");}});
+root.NippurMasarSession=Object.freeze({get,open,async dashboardPreview(date){const api=root.NippurMasarAdapter.create(request,()=>({role:'admin'}));return api.dashboardStats(date);},logout(){current?.close();current=null;},connect(){throw Error("لا تُستخدم حسابات حقيقية في نسخة الاختبار");}});
 })(globalThis);

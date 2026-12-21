@@ -237,7 +237,7 @@ openWarnings=()=>{if(!run.disabled&&!refresh.disabled)void Promise.all([run.oncl
  for(const i of [2,3,5])secondary.append(panels[i].button);
  const activate=(p,go=true)=>{current=p;for(const q of panels){q.section.hidden=q!==p;q.button.setAttribute("aria-pressed",String(q===p));}nav.hidden=true;if(p===panels[4]){invalidateSummary();selectReportView("summary");}if(p===panels[6])openWarnings();if(go){const h=p.section.querySelector("h3");h.focus({preventScroll:true});h.scrollIntoView({block:"start"});}};
  for(const p of panels)p.button.onclick=()=>activate(p);
- body.prepend(nav);if(root.dataset?.studentInitialTab==="reports"||new URLSearchParams(location.search).get("tab")==="reports")activate(panels[4],false);
+ body.prepend(nav);const initial={roster:0,attendance:1,reports:4,warnings:6}[root.dataset?.studentInitialTab||new URLSearchParams(location.search).get("tab")];if(Number.isInteger(initial))activate(panels[initial],false);
  title.textContent="شؤون الطلبة";
  }
  }catch(err){msg.textContent="تعذر الاتصال: "+err.message;}
