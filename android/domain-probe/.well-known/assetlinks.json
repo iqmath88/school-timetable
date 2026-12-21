@@ -1,1 +1,14 @@
-[]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.iqmath88.nippur.twa.preview",
+      "sha256_cert_fingerprints": [
+        "49:CC:BD:6E:9B:34:E8:99:8B:81:03:41:CB:94:64:90:24:F7:46:1C:1E:96:15:B5:0C:D9:A1:43:B2:B8:FC:FF"
+      ]
+    }
+  }
+]
