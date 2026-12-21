@@ -1,4 +1,4 @@
-# Nippur Store Readiness — 0.9.49.0
+# Nippur Store Readiness — Android 0.9.50.0 candidate / web 0.9.49.0
 ## Phase 1
 - Separate student sign-in: recheck active admin before requests, reject stale sign-ins after logout, bind refresh to original identity, reject non-approved endpoints/private keys. Tests use synthetic responses only.
 - Updated privacy disclosure for student/guardian data, cloud/local handling, exports and limitations.
@@ -15,6 +15,10 @@
 - Startup and network status; no automatic reload on reconnect or worker activation. Installation entry, Safari guidance and explicit update action.
 - Service worker limits persistent cache to named static assets; no query strings or Authorization requests cached; cloud access still requires connection and authentication.
 - Android TWA packaging plan under android/; package ID proposed, API 36 target, signing and root Digital Asset Links remain unconfigured. No APK/AAB built or uploaded.
+## Android Application Studio
+- Actual Android Gradle project (API 36), branded native launcher and browser-based TWA route; separate debug package, no embedded WebView or native collection of school data.
+- CI builds a debug APK and unsigned release AAB; artifact inspection, lint and signature checks. Physical device and verified TWA remain untested until completed separately.
+- Android package ID proposed, signing and association unconfigured. Do not distribute a debug APK publicly.
 ## Blocking gates before public distribution
 - Developer privacy contact approved and published; finalize retention/deletion process. Complete accurate Data safety declarations.
 - Verify production RLS and RPC grants privately; test two distinct schools, unauthenticated, teacher and inactive admin with synthetic data in an isolated staging environment. Client guards are not proof of database authorization.

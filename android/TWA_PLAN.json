@@ -1,12 +1,16 @@
 {
-  "status": "candidate-not-for-store",
+  "status": "android-candidate-source-not-for-store",
   "packageId": "io.github.iqmath88.nippur",
   "manifestUrl": "https://iqmath88.github.io/school-timetable/manifest.json",
   "startUrl": "https://iqmath88.github.io/school-timetable/index.html",
   "origin": "https://iqmath88.github.io",
   "targetSdk": 36,
-  "versionName": "0.9.49.0",
-  "versionCode": 94900,
+  "versionName": "0.9.50.0",
+  "versionCode": 95000,
   "assetLinksPath": "/.well-known/assetlinks.json",
-  "signing": "not-configured"
+  "signing": "debug-only-by-ci-release-unsigned",
+  "previewPackageId": "io.github.iqmath88.nippur.preview",
+  "minSdk": 24,
+  "browserHelper": "2.8.0",
+  "webVersion": "0.9.49.0"
 }
