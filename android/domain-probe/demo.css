@@ -41,3 +41,24 @@
 .attendance-choices .attendance-revert{grid-column:1/-1;min-height:44px;background:#fff}
 .attendance-footer button{width:100%}
 @media(max-width:600px){.attendance-desk .attendance-filters{grid-template-columns:1fr 1fr}.attendance-filters label:first-child{grid-column:1/-1}}
+
+.report-hub{min-width:0}
+.report-tool-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.report-tool-nav button{min-height:48px;margin:0;white-space:normal;background:#edf3fb;color:#243f66;border:1px solid #b8c8df;border-radius:10px;font-weight:650}
+.report-tool-nav button[aria-pressed=true]{background:#24468c;color:#fff;border-color:#24468c}
+.report-tool-view[hidden]{display:none!important}
+.report-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.report-filters label{display:grid;gap:5px;min-width:0;font-weight:600}
+.report-filters input,.report-filters select{width:100%;margin:0;min-height:44px}
+.report-inline-status{font-size:13px;color:#344c72;line-height:1.5;margin:8px 0;overflow-wrap:anywhere}
+.report-inline-status:empty{display:none}
+.report-download-links{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0;padding:9px;border:1px solid #bed2c6;border-radius:10px;background:#edf7f0}
+.report-download-links a,.report-download-links button{flex:1 1 110px;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;margin:0;padding:8px;box-sizing:border-box;border:1px solid #8db5a0;border-radius:8px;background:white;color:#174c30;text-decoration:none;font-weight:650}
+.warning-candidate-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}
+.warning-candidate,.warning-record{border:1px solid #becbe0;border-radius:12px;padding:12px;background:#fff;min-width:0;overflow-wrap:anywhere}
+.warning-candidate h4{margin:0 0 7px;font-size:16px}
+.warning-candidate p,.warning-record p{margin:6px 0;line-height:1.6}
+.warning-metrics{background:#f3f6fb;border-radius:8px;padding:8px}
+.warning-candidate button{width:100%;margin:5px 0 0;min-height:44px}
+.warning-tool>input,.warning-tool>select{max-width:100%;min-height:44px}
+@media(max-width:600px){.report-filters{grid-template-columns:1fr 1fr}.report-filters label:first-child{grid-column:1/-1}.report-tool>button{width:100%;margin:5px 0}.warning-tool>input,.warning-tool>select{width:100%;margin:5px 0}}
