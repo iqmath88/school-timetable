@@ -143,7 +143,38 @@ if(["issued","notified"].includes(w.status)){const cancel=document.createElement
 refresh.onclick=async()=>{refresh.disabled=true;output.textContent="جارٍ التحميل";try{const [records,students]=await Promise.all([api.warningRegister(),api.managedStudents()]);warningRecords=records;warningRoster=new Map(students.map(s=>[s.id,s]));renderRegister();}catch(e){warningRecords=[];warningRoster.clear();output.textContent="تعذر تحميل سجل الإنذارات: "+e.message;}finally{refresh.disabled=false;}};
 registerFilter.search.oninput=registerFilter.level.onchange=stateFilter.onchange=renderRegister;
 openWarnings=()=>{if(warningsOpened)return;warningsOpened=true;void Promise.all([run.onclick(),refresh.onclick()]);};}
- studentActionsReady=true;render();if(host){const groups=[["سجل الطلبة",[studentActions,studentCreate,bulkStudent,manage,search,rosterFilter,rosterCount,rosterExport,table,card]],["الغيابات",[form,batch,read,result]],["الأعذار والتصحيح",[correction]],["استيراد البيانات",[imp,history]],["التقارير والكشوفات",[analytics,reports,warnings]],["التكامل",[integration,mapping,audit,approval,migration,simulation,safety,compare,migrationGate]],["الإنذارات",[warningFollowup,warningRegister]]];const nav=document.createElement("nav");nav.className="student-tabs";nav.setAttribute("aria-label","أقسام شؤون الطلبة");const panels=groups.map(([label,nodes],i)=>{const section=document.createElement("section");section.className="student-tab-panel";section.hidden=i!==0;const heading=document.createElement("h3");heading.textContent=label;heading.tabIndex=-1;const back=document.createElement("button");back.type="button";back.className="student-sections-back";back.textContent="العودة إلى أقسام شؤون الطلبة";back.onclick=()=>{nav.scrollIntoView({block:"start"});nav.querySelector('[aria-pressed="true"]')?.focus({preventScroll:true});};section.append(heading,back);for(const node of nodes){if([card,form,read,result].includes(node)){const detail=document.createElement("details");const summary=document.createElement("summary");summary.textContent=node===manage?"إدارة وتعديل الطلبة":node===card?"بطاقة الطالب":node===form?"تسجيل غياب فردي":node===read?"استرجاع الغيابات":"نتائج الاسترجاع";detail.append(summary,node);section.append(detail);}else section.append(node);}body.append(section);const button=document.createElement("button");button.type="button";button.textContent=label;button.setAttribute("aria-pressed",String(i===0));nav.append(button);return {section,button};});const activate=(p,go=true)=>{for(const q of panels){q.section.hidden=q!==p;q.button.setAttribute("aria-pressed",String(q===p));}if(p===panels[6])openWarnings();if(go){const h=p.section.querySelector("h3");h.focus({preventScroll:true});h.scrollIntoView({block:"start"});}};for(const p of panels)p.button.onclick=()=>activate(p);const quick=document.createElement("div");quick.className="student-quick-actions";for(const [label,index] of [["دفتر الغياب اليومي",1],["استيراد الطلبة من ملف",3],["كشف الغيابات",4],["الإنذارات والكتب",6]]){const b=document.createElement("button");b.type="button";b.textContent=label;b.onclick=()=>panels[index].button.click();quick.append(b);}body.prepend(quick,nav);if(root.dataset?.studentInitialTab==="reports"||new URLSearchParams(location.search).get("tab")==="reports")activate(panels[4],false);title.textContent="شؤون الطلبة";} 
+ studentActionsReady=true;render();if(host){
+ const groups=[
+ ["سجل الطلبة","البحث والبطاقات وإضافة الطلبة",[search,rosterFilter,rosterCount,studentActions,studentCreate,bulkStudent,manage,table,card,rosterExport]],
+ ["الغيابات","دفتر الغياب اليومي وتسجيل الحصص",[batch,form,read,result]],
+ ["الأعذار والتصحيح","مراجعة الإجازات وتعديل القيود",[correction]],
+ ["استيراد البيانات","استيراد القوائم وسجل العمليات",[imp,history]],
+ ["التقارير والكشوفات","الخلاصات والإحصائيات والطباعة",[reports,analytics,warnings]],
+ ["التكامل","الربط والتدقيق والترحيل",[integration,mapping,audit,approval,migration,simulation,safety,compare,migrationGate]],
+ ["الإنذارات","متابعة الحالات والكتب الرسمية",[warningFollowup,warningRegister]]];
+ const nav=document.createElement("nav");nav.className="student-tabs student-menu";nav.setAttribute("aria-label","أقسام شؤون الطلبة");
+ const primary=document.createElement("div");primary.className="student-menu-primary";
+ const advanced=document.createElement("details");advanced.className="student-menu-advanced";const advancedTitle=document.createElement("summary");advancedTitle.textContent="إدارة البيانات والأدوات";const secondary=document.createElement("div");secondary.className="student-menu-secondary";advanced.append(advancedTitle,secondary);nav.append(primary,advanced);
+ let current=null;
+ const showMenu=(go=true)=>{for(const q of panels){q.section.hidden=true;q.button.setAttribute("aria-pressed","false");}nav.hidden=false;if(go){nav.scrollIntoView({block:"start"});current?.button.focus({preventScroll:true});}};
+ const panels=groups.map(([label,description,nodes],i)=>{
+ const section=document.createElement("section");section.className="student-tab-panel";section.hidden=true;section.dataset.studentSection=String(i);
+ const heading=document.createElement("h3");heading.textContent=label;heading.tabIndex=-1;
+ const back=document.createElement("button");back.type="button";back.className="student-sections-back";back.textContent="العودة إلى أقسام شؤون الطلبة";back.onclick=()=>showMenu();
+ section.append(heading,back);
+ for(const node of nodes){if([form,read,result].includes(node)){const detail=document.createElement("details");const summary=document.createElement("summary");summary.textContent=node===form?"تسجيل غياب فردي":node===read?"استرجاع الغيابات":"نتائج الاسترجاع";detail.append(summary,node);section.append(detail);}else section.append(node);}
+ body.append(section);
+ const button=document.createElement("button");button.type="button";button.className="student-menu-item";button.setAttribute("aria-label",label);button.setAttribute("aria-pressed","false");
+ const name=document.createElement("strong");name.textContent=label;const info=document.createElement("small");info.textContent=description;button.append(name,info);
+ return {section,button};
+ });
+ for(const i of [0,1,4,6])primary.append(panels[i].button);
+ for(const i of [2,3,5])secondary.append(panels[i].button);
+ const activate=(p,go=true)=>{current=p;for(const q of panels){q.section.hidden=q!==p;q.button.setAttribute("aria-pressed",String(q===p));}nav.hidden=true;if(p===panels[6])openWarnings();if(go){const h=p.section.querySelector("h3");h.focus({preventScroll:true});h.scrollIntoView({block:"start"});}};
+ for(const p of panels)p.button.onclick=()=>activate(p);
+ body.prepend(nav);if(root.dataset?.studentInitialTab==="reports"||new URLSearchParams(location.search).get("tab")==="reports")activate(panels[4],false);
+ title.textContent="شؤون الطلبة";
+ }
  }catch(err){msg.textContent="تعذر الاتصال: "+err.message;}
  });
  if(window.NippurMasarSession?.get()||window.NippurCloudAccount?.summary?.().signedIn)link.click();

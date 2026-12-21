@@ -1,3 +1,18 @@
 .demo-banner{background:#fff2c5;color:#533c00;border-bottom:2px solid #c49a37;padding:8px 12px;text-align:center;font:600 14px system-ui;line-height:1.5}
 .student-tab-panel > h3,.student-workspace .student-tabs{scroll-margin-top:110px}.student-sections-back{margin-block:0 12px;display:block;max-width:100%;white-space:normal}
 @media(max-width:780px){.student-tab-panel > h3,.student-workspace .student-tabs{scroll-margin-top:90px}.student-sections-back{width:100%}}
+
+/* Compact student workspace dashboard, separate from task views. */
+.student-workspace .student-menu{display:block;margin:12px 0; padding:0;border:0}
+.student-workspace .student-menu[hidden]{display:none!important}
+.student-menu-primary,.student-menu-secondary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.student-workspace .student-menu .student-menu-item{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;text-align:start;min-width:0;min-height:84px;padding:15px 12px;margin:0;border:1px solid #b8c8df;border-radius:14px;background:#fff;color:#142b54;box-shadow:0 3px 10px #1836750e;white-space:normal;overflow-wrap:anywhere}
+.student-workspace .student-menu .student-menu-item:hover,.student-workspace .student-menu .student-menu-item:focus-visible{border-color:#315ba9;background:#edf3ff}
+.student-menu-item strong{font-size:16px;font-weight:750;color:inherit}
+.student-menu-item small{font-size:13px;font-weight:400;line-height:1.55;color:#405675}
+.student-workspace .student-menu-advanced{margin:12px 0 0;background:#f3f6fb;border-radius:12px;padding:10px 12px}
+.student-menu-advanced > summary{cursor:pointer;font-weight:700;min-height:44px;padding:10px 0;box-sizing:border-box}
+.student-menu-secondary{grid-template-columns:1fr;gap:7px}
+.student-workspace .student-menu-secondary .student-menu-item{min-height:62px;padding:10px 12px}
+.student-workspace .student-sections-back{background:#e7eef9;color:#142b54;border:1px solid #b8c8df;min-height:44px}
+@media(max-width:480px){.student-menu-primary{gap:7px}.student-workspace .student-menu .student-menu-item{padding:12px 9px;min-height:88px}.student-menu-item strong{font-size:15px}.student-menu-item small{font-size:12px}}
