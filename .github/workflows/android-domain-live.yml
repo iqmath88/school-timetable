@@ -14,6 +14,12 @@ jobs:
       - name: Verify live HTTPS association and diagnostic page
         run: |
           set -euo pipefail
-          python3 android/verify_origin.py https://nippur-android-test.vercel.app android/domain-probe/.well-known/assetlinks.json
-          curl --fail --silent --show-error --max-time 20 https://nippur-android-test.vercel.app/index.html | grep -F '0.9.52.1'
-          curl --fail --silent --show-error --max-time 20 https://nippur-android-test.vercel.app/privacy.html | grep -F 'خصوصية اختبار نيبور'
+          for attempt in {1..12}; do
+            if python3 android/verify_origin.py https://nippur-android-test.vercel.app android/domain-probe/.well-known/assetlinks.json \
+              && curl --fail --silent --show-error --max-time 15 https://nippur-android-test.vercel.app/index.html | grep -F '0.9.52.2' \
+              && curl --fail --silent --show-error --max-time 15 https://nippur-android-test.vercel.app/privacy.html | grep -F 'خصوصية اختبار نيبور'; then
+              exit 0
+            fi
+            sleep 10
+          done
+          exit 1
