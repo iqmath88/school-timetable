@@ -1,19 +1,26 @@
-# Android — Nippur TWA preparation (candidate)
+# Nippur Android Application Studio — 0.9.50.0 candidate
 
-This folder records a proposed packaging configuration, not an APK or AAB. The app is still a web application and its production RLS hardening has not been applied. Do not submit to Play before all gates in STORE_READINESS.md are satisfied.
+This is an Android Studio Gradle project, not a replacement for the published web app. Native launch screen opens the existing school-timetable website through Android Browser Helper (Trusted Web Activity; Custom Tabs fallback). No embedded WebView, app-owned student database, account tokens, or native JavaScript bridge. The browser controls session history, back navigation, PDF downloads, printing and sharing. Browser session/storage may be shared with existing website use; use **synthetic accounts only** for testing.
 
-1. Confirm the permanent package ID in TWA_PLAN.json and control of the origin. Current web hosting is a GitHub Pages project subpath. Digital Asset Links must be served from the **origin root** at https://iqmath88.github.io/.well-known/assetlinks.json, not from the school-timetable project subpath. Only use a dedicated origin you control; no association has been published.
-2. On a trusted development workstation with supported JDK and Android tooling, install the current Bubblewrap CLI and initialize an empty directory using the public manifest:
-   ```sh
-   npm install -g @bubblewrap/cli
-   bubblewrap init --manifest=https://iqmath88.github.io/school-timetable/manifest.json
-   bubblewrap build
-   ```
-   Review generated package ID, start URL, version code, dependencies and target SDK (at least API 36 for new phone apps as of December 2026). Upgrade generated tooling if required. Create the signing key privately; never commit a keystore, password, private key or student data. Verify any resulting AAB in Play Console and test on physical Android.
-3. Obtain the actual Play App Signing SHA-256 certificate fingerprint from the Play Console and configure Digital Asset Links on the controlled origin. Do not publish a placeholder fingerprint. Verify TWA full screen and browser fallback before distribution.
-4. Verify sign-in, sign-out, offline/online transition, Android back navigation, soft keyboard, PDF print/export and secure handling of school records using a synthetic school. Prepare reviewer account with synthetic data, privacy URL and applicable account deletion workflow. No production student data.
-5. iOS is a separate release path; home-screen installation is not App Store submission.
+## Build and test
 
-Official references:
+- JDK 17; Gradle 8.13; Android SDK platform 36 / build tools 36.0.0. Open the `android/` directory in Android Studio or run from repository root:
+  ```sh
+  gradle -p android :app:assembleDebug :app:bundleRelease :app:lintDebug
+  ```
+- The Android Candidate workflow builds and uploads the debug APK (separate package ID `io.github.iqmath88.nippur.preview`) and an **unsigned**, non-installable release AAB. Download the artifacts from the workflow run only after all checks succeed. Debug signing is disposable and future builds may need uninstall/reinstall of the preview app; never use a debug key for Play. Browser data is managed separately.
+- The preview asks for confirmation before opening the existing web origin. No private test credentials or synthetic school are bundled. The release package ID is proposed; confirm it before Play registration.
+- Test launcher, landscape, Android Back, authentication, offline shell, PDF downloads, system share/print and sign-out on an Android device with no real student records. Full-screen TWA requires Digital Asset Links; the visible browser toolbar is expected until verified. No origin-wide association is published.
+
+## Release gates
+
+1. Before external beta, create a dedicated staging school using synthetic data and verify production RLS separately. Do not upload production account details or real student data.
+2. Confirm origin ownership. On GitHub Pages the association belongs at the origin root `https://iqmath88.github.io/.well-known/assetlinks.json`, not project subpath. Prefer a dedicated domain if other projects share the origin. Publish only the verified Play App Signing certificate fingerprint, never a placeholder/debug certificate.
+3. Confirm signing and package ID, configure protected upload key outside the repository, verify release bundle and device behavior, complete Play data safety and applicable account deletion requirements.
+4. Verify API requirements again at release. Android is separate from Apple App Store submission.
+5. No store registration or publication authorized by this candidate.
+
+References:
+- https://github.com/GoogleChrome/android-browser-helper
 - https://developer.chrome.com/docs/android/trusted-web-activity/quick-start/
 - https://support.google.com/googleplay/android-developer/answer/11926878

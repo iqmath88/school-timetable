@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="start_url" translatable="false">https://iqmath88.github.io/school-timetable/index.html</string>
+    <string name="privacy_url" translatable="false">https://iqmath88.github.io/school-timetable/privacy.html</string>
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://iqmath88.github.io\"}}]</string>
+    <string name="brand_title">نيبور</string>
+    <string name="brand_subtitle">منظومة إدارة التعليم</string>
+    <string name="open_app">فتح نيبور</string>
+    <string name="privacy">سياسة الخصوصية</string>
+    <string name="preview_title">نسخة اختبار Android</string>
+    <string name="preview_notice">هذه النسخة تفتح موقع نيبور الحالي في المتصفح. اختبر الواجهة فقط دون استخدام حسابات أو سجلات طلبة حقيقية. قد يظهر شريط عنوان المتصفح حتى يكتمل اعتماد النطاق.</string>
+    <string name="release_notice">يفتح نيبور في المتصفح الآمن. تحفظ بيانات المدرسة وفق صلاحيات حسابك.</string>
+    <string name="preview_confirm_title">متابعة إلى نيبور</string>
+    <string name="preview_confirm_message">قد يستخدم المتصفح جلسة سبق تسجيل الدخول فيها. استخدم حسابًا تجريبيًا فقط، ولا تدخل سجلات الطلبة الحقيقية.</string>
+    <string name="continue_button">متابعة</string>
+    <string name="cancel_button">إلغاء</string>
+    <string name="browser_error">تعذر فتح المتصفح. تأكد من وجود متصفح يدعم HTTPS.</string>
+    <string name="version_label">إصدار Android %1$s</string>
+</resources>
