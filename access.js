@@ -20,8 +20,14 @@ function mine(){
 window.MASAR_MY_TIMETABLE=mine;
 function apply(){
  const i=info();document.body.classList.toggle('role-ro',i.readOnly);document.body.dataset.role=i.role||'local';
- const mn=document.querySelector('#mobileNav [data-mn=teachers],#mobileNav [data-mn=__mine]');
- if(mn){if(i.readOnly){mn.dataset.mn='__mine';mn.querySelector('.mn-t').textContent='جدولي';mn.querySelector('.mn-i').textContent='◉'}else if(mn.dataset.mn==='__mine'){mn.dataset.mn='teachers';mn.querySelector('.mn-t').textContent='المدرسون';mn.querySelector('.mn-i').textContent='♙'}}
+ // Keep phone destinations aligned with the existing teacher read-only routes.
+ const tabs=[
+ ['studentHome',i.readOnly?['liveBoard','الدوام','◷']:['studentHome','الطلبة','♧']],
+ ['teacherHome',i.readOnly?['__mine','جدولي','◉']:['teacherHome','التدريسيون','♙']],
+ ['timetableHome',i.readOnly?['workspaceTT','الجدول','▦']:['timetableHome','الجدول','▦']]
+ ];
+ for(const [slot,[target,label,icon]] of tabs){const button=document.querySelector('#mobileNav [data-mn-slot="'+slot+'"]');if(button){button.dataset.mn=target;button.querySelector('.mn-t').textContent=label;button.querySelector('.mn-i').textContent=icon;}}
+ if(typeof window.NippurMobileRefresh==='function')window.NippurMobileRefresh();
  if(!i.readOnly)return;
  /* القائمة الجانبية والخطوات والإجراءات السريعة */
  document.querySelectorAll('[data-side-page]').forEach(b=>{if(!ALLOWED_TEACHER.includes(b.dataset.sidePage))b.remove()});

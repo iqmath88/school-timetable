@@ -1,4 +1,4 @@
-# Nippur Store Readiness — 0.9.47.1
+# Nippur Store Readiness — 0.9.48.0
 ## Phase 1
 - Separate student sign-in: recheck active admin before requests, reject stale sign-ins after logout, bind refresh to original identity, reject non-approved endpoints/private keys. Tests use synthetic responses only.
 - Updated privacy disclosure for student/guardian data, cloud/local handling, exports and limitations.
@@ -7,6 +7,10 @@
 - Optional encrypted local timetable workspace backup: AES-256-GCM with random salt and IV, PBKDF2-SHA256 (600,000 iterations). No password persistence. Validate and preview without writes.
 - Confirmed local restoration through one IndexedDB transaction including recovery copy, blocked if signed in or cloud linked. Cloud student records, account tokens and other workspaces are not included.
 - Disposable PostgreSQL tests for the repository draft school-scoped RLS schema; not proof of deployed Masar database authorization.
+## Mobile UX 1
+- Quick phone navigation to students, teachers and timetable; full menu retains additional sections.
+- Responsive roster with visible edit and card actions, labelled fields, larger controls, and screen-only styling. Browser regression tests at phone and desktop widths use synthetic records.
+- Masar hardening draft remains unapplied; verify on isolated staging before touching production.
 ## Blocking gates before public distribution
 - Developer privacy contact approved and published; finalize retention/deletion process. Complete accurate Data safety declarations.
 - Verify production RLS and RPC grants privately; test two distinct schools, unauthenticated, teacher and inactive admin with synthetic data in an isolated staging environment. Client guards are not proof of database authorization.
