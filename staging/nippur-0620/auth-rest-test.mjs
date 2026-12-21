@@ -3,8 +3,8 @@ import {randomBytes} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {createStagingClient} from './client.mjs';
-const url='http://127.0.0.1:54321',key=process.env.ANON_KEY,adminKey=process.env.SERVICE_ROLE_KEY,db=process.env.DB_URL;
-assert.ok(key&&adminKey&&db&&new URL(db).hostname==='127.0.0.1');
+const url=process.env.API_URL||'http://127.0.0.1:54321',key=process.env.ANON_KEY,adminKey=process.env.SERVICE_ROLE_KEY,db=process.env.DB_URL;
+assert.ok(key&&adminKey&&db&&['127.0.0.1','localhost'].includes(new URL(db).hostname)&&new URL(url).hostname==='127.0.0.1');
 const A='10000000-0000-4000-8000-000000000001',B='10000000-0000-4000-8000-000000000002',S1='30000000-0000-4000-8000-000000000001',S2='30000000-0000-4000-8000-000000000002',C1='20000000-0000-4000-8000-000000000001';
 const roles=['manager','deputy','teacher','other','newuser'],people={};
 for(const role of roles){

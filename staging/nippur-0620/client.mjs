@@ -1,7 +1,7 @@
 // Staging-only transport. No persistence of credentials or auth tokens.
 export function createStagingClient({url,key,fetcher=globalThis.fetch}) {
  const origin=new URL(url);
- if(origin.protocol!=='http:'||origin.hostname!=='127.0.0.1'||origin.port!=='54321'||origin.pathname!=='/'||origin.username||origin.password||origin.search||origin.hash) throw Error('Local staging endpoint required');
+ if(origin.protocol!=='http:'||origin.hostname!=='127.0.0.1'||!['54321','64321'].includes(origin.port)||origin.pathname!=='/'||origin.username||origin.password||origin.search||origin.hash) throw Error('Local staging endpoint required');
  if(typeof key!=='string'||!key) throw Error('Missing local public key');
  if(!key.startsWith('sb_publishable_')){try{if(JSON.parse(atob(key.split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).role!=='anon')throw Error();}catch{throw Error('Only the local public/anon key is permitted');}}
  const allowed=new Set(['schools','members','sections','students','assignments','grades','attendance','audit']);

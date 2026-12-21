@@ -32,6 +32,7 @@ jobs:
           mkdir -p /tmp/nippur-0620
           cd /tmp/nippur-0620
           supabase init
+          python3 -c 'import pathlib,re; files=list(pathlib.Path("supabase").glob("config.*")); assert files; [(p.write_text(re.sub(r"\b5432([0-9])\b",r"6432\1",p.read_text()))) for p in files]'
           mkdir -p supabase/migrations
           cp "$GITHUB_WORKSPACE/staging/nippur-0620/001_security.sql" supabase/migrations/20261221000100_nippur.sql
           supabase start > /tmp/n62-start.log 2>&1 || { tail -n 30 /tmp/n62-start.log; exit 1; }
@@ -39,7 +40,7 @@ jobs:
         run: |
           cd /tmp/nippur-0620
           eval "$(supabase status -o env)"
-          export ANON_KEY SERVICE_ROLE_KEY DB_URL
+          export ANON_KEY SERVICE_ROLE_KEY DB_URL API_URL
           node "$GITHUB_WORKSPACE/staging/nippur-0620/auth-rest-test.mjs"
       - name: Destroy disposable test environment
         if: always()
