@@ -1,0 +1,12 @@
+begin;
+alter function public.n62_set_member(uuid,uuid,text,boolean) set schema n62_private;
+alter function public.n62_set_assignment(uuid,uuid,uuid,text,boolean) set schema n62_private;
+alter function public.n62_save_grade(uuid,uuid,text,numeric,integer) set schema n62_private;
+alter function public.n62_save_attendance(uuid,uuid,date,text,integer) set schema n62_private;
+create function public.n62_set_member(s uuid,target uuid,new_role text,enabled boolean) returns void language sql security invoker set search_path='' as $$ select n62_private.n62_set_member(s,target,new_role,enabled) $$;
+create function public.n62_set_assignment(s uuid,target uuid,section uuid,subj text,enabled boolean) returns void language sql security invoker set search_path='' as $$ select n62_private.n62_set_assignment(s,target,section,subj,enabled) $$;
+create function public.n62_save_grade(s uuid,student uuid,subj text,value numeric,expected integer) returns integer language sql security invoker set search_path='' as $$ select n62_private.n62_save_grade(s,student,subj,value,expected) $$;
+create function public.n62_save_attendance(s uuid,student uuid,d date,state text,expected integer) returns integer language sql security invoker set search_path='' as $$ select n62_private.n62_save_attendance(s,student,d,state,expected) $$;
+revoke all on function public.n62_set_member(uuid,uuid,text,boolean),public.n62_set_assignment(uuid,uuid,uuid,text,boolean),public.n62_save_grade(uuid,uuid,text,numeric,integer),public.n62_save_attendance(uuid,uuid,date,text,integer) from public,anon,authenticated;
+grant execute on function public.n62_set_member(uuid,uuid,text,boolean),public.n62_set_assignment(uuid,uuid,uuid,text,boolean),public.n62_save_grade(uuid,uuid,text,numeric,integer),public.n62_save_attendance(uuid,uuid,date,text,integer) to authenticated;
+commit;

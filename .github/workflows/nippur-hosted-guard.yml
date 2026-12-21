@@ -13,3 +13,10 @@ jobs:
         with:
           node-version: '22'
       - run: node staging/nippur-0630/build.test.mjs
+      - name: Build isolated hosted candidate
+        run: node staging/nippur-0630/build-approved.mjs "$RUNNER_TEMP/nippur-hosted-candidate"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nippur-hosted-staging-candidate
+          path: ${{ runner.temp }}/nippur-hosted-candidate
+          retention-days: 7
