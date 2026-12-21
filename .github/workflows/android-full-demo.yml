@@ -1,0 +1,31 @@
+name: Android isolated full demo
+on:
+  push:
+    branches: ['feature/android-full-demo-053']
+permissions:
+  contents: read
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Audit demo boundary and assets
+        run: |
+          set -e
+          cd android/domain-probe
+          for f in app.js cloud.js storage.js student-affairs-panel.js student-affairs-masar-session.js sw.js; do node --check "$f"; done
+          ! grep -E 'supabase\.co|sb_publishable_|sb_secret_' cloud.js cloud-config.js student-affairs-panel.js student-affairs-masar-session.js
+          python3 -c 'import json; c=json.load(open("vercel.json")); assert "connect-src '\''self'\''" in str(c)'
+          python3 -c 'import re,pathlib; a=re.search(r"const FILES=(\[.*?\]);",pathlib.Path("sw.js").read_text(),re.S).group(1); import json; assert all(pathlib.Path(x).exists() for x in json.loads(a))'
+      - run: npm install --no-save --package-lock=false playwright
+      - run: npx playwright install --with-deps chromium webkit
+      - name: Run mobile shell and local student workflow
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 --directory android/domain-probe > /tmp/nippur-demo-http.log 2>&1 &
+          trap 'kill $!' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8765/index.html >/dev/null && break; sleep 1; done
+          node android/full-demo.test.cjs

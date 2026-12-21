@@ -1,0 +1,252 @@
+/* هوية «مسار الملكية» — أزرق ملكي بتدرجات سماوية + ذهبي، مع الطابع الزجاجي. خط العناوين El Messiri والنصوص IBM Plex Sans Arabic. للشاشة فقط. */
+@media screen{
+:root{--masar-title:#0A1F4D;--masar-text:#1C2A4A;--masar-secondary:#5B6B8C;--masar-number:#0F2A75;--masar-action:#1E3FA3;--bg:#F1F5FC;--card:#FFFFFF;--ink:#0B1633;--muted:#5B6B8C;--line:#D8E0F0;--accent:#1E3FA3;--accent-dark:#0F2A75;--amber:#C8A24A;--gold-light:#E8CF8B;--azure:#3B6FE0;--sky:#6FA8F5;--good:#2F6B4F;--warn:#A35A12;--danger:#B3261E;--glass-stroke:rgba(255,255,255,.85)}
+html body{font-family:"IBM Plex Sans Arabic",system-ui,Tahoma,Arial,sans-serif;background:
+ radial-gradient(900px 460px at 88% -12%,rgba(200,162,74,.18),transparent 60%),
+ radial-gradient(900px 520px at -6% 14%,rgba(59,111,224,.16),transparent 62%),linear-gradient(180deg,#EEF3FC,#F6F8FD 60%);color:var(--ink)}
+h1,h2,h3,.workspace-top h2,.brand h1{font-family:"El Messiri","IBM Plex Sans Arabic",serif;letter-spacing:0;font-weight:700}
+h2{color:var(--accent-dark);font-weight:700}h3{color:#1C2A4A}
+/* الشريط العلوي */
+.topbar,header.topbar{background:linear-gradient(115deg,#061640 0%,#0F2A75 48%,#1D55C7 100%)!important;border-bottom:3px solid var(--amber)!important;box-shadow:0 8px 28px #081c4f40,inset 0 -1px 0 rgba(255,255,255,.12)}
+.topbar .logo{background:rgba(255,255,255,.12);border-radius:12px}
+.topbar button,header button{background:rgba(255,255,255,.14)!important;color:#fff!important;border:1px solid rgba(255,255,255,.32)!important}
+.topbar button:hover{background:rgba(255,255,255,.24)!important}
+.topbar #exportBtn,.topbar #exportBtn *{color:#fff!important;background:rgba(255,255,255,.16)!important;text-shadow:none}
+.topbar .cloud-btn,.topbar #cloudBtn{background:var(--amber)!important;color:#0B1633!important;border-color:transparent!important}
+/* القائمة الجانبية الزجاجية */
+.glass-sidebar{background:rgba(255,255,255,.72)!important;border:1px solid rgba(255,255,255,.9)!important;box-shadow:0 16px 44px #0A1F4D14}
+.side-group-trigger{color:#1C2A4A}
+.side-group-trigger.group-active,.side-link.selected{background:linear-gradient(135deg,rgba(30,63,163,.13),rgba(200,162,74,.14))!important;color:var(--accent-dark)!important;border-color:rgba(30,63,163,.25)!important}
+.glass-icon{background:rgba(255,255,255,.8);color:var(--accent)}
+.side-link.selected .glass-icon{background:var(--accent)!important;color:#fff!important}
+.sidebar-foot .live-dot{background:var(--amber)}
+/* بطاقات وأقسام */
+.panel,.glass-surface{background:rgba(255,255,255,.82)!important;border:1px solid rgba(255,255,255,.95)!important;border-top:3px solid var(--accent)!important;border-radius:20px;box-shadow:0 10px 30px #0A1F4D12}
+.workspace-top{background:rgba(255,255,255,.7)!important;border:1px solid rgba(255,255,255,.9)!important}
+.eyebrow{color:var(--amber);font-weight:700}
+button,button:not(.danger):not(.secondary):not(.warn){background:var(--accent);color:#fff;border-radius:12px}
+button:not(.danger):not(.secondary):not(.warn):hover,button:hover{background:var(--accent-dark)}
+button.secondary{background:rgba(255,255,255,.8)!important;color:var(--accent-dark)!important;border:1.5px solid rgba(30,63,163,.45)!important}
+button.secondary:hover{background:#fff!important}
+input,select,textarea{border-color:var(--line);background:#FFFFFF;border-radius:11px}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid rgba(200,162,74,.5);border-color:var(--accent)}
+.notice{background:rgba(30,63,163,.07);color:#4a1a2a;border-inline-start:4px solid var(--accent);border-radius:12px}
+.notice.warning{background:rgba(200,162,74,.14);color:#6B4E0E;border-inline-start-color:var(--amber)}
+table th{background:#E4ECFA!important;color:var(--accent-dark)!important;font-family:"El Messiri","IBM Plex Sans Arabic",sans-serif}
+table td,table th{border-color:var(--line)}
+.quality-grid>div,.stat{background:rgba(255,255,255,.9)!important;border:1px solid var(--line)!important}
+.progress i{background:linear-gradient(90deg,var(--accent),var(--azure) 60%,var(--amber))!important}
+/* ===== تبسيط التخطيط ===== */
+body:not(.dashboard-page) #summary{display:none}                 /* الإحصاءات في الرئيسية فقط */
+body:not(.dashboard-page) #workspace>h2:first-child,
+body:not(.dashboard-page) #workspace>style+h2{display:none}      /* العنوان المكرر */
+#steps{background:transparent!important;border:0!important;padding-block:6px}
+#steps .step{background:rgba(255,255,255,.85)!important;color:var(--accent-dark)!important;border:1px solid var(--line)!important}
+#steps .step.active{background:var(--accent)!important;color:#fff!important}
+.cards{gap:10px}.stat{padding:10px 12px;border-radius:14px}.stat b{font-size:1.25rem}
+/* لوحة الدوام الحالي */
+.sd-now{background:linear-gradient(135deg,rgba(30,63,163,.12),rgba(200,162,74,.16))!important;border:1px solid rgba(30,63,163,.2)!important;font-family:inherit}
+.sd-now b{font-family:"El Messiri",serif;font-size:1.7rem;color:var(--accent-dark)}
+.sd-banner{background:var(--accent)!important}
+.live-lesson.is-running{border-inline-start:4px solid var(--accent)!important;background:rgba(30,63,163,.06)!important}
+.live-counters{grid-template-columns:repeat(3,minmax(0,1fr))}.live-counter{padding:10px 14px!important}.live-counter b{font-size:1.35rem!important}
+.live-toolbar{grid-template-columns:repeat(2,minmax(0,260px))!important}
+.live-section{color:var(--accent-dark)}
+
+.progress{background:#DCE5F6!important}
+.dashboard-page [class*=eyebrow],.dashboard-page [class*=kicker]{color:var(--amber)!important}
+.live-dot{background:var(--amber)!important}
+
+html body button.secondary,html body .actions button.secondary{color:var(--accent-dark)!important}
+.progress,.progress.big,[class*=coverage] .bar{background:#DCE5F6!important}
+.progress>i,.progress i{background:linear-gradient(90deg,var(--accent),var(--amber))!important}
+.dashboard-page .percent,.dashboard-page [class*=percent],.dashboard-page [class*=pct]{color:var(--accent)!important}
+
+.group-symbol,.side-icon,.glass-icon{color:var(--accent)!important}
+.group-chevron,.side-group-trigger,.group-label,.home-status.neutral,.home-note,.home-note *,.home-audit-tag.neutral,.home-action,.home-action-text,.table-focus-toggle{color:#1C2A4A!important}
+.side-active-dot,.home-status-dot{background:var(--amber)!important}
+.dashboard-page b,.home-card b,.home-hero b{color:var(--accent-dark)!important}
+.dashboard-page #workspace button:not(.secondary):not(.danger):not(.home-action):not(.side-link){background:var(--accent)!important;color:#fff!important}
+.home-note{border-color:var(--line)!important}
+.home-progress i,[class*=progress-fill]{background:linear-gradient(90deg,var(--accent),var(--amber))!important}
+.home-progress-head>*:first-child,.home-progress-head strong{color:var(--accent)!important}
+.home-progress .progress{background:#DCE5F6!important}
+
+/* ===== لغة الأشكال الموحّدة: ثلاثة أنصاف أقطار، حد رفيع، ظل واحد ===== */
+:root{--r-lg:20px;--r-md:12px;--r-sm:8px;--shadow:0 8px 26px #0A1F4D14}
+.panel,.glass-surface,.home-hero,.home-metric,.home-action,.today-strip,.workspace-top{border-radius:var(--r-lg)!important;box-shadow:var(--shadow)!important;border-top-width:1px!important;border-top-color:rgba(255,255,255,.95)!important}
+.home-hero{border-top:3px solid var(--accent)!important;border-top-color:var(--accent)!important}
+button,.side-link,input,select,textarea,.notice,table,.live-chip,.sd-chip{border-radius:var(--r-md)!important}
+.home-status,.home-audit-tag,#steps .step{border-radius:999px!important}
+.masar-logo-wrap{display:inline-flex;width:44px;height:44px;flex:none;filter:drop-shadow(0 3px 8px #0006)}
+.home-hero-symbol{background:none!important;border:0!important;box-shadow:none!important;width:auto!important;height:auto!important;filter:drop-shadow(0 8px 18px #0F2A7533)}
+.home-hero{padding-block:14px!important}.home-hero h2{font-size:1.9rem!important}
+/* شريط اليوم */
+.today-strip{display:grid;grid-template-columns:auto 1fr auto auto;gap:18px;align-items:center;padding:14px 18px;margin:12px 0;background:linear-gradient(135deg,rgba(30,63,163,.10),rgba(200,162,74,.14))!important}
+.today-time{text-align:center;padding-inline-end:18px;border-inline-end:1px solid var(--line)}
+.today-time small{display:block;color:var(--muted)}.today-time b{font:700 1.9rem "El Messiri",serif;color:var(--accent-dark)}
+.today-label{display:block;color:var(--amber);font-weight:700;font-size:.8rem}.today-main strong{font:700 1.3rem "El Messiri",serif;color:var(--accent-dark)}
+.today-facts{display:flex;gap:14px;color:var(--muted)}.today-facts b{color:var(--accent-dark);font-size:1.15rem;margin-inline-start:4px}.today-facts b.warn{color:#B3261E}
+.today-actions{display:flex;gap:8px}
+@media(max-width:900px){.today-strip{grid-template-columns:1fr 1fr}.today-time{border:0}.today-facts,.today-actions{grid-column:1/-1}}
+.status-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 12px}.status-grid>*{margin:0!important}
+@media(max-width:900px){.status-grid{grid-template-columns:1fr}}
+.home-metrics{margin-bottom:12px}
+/* بقايا الأخضر */
+.home-status.ready{background:rgba(200,162,74,.16)!important;color:#6B4E0E!important}
+.home-status.ready .home-status-dot{background:var(--amber)!important}
+.home-progress-head span,.home-progress-head>*:last-child,.home-audit-facts strong{color:var(--accent)!important}
+.home-track{background:#DCE5F6!important}.home-track i{background:linear-gradient(90deg,var(--accent),var(--amber))!important}
+.home-action-icon{background:rgba(30,63,163,.09)!important;color:var(--accent)!important;border-radius:var(--r-md)!important}
+.home-action-arrow{color:var(--amber)!important}
+.table-focus-toggle{background:rgba(255,255,255,.8)!important;border:1px solid rgba(30,63,163,.4)!important}
+}
+
+@media screen{
+.brand h1,.topbar h1{background:linear-gradient(180deg,#fff,#E8CF8B);-webkit-background-clip:text;background-clip:text;color:transparent!important;font-weight:700}
+#workspace button:not(.secondary):not(.danger):not(.warn):not(.home-action):not(.problems-btn):not(.table-focus-toggle):not(.side-link):not(.side-group-trigger):not(.step):not(.icon-close),.cloud-card button:not(.secondary),.edit-card button:not(.secondary):not(.icon-close){background:linear-gradient(135deg,#1E3FA3,#2F5FD0)!important;box-shadow:0 4px 12px rgba(30,63,163,.26)}
+#workspace button:not(.secondary):not(.danger):not(.warn):not(.home-action):not(.problems-btn):not(.table-focus-toggle):not(.side-link):not(.side-group-trigger):not(.step):not(.icon-close):hover,.cloud-card button:not(.secondary):hover,.edit-card button:not(.secondary):not(.icon-close):hover{background:linear-gradient(135deg,#0F2A75,#1E3FA3)!important}
+.panel,.glass-surface{border-top:3px solid var(--accent)!important;border-image:none}
+.panel::before{content:"";display:block;height:0}
+h2{position:relative}
+.eyebrow,.today-label{color:#A57F22!important}
+#steps .step.active{background:linear-gradient(135deg,#0F2A75,#1E3FA3)!important;box-shadow:0 4px 12px rgba(30,63,163,.3)}
+.side-link.selected .glass-icon{background:linear-gradient(135deg,#0F2A75,#2F5FD0)!important}
+}
+
+/* ===== الطابع الزجاجي (Glassmorphism): خلفية متوهجة + أسطح شفافة ضبابية + حواف مضيئة ===== */
+@media screen{
+html body{background:linear-gradient(160deg,#D5E3FA 0%,#E6EEFB 38%,#F4EFE0 100%) fixed!important}
+body::before{content:"";position:fixed;inset:-12%;z-index:-1;pointer-events:none;
+ background:
+  radial-gradient(560px 460px at 9% 14%,rgba(47,95,208,.66),transparent 68%),
+  radial-gradient(640px 500px at 92% 5%,rgba(111,168,245,.62),transparent 68%),
+  radial-gradient(600px 480px at 84% 88%,rgba(200,162,74,.58),transparent 68%),
+  radial-gradient(520px 420px at 5% 90%,rgba(15,42,117,.52),transparent 68%),
+  radial-gradient(520px 380px at 52% 46%,rgba(59,111,224,.30),transparent 70%),
+  radial-gradient(420px 320px at 40% 78%,rgba(232,207,139,.40),transparent 70%);
+ filter:blur(26px)}
+.panel,.glass-surface,.workspace-top,.glass-sidebar,.home-hero,.home-metric,.home-action,.today-strip,.stat,.quality-grid>div,.sd-now,.live-counter{
+ background:linear-gradient(145deg,rgba(255,255,255,.58),rgba(255,255,255,.32))!important;
+ -webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);
+ border:1px solid rgba(255,255,255,.78)!important;
+ box-shadow:0 12px 36px rgba(15,42,117,.16),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.35)!important}
+.panel,.glass-surface{border-top:1px solid rgba(255,255,255,.9)!important;box-shadow:0 12px 36px rgba(15,42,117,.16),inset 0 2px 0 rgba(30,63,163,.55),inset 0 1px 0 rgba(255,255,255,.95)!important}
+.home-hero{box-shadow:0 14px 40px rgba(15,42,117,.18),inset 0 2px 0 rgba(200,162,74,.8),inset 0 1px 0 rgba(255,255,255,.95)!important;border-top-color:rgba(255,255,255,.9)!important}
+.today-strip{background:linear-gradient(135deg,rgba(30,63,163,.20),rgba(255,255,255,.45) 55%,rgba(200,162,74,.26))!important}
+.glass-sidebar{background:linear-gradient(170deg,rgba(255,255,255,.62),rgba(255,255,255,.34))!important}
+.tt-wrap,.tt-wrap table.timetable{background:rgba(255,255,255,.88)!important}
+.tt-wrap{-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.home-action:hover{background:linear-gradient(145deg,rgba(255,255,255,.85),rgba(255,255,255,.55))!important;transform:translateY(-2px);transition:transform .18s,background .18s}
+input,select,textarea{background:rgba(255,255,255,.72)!important;border:1px solid rgba(255,255,255,.9)!important;box-shadow:inset 0 1px 3px rgba(15,42,117,.10),0 1px 0 rgba(255,255,255,.8)}
+input:focus,select:focus,textarea:focus{border-color:var(--azure)!important;box-shadow:0 0 0 3px rgba(59,111,224,.28)!important;outline:0!important}
+button.secondary,.table-focus-toggle{background:rgba(255,255,255,.55)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(30,63,163,.35)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.9)}
+.notice{background:rgba(255,255,255,.5)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.7);border-inline-start:4px solid var(--accent)}
+.notice.warning{border-inline-start-color:var(--amber)}
+.topbar,header.topbar{background:linear-gradient(115deg,rgba(6,22,64,.92) 0%,rgba(15,42,117,.88) 48%,rgba(29,85,199,.86) 100%)!important;-webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5)}
+.topbar button,header button{background:rgba(255,255,255,.14)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.36)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.3)!important}
+#masar-cloud-panel{background:rgba(8,28,79,.42)!important;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.cloud-card,.edit-card,.me-wide{background:linear-gradient(145deg,rgba(255,255,255,.86),rgba(255,255,255,.66))!important;-webkit-backdrop-filter:blur(28px) saturate(1.6);backdrop-filter:blur(28px) saturate(1.6);border:1px solid rgba(255,255,255,.9)!important;box-shadow:0 24px 70px rgba(8,28,79,.35),inset 0 1px 0 #fff!important;border-radius:22px!important}
+#steps .step{background:rgba(255,255,255,.6)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.85)!important}
+.side-group-trigger{background:rgba(255,255,255,.4)!important;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.7)!important}
+.side-link.selected,.side-group-trigger.group-active{background:linear-gradient(135deg,rgba(30,63,163,.22),rgba(200,162,74,.22))!important;border-color:rgba(30,63,163,.35)!important}
+.glass-icon{background:linear-gradient(145deg,rgba(255,255,255,.95),rgba(255,255,255,.6))!important;box-shadow:inset 0 1px 0 #fff,0 3px 8px rgba(15,42,117,.12)}
+}
+
+/* ===== 0.9.31.2 — تحسين الهاتف ===== */
+@media screen and (max-width:780px){
+ .topbar{grid-template-columns:44px minmax(0,1fr) 44px!important;row-gap:6px!important;padding:8px 12px 8px!important}
+ .topbar #exportBtn{grid-column:3!important;grid-row:1!important;width:44px!important;height:42px!important;min-height:0!important;padding:0!important}
+ .topbar #cloudOpen{grid-column:1/-1!important;grid-row:2!important;width:100%!important;min-height:34px!important;height:34px!important;padding:0 12px!important;display:flex!important;align-items:center!important;justify-content:center!important;writing-mode:horizontal-tb!important;white-space:nowrap!important;font-size:13px!important;border-radius:10px!important;margin:0!important}
+ .topbar .brand p{display:none}
+ .app-shell{padding:10px!important}
+ /* القائمة الجانبية: معتمة وواضحة على الهاتف */
+ .glass-sidebar{background:linear-gradient(180deg,#F7F9FE,#E9F0FC)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
+ .glass-sidebar .side-link{min-height:44px}
+ /* رأس الصفحة وأزرار الأدوات */
+ .workspace-top{padding:10px 14px!important;gap:8px!important}
+ .workspace-top .eyebrow{display:none}
+ .workspace-top .table-focus-toggle{display:none!important}
+ .workspace-toolbar{display:grid!important;grid-template-columns:1fr 1fr;gap:8px!important;align-items:stretch!important}
+ .workspace-toolbar>*{width:auto!important;min-width:0!important}
+ .workspace-toolbar>.field{grid-column:1/-1}
+ .workspace-toolbar button{font-size:13px!important;padding:8px 6px!important;min-height:44px;line-height:1.35;white-space:normal}
+ .workspace-toolbar .problems-btn{grid-column:1/-1;order:-1}
+ .workspace-toolbar>.field{order:-2}
+ .panel{padding:12px!important;border-radius:16px!important}
+ /* الإشعارات السفلية لا تتداخل */
+ body:has(#pwaUpdate) .backup-reminder{display:none!important}
+ .backup-reminder{padding:10px 12px!important;gap:8px!important}
+ .backup-reminder p{display:none}
+ #pwaUpdate{padding:10px 12px!important}
+}
+
+/* ===== 0.9.31.3 — شريط سفلي + ضغط المحتوى + خطوط أوضح ===== */
+#mobileNav{display:none}
+@media screen and (max-width:780px){
+ body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}
+ #mobileNav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset-inline:0;bottom:0;z-index:50;
+  background:linear-gradient(180deg,rgba(255,255,255,.86),rgba(240,245,253,.94));-webkit-backdrop-filter:blur(18px) saturate(1.6);backdrop-filter:blur(18px) saturate(1.6);
+  border-top:1px solid rgba(30,63,163,.18);box-shadow:0 -6px 22px rgba(10,31,77,.14);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+ #mobileNav button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:50px;border-radius:14px;color:#5B6B8C;cursor:pointer;-webkit-tap-highlight-color:transparent}
+ #mobileNav .mn-i{font-size:20px;line-height:1}
+ #mobileNav .mn-t{font-size:12px;font-weight:700;line-height:1.2}
+ #mobileNav button.on{color:#0F2A75;background:linear-gradient(145deg,rgba(30,63,163,.14),rgba(200,162,74,.22));box-shadow:inset 0 0 0 1px rgba(30,63,163,.22)}
+ #mobileNav button:focus-visible{outline:2px solid #1E3FA3}
+ .glass-sidebar{bottom:76px!important;top:76px!important}
+ .sidebar-backdrop:not([hidden]){z-index:45}
+ .glass-sidebar{z-index:60!important}
+ .backup-reminder,div[id^="pwa"],div[role="status"][style*="z-index:10000"]{bottom:calc(72px + env(safe-area-inset-bottom))!important}
+ .topbar{transition:transform .22s ease}
+ .topbar.topbar-hidden{transform:translateY(-110%)}
+ /* ملخص المؤشرات يظهر في اللوحة فقط */
+ body:not(.dashboard-page) #mobileStatsToggle{display:none!important}
+ /* طيّ الفقرات الطويلة */
+ .m-clamp{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;position:relative;cursor:pointer}
+ .m-clamp:not(.m-open)::after{content:"المزيد ▾";position:absolute;inset-inline-start:0;bottom:0;padding:0 8px 0 14px;font-size:12px;font-weight:700;color:#1E3FA3;background:linear-gradient(90deg,rgba(255,255,255,0),#EAF1FC 40%)}
+ .m-clamp.m-open{display:block;overflow:visible}
+ /* خطوط أوضح */
+ .muted,.hint,.field label,.matrix-table th small,.lesson small,.live-free{font-size:13px!important}
+ .stat,.live-counter,th,td{font-size:13px}
+ .eyebrow,.badge,.tag{font-size:12px}
+ /* الدوام اليومي: كثافة أعلى */
+ .live-toolbar{grid-template-columns:1fr 1fr!important;gap:8px!important}
+ .live-counters{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:6px!important}
+ .live-counter{padding:9px 6px!important;font-size:12px!important;text-align:center;line-height:1.3}
+ .live-counter b{display:block;font-size:22px}
+ .live-sections{grid-template-columns:1fr 1fr!important;gap:8px!important}
+ .live-lesson{min-height:0!important;padding:9px 10px!important;border-radius:12px!important}
+ .live-section{font-size:13px;line-height:1.3}
+ .live-subject{margin-top:4px!important;font-size:14px}
+ .live-teacher{font-size:12.5px;color:#5B6B8C;line-height:1.3}
+ .live-list{display:grid!important;grid-template-columns:1fr 1fr;gap:6px!important}
+ .live-chip{padding:7px 8px!important;font-size:13px;line-height:1.3;min-width:0;overflow-wrap:anywhere}
+ .live-chip small{display:none}
+ .live-sections+h3,.live-list+h3{margin-top:16px!important}
+ /* لا نريد جدول فاصل يتجاوز العرض */
+ .tt-wrap{border-radius:12px}
+}
+@media screen and (max-width:780px){
+ .sd-now{padding:12px 14px!important;font-size:14px!important}
+ .sd-now b{display:block;font-size:17px!important;line-height:1.5!important;margin:4px 0 8px!important}
+ .sd-now .actions{margin-top:6px!important}
+ .backup-reminder{padding:8px 12px!important;gap:6px!important;border-radius:14px!important}
+ .backup-reminder strong{font-size:14px}
+ .backup-reminder button{min-height:38px!important;font-size:13px!important;padding:6px 10px!important}
+ .backup-reminder-actions{gap:6px!important}
+}
+@media screen and (max-width:780px){.live-counters>.live-counter{grid-column:auto!important}}
+
+/* ===== 0.9.32 — وضع القراءة (دور مدرس) ===== */
+body.role-ro #ttWorkspaceView td{pointer-events:none}
+body.role-ro #ttWorkspaceView .tt-wrap{pointer-events:auto}
+body.role-ro #exportBtn{display:none!important}
+
+/* لوحة الأعضاء */
+.m-list{max-height:40vh;overflow:auto;display:grid;gap:8px;margin:8px 0}
+.m-list .notice{margin:0;padding:10px 12px}
+.m-row{margin-top:6px!important;gap:6px!important;flex-wrap:wrap}
+.m-row select{flex:1 1 120px;min-width:0;min-height:40px}
+.m-row button{flex:0 0 auto;min-height:40px;padding:6px 12px}
+body:has(#masar-cloud-panel:not([hidden])) .backup-reminder,body:has(#masar-cloud-panel:not([hidden])) div[id^="pwa"]{display:none!important}
+.slot.status-day{background-image:repeating-linear-gradient(135deg,rgba(0,0,0,.05) 0 6px,transparent 6px 12px)}
