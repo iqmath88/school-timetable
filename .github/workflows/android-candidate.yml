@@ -21,8 +21,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
-      - name: Install Android platform
-        run: sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Install Android SDK and platform
+        uses: android-actions/setup-android@v4
+        with:
+          packages: "platform-tools platforms;android-36 build-tools;36.0.0"
       - name: Build preview and unsigned candidate
         run: gradle -p android --no-daemon :app:assembleDebug :app:bundleRelease :app:lintDebug
       - name: Inspect artifacts and verify preview signature
@@ -33,7 +35,7 @@ jobs:
           test -s "$APK" && test -s "$AAB"
           SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           "$SDK/build-tools/36.0.0/apksigner" verify --verbose --print-certs "$APK"
-          "$SDK/cmdline-tools/latest/bin/apkanalyzer" manifest print "$APK" > /tmp/nippur-preview-manifest.xml
+          apkanalyzer manifest print "$APK" > /tmp/nippur-preview-manifest.xml
           python3 android/verify_candidate.py /tmp/nippur-preview-manifest.xml "$AAB"
           mkdir -p candidate-apk candidate-aab
           cp "$APK" candidate-apk/Nippur-0.9.50.0-preview.apk
