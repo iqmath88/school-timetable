@@ -18,4 +18,6 @@
     <string name="version_label">إصدار Android %1$s</string>
     <string name="choose_browser">اختيار المتصفح</string>
     <string name="launch_requested">تم إرسال طلب فتح نيبور. إذا بقيت هنا، اضغط اختيار المتصفح وجرب Chrome أو Samsung Internet.</string>
+    <string name="twa_notice">نسخة تكامل تجريبية. يتطلب العرض دون شريط المتصفح اعتماد النطاق ومطابقة شهادة هذه الحزمة. لا تستخدم حسابات أو سجلات طلبة حقيقية أثناء الاختبار.</string>
+    <string name="twa_error">تعذر تشغيل الوضع المستقل. تحقق من المتصفح واعتماد النطاق، أو استخدم اختيار المتصفح مؤقتًا.</string>
 </resources>

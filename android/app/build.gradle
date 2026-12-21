@@ -8,17 +8,29 @@ android {
         applicationId 'io.github.iqmath88.nippur'
         minSdk 24
         targetSdk 36
-        versionCode 95001
-        versionName '0.9.50.1'
+        versionCode 95100
+        versionName '0.9.51.0'
     }
     buildFeatures { buildConfig true }
     buildTypes {
         debug {
+            buildConfigField 'boolean', 'TWA_DIRECT', 'false'
             applicationIdSuffix '.preview'
             versionNameSuffix '-preview'
             resValue 'string', 'app_name', 'نيبور تجريبي'
         }
+        // Separate, explicitly installable candidate. Association is not yet published.
+        twaPreview {
+            initWith debug
+            applicationIdSuffix '.twa.preview'
+            versionNameSuffix '-twa-preview'
+            matchingFallbacks = ['debug']
+            signingConfig signingConfigs.debug
+            buildConfigField 'boolean', 'TWA_DIRECT', 'true'
+            resValue 'string', 'app_name', 'نيبور مستقل تجريبي'
+        }
         release {
+            buildConfigField 'boolean', 'TWA_DIRECT', 'false'
             minifyEnabled false
             resValue 'string', 'app_name', 'نيبور'
             // Intentionally unsigned. A production upload key is configured outside this repository.
