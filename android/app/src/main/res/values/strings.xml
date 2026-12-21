@@ -8,7 +8,7 @@
     <string name="open_app">فتح نيبور</string>
     <string name="privacy">سياسة الخصوصية</string>
     <string name="preview_title">نسخة اختبار Android</string>
-    <string name="preview_notice">هذه النسخة تفتح موقع نيبور الحالي في المتصفح. اختبر الواجهة فقط دون استخدام حسابات أو سجلات طلبة حقيقية. قد يظهر شريط عنوان المتصفح حتى يكتمل اعتماد النطاق.</string>
+    <string name="preview_notice">تفتح هذه النسخة لوحة نيبور عبر المتصفح مباشرة. اختبر الواجهة بحساب تجريبي فقط، دون استخدام سجلات الطلبة الحقيقية.</string>
     <string name="release_notice">يفتح نيبور في المتصفح الآمن. تحفظ بيانات المدرسة وفق صلاحيات حسابك.</string>
     <string name="preview_confirm_title">متابعة إلى نيبور</string>
     <string name="preview_confirm_message">قد يستخدم المتصفح جلسة سبق تسجيل الدخول فيها. استخدم حسابًا تجريبيًا فقط، ولا تدخل سجلات الطلبة الحقيقية.</string>
@@ -16,4 +16,6 @@
     <string name="cancel_button">إلغاء</string>
     <string name="browser_error">تعذر فتح المتصفح. تأكد من وجود متصفح يدعم HTTPS.</string>
     <string name="version_label">إصدار Android %1$s</string>
+    <string name="choose_browser">اختيار المتصفح</string>
+    <string name="launch_requested">تم إرسال طلب فتح نيبور. إذا بقيت هنا، اضغط اختيار المتصفح وجرب Chrome أو Samsung Internet.</string>
 </resources>

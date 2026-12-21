@@ -5,12 +5,13 @@
   "startUrl": "https://iqmath88.github.io/school-timetable/index.html",
   "origin": "https://iqmath88.github.io",
   "targetSdk": 36,
-  "versionName": "0.9.50.0",
-  "versionCode": 95000,
+  "versionName": "0.9.50.1",
+  "versionCode": 95001,
   "assetLinksPath": "/.well-known/assetlinks.json",
   "signing": "debug-only-by-ci-release-unsigned",
   "previewPackageId": "io.github.iqmath88.nippur.preview",
   "minSdk": 24,
   "browserHelper": "2.8.0",
-  "webVersion": "0.9.49.0"
+  "webVersion": "0.9.49.0",
+  "previewLaunch": "direct-https-intent-with-browser-chooser"
 }
