@@ -2,7 +2,7 @@ name: Android candidate
 on:
   workflow_dispatch:
   push:
-    branches: ['main', 'feature/android-candidate-050']
+    branches: ['main', 'feature/android-candidate-050', 'fix/android-preview-launch-0501']
     paths: ['android/**', '.github/workflows/android-candidate.yml']
   pull_request:
     paths: ['android/**', '.github/workflows/android-candidate.yml']
@@ -38,19 +38,19 @@ jobs:
           apkanalyzer manifest print "$APK" > /tmp/nippur-preview-manifest.xml
           python3 android/verify_candidate.py /tmp/nippur-preview-manifest.xml "$AAB"
           mkdir -p candidate-apk candidate-aab
-          cp "$APK" candidate-apk/Nippur-0.9.50.0-preview.apk
-          cp "$AAB" candidate-aab/Nippur-0.9.50.0-unsigned.aab
+          cp "$APK" candidate-apk/Nippur-0.9.50.1-preview.apk
+          cp "$AAB" candidate-aab/Nippur-0.9.50.1-unsigned.aab
           (cd candidate-apk && sha256sum *.apk > SHA256SUMS.txt)
           (cd candidate-aab && sha256sum *.aab > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: Nippur-Android-0.9.50.0-preview
+          name: Nippur-Android-0.9.50.1-preview
           path: candidate-apk/
           if-no-files-found: error
           retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
-          name: Nippur-Android-0.9.50.0-unsigned-AAB
+          name: Nippur-Android-0.9.50.1-unsigned-AAB
           path: candidate-aab/
           if-no-files-found: error
           retention-days: 14

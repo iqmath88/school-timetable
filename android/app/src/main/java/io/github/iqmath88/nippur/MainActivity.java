@@ -23,6 +23,7 @@ import com.google.androidbrowserhelper.trusted.LauncherActivity;
 
 /** Native entry screen. No database, WebView, credentials, arbitrary intent URLs or analytics. */
 public final class MainActivity extends Activity {
+    private TextView launchStatus;
     private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
 
     @Override public void onCreate(Bundle savedInstanceState) {
@@ -61,18 +62,20 @@ public final class MainActivity extends Activity {
         addText(body, getString(BuildConfig.DEBUG ? R.string.preview_notice : R.string.release_notice), 15, false, 8);
 
         Button open = addButton(body, R.string.open_app, true);
-        open.setOnClickListener(view -> {
-            if (BuildConfig.DEBUG) {
-                new AlertDialog.Builder(this)
-                    .setTitle(R.string.preview_confirm_title)
-                    .setMessage(R.string.preview_confirm_message)
-                    .setNegativeButton(R.string.cancel_button, null)
-                    .setPositiveButton(R.string.continue_button, (dialog, which) -> openNippur())
-                    .show();
-            } else openNippur();
-        });
+        open.setOnClickListener(view -> confirmPreview(this::openNippur));
+        if (BuildConfig.DEBUG) {
+            Button choose = addButton(body, R.string.choose_browser, false);
+            choose.setOnClickListener(view -> confirmPreview(() -> openBrowser(getString(R.string.start_url), true)));
+        }
+        launchStatus = new TextView(this);
+        launchStatus.setTextColor(getColor(R.color.nippur_ink));
+        launchStatus.setTextSize(14);
+        launchStatus.setGravity(Gravity.CENTER);
+        launchStatus.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        launchStatus.setVisibility(View.GONE);
+        body.addView(launchStatus, new LinearLayout.LayoutParams(-1, -2));
         Button privacy = addButton(body, R.string.privacy, false);
-        privacy.setOnClickListener(view -> openBrowser(getString(R.string.privacy_url)));
+        privacy.setOnClickListener(view -> openBrowser(getString(R.string.privacy_url), false));
         addText(body, getString(R.string.version_label, BuildConfig.VERSION_NAME), 12, false, 18);
         setContentView(scroll);
     }
@@ -102,13 +105,46 @@ public final class MainActivity extends Activity {
         parent.addView(button, params);
         return button;
     }
-    private void openNippur() {
-        // Explicit internal Activity; never forward incoming Intent data or extras.
-        try { startActivity(new Intent(this, LauncherActivity.class)); }
-        catch (ActivityNotFoundException ex) { openBrowser(getString(R.string.start_url)); }
+    private void confirmPreview(Runnable action) {
+        if (!BuildConfig.DEBUG) { action.run(); return; }
+        new AlertDialog.Builder(this)
+            .setTitle(R.string.preview_confirm_title)
+            .setMessage(R.string.preview_confirm_message)
+            .setNegativeButton(R.string.cancel_button, null)
+            .setPositiveButton(R.string.continue_button, (dialog, which) -> action.run())
+            .show();
     }
-    private void openBrowser(String fixedUrl) {
-        try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(fixedUrl))); }
-        catch (ActivityNotFoundException ex) { Toast.makeText(this, R.string.browser_error, Toast.LENGTH_LONG).show(); }
+
+    private void report(int message) {
+        if (launchStatus != null) {
+            launchStatus.setText(message);
+            launchStatus.setVisibility(View.VISIBLE);
+        }
+    }
+
+    private void openNippur() {
+        // A preview cannot verify Digital Asset Links. Use Android's normal HTTPS intent
+        // rather than starting the TWA launcher, which can finish without showing a page.
+        if (BuildConfig.DEBUG) {
+            openBrowser(getString(R.string.start_url), false);
+            return;
+        }
+        // The separately signed, origin-verified release uses the internal TWA launcher.
+        try { startActivity(new Intent(this, LauncherActivity.class)); }
+        catch (ActivityNotFoundException | SecurityException ex) {
+            openBrowser(getString(R.string.start_url), false);
+        }
+    }
+
+    private void openBrowser(String fixedUrl, boolean choose) {
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(fixedUrl));
+        intent.addCategory(Intent.CATEGORY_BROWSABLE);
+        try {
+            startActivity(choose ? Intent.createChooser(intent, getString(R.string.choose_browser)) : intent);
+            if (fixedUrl.equals(getString(R.string.start_url))) report(R.string.launch_requested);
+        } catch (ActivityNotFoundException | SecurityException ex) {
+            report(R.string.browser_error);
+            Toast.makeText(this, R.string.browser_error, Toast.LENGTH_LONG).show();
+        }
     }
 }
