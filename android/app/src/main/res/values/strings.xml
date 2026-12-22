@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="brand_title">نيبور</string>
-    <string name="brand_subtitle">منظومة إدارة التعليم</string>
+    <string name="brand_subtitle">منظومة إدارة التعليم — السحابة التجريبية</string>
     <string name="open_app">فتح نيبور</string>
     <string name="privacy">سياسة الخصوصية</string>
     <string name="preview_title">نسخة اختبار Android</string>
@@ -15,7 +15,7 @@
     <string name="version_label">إصدار Android %1$s</string>
     <string name="choose_browser">اختيار المتصفح</string>
     <string name="launch_requested">تم إرسال طلب فتح نيبور. إذا بقيت هنا، اضغط اختيار المتصفح وجرب Chrome أو Samsung Internet.</string>
-    <string name="twa_notice">نسخة تكامل تجريبية. يتطلب العرض دون شريط المتصفح اعتماد النطاق ومطابقة شهادة هذه الحزمة. لا تستخدم حسابات أو سجلات طلبة حقيقية أثناء الاختبار.</string>
+    <string name="twa_notice">نسخة سحابية للاختبار فقط. تستخدم حسابات وبيانات وهمية على نطاق نيبور التجريبي. لا تدخل سجلات المدرسة الحقيقية.</string>
     <string name="twa_error">تعذر تشغيل الوضع المستقل. تحقق من المتصفح واعتماد النطاق، أو استخدم اختيار المتصفح مؤقتًا.</string>
     <string name="open_browser_diagnostic">فتح في المتصفح (تشخيص فقط)</string>
     <string name="chrome_connecting">جارٍ الاتصال بـ Chrome لفتح صفحة اختبار نيبور…</string>

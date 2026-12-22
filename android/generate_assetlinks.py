@@ -16,7 +16,7 @@ statement = [{
     "relation": ["delegate_permission/common.handle_all_urls"],
     "target": {
         "namespace": "android_app",
-        "package_name": "io.github.iqmath88.nippur.twa.preview",
+        "package_name": "io.github.iqmath88.nippur.cloud.staging",
         "sha256_cert_fingerprints": [fingerprint]
     }
 }]

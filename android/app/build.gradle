@@ -1,7 +1,7 @@
 plugins { id 'com.android.application' }
 
 // Keep existing browser preview as default. A new root origin is explicit and build-time only.
-def suppliedOrigin = providers.gradleProperty('nippurOrigin').orNull
+def suppliedOrigin = 'https://nippur-cloud-staging.vercel.app'
 def origin = suppliedOrigin ?: 'https://iqmath88.github.io'
 if (suppliedOrigin != null && (!(origin ==~ /https:\/\/[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+/) || origin == 'https://iqmath88.github.io')) {
     throw new GradleException('nippurOrigin must be a dedicated HTTPS origin without path, port or query')
@@ -17,8 +17,8 @@ android {
         applicationId 'io.github.iqmath88.nippur'
         minSdk 24
         targetSdk 36
-        versionCode 95202
-        versionName '0.9.52.2'
+        versionCode 97000
+        versionName '0.9.70.0'
         resValue 'string', 'start_url', base + 'index.html'
         resValue 'string', 'privacy_url', base + 'privacy.html'
         resValue 'string', 'asset_statements', statements
@@ -35,12 +35,12 @@ android {
         // Separate, explicitly installable candidate. Association is not yet published.
         twaPreview {
             initWith debug
-            applicationIdSuffix '.twa.preview'
-            versionNameSuffix '-twa-preview'
+            applicationIdSuffix '.cloud.staging'
+            versionNameSuffix '-cloud-test'
             matchingFallbacks = ['debug']
             signingConfig signingConfigs.debug
             buildConfigField 'boolean', 'TWA_DIRECT', 'true'
-            resValue 'string', 'app_name', 'نيبور مستقل تجريبي'
+            resValue 'string', 'app_name', 'نيبور سحابي تجريبي'
         }
         release {
             buildConfigField 'boolean', 'TWA_DIRECT', 'false'
