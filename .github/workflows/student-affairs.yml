@@ -4,7 +4,7 @@ on:
   push:
     branches: ['main', 'feature/student-affairs-1', 'feature/attendance-interface-1-7', 'feature/warning-studio-2-3', 'fix/student-card-pdf', 'feature/student-comprehensive-report', 'feature/easy-warning-reports', 'fix/student-workspace-loader', 'feature/student-roster-actions', 'feature/store-readiness-privacy', 'feature/backup-vault-security', 'feature/mobile-ux-048', 'feature/mobile-foundation-049', 'feature/nippur-unified-090']
   pull_request:
-    paths: ['student-affairs*', 'integration/**', 'integration-attendance-browser.test.cjs', 'mobile*', 'pwa*', 'manifest.json', 'android/**', 'access.js', 'backup-vault*', 'student-roster-edit.test.cjs', 'report-pdf*', 'app.js', 'storage.js', 'sw.js', 'index.html', '.github/workflows/student-affairs.yml']
+    paths: ['student-affairs*', 'integration/**', 'integration-attendance-browser.test.cjs', 'session-logout-browser.test.cjs', 'cloud.js', 'mobile*', 'pwa*', 'manifest.json', 'android/**', 'access.js', 'backup-vault*', 'student-roster-edit.test.cjs', 'report-pdf*', 'app.js', 'storage.js', 'sw.js', 'index.html', '.github/workflows/student-affairs.yml']
 permissions:
   contents: read
 jobs:
@@ -40,3 +40,4 @@ jobs:
           node mobile-layout.test.cjs
           node pwa-lifecycle.test.cjs
           node integration-attendance-browser.test.cjs
+          node session-logout-browser.test.cjs

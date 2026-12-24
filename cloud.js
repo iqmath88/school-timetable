@@ -34,9 +34,15 @@ async function req(path,method='GET',data,auth=true,extra={}){
  const headers={'apikey':key,'Content-Type':'application/json',...extra};if(auth&&session?.access_token)headers.Authorization='Bearer '+session.access_token;
  const res=await fetch(base+path,{method,headers,body:data===undefined?undefined:JSON.stringify(data)});const raw=await res.text();let val;try{val=raw?JSON.parse(raw):null}catch{val=raw}
  if(!res.ok)throw Error(val?.msg||val?.error_description||val?.message||val?.error||('HTTP '+res.status));return {value:val,headers:res.headers}}
-async function refresh(){if(!session?.refresh_token)throw Error('يرجى تسجيل الدخول');const r=await req('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:session.refresh_token},false);session=r.value;persist()}
+let refreshing=null;
+ function refresh(){const before=session;if(!before?.refresh_token)return Promise.reject(Error('يرجى تسجيل الدخول'));
+  if(refreshing?.from===before)return refreshing.done;
+  const done=(async()=>{const r=await req('/auth/v1/token?grant_type=refresh_token','POST',{refresh_token:before.refresh_token},false);
+   if(session!==before)throw Error('انتهت الجلسة');session=r.value;persist()})().finally(()=>{if(refreshing?.done===done)refreshing=null});
+  refreshing={from:before,done};return done}
+
 async function authed(path,method='GET',data,extra={}){try{return await req(path,method,data,true,extra)}catch(e){
- if(/JWT expired|invalid JWT|token is expired/i.test(e.message)&&session?.refresh_token){try{await refresh()}catch(e2){session=null;persist();setStatus('login');throw Error('انتهت الجلسة، سجّل الدخول من جديد')}return req(path,method,data,true,extra)}throw e}}
+ if(/JWT expired|invalid JWT|token is expired/i.test(e.message)&&session?.refresh_token){const used=session;try{await refresh()}catch(e2){if(session===used){session=null;persist();setStatus('login')}throw Error('انتهت الجلسة، سجّل الدخول من جديد')}return req(path,method,data,true,extra)}throw e}}
 const online=()=>navigator.onLine!==false;
 const back=()=>encodeURIComponent(location.origin+location.pathname.replace(/[^/]*$/,''));
 
@@ -188,7 +194,7 @@ function draw(){
  <details class="acct-mgmt" style="margin:10px 0"><summary style="cursor:pointer">إدارة الحساب والخصوصية</summary><div class="actions" style="margin-top:8px"><a class="secondary" href="privacy.html" target="_blank" rel="noopener" style="padding:8px 12px">سياسة الخصوصية</a>${linked&&sync.role==='owner'?'<button id="delSchool" class="danger">حذف المدرسة السحابية</button>':''}<button id="delAccount" class="danger">حذف حسابي</button></div><p class="muted">الحذف نهائي. تبقى بيانات هذا الجهاز المحلية كما هي.</p></details>
  <div class="actions"><button id="cloudLogout" class="secondary">خروج</button><button id="cloudClose" class="secondary">إغلاق</button></div><p id="cloudMsg" role="status"></p></div>`;
  const $=s=>shell.querySelector(s);$('#cloudClose').onclick=close;
- const gone=async m=>{session=null;persist();unlink();stopLoop();setStatus('login');draw();toast(m)};
+ const gone=async m=>{session=null;persist();window.NippurMasarSession?.logout();unlink();stopLoop();setStatus('login');draw();toast(m)};
  $('#delAccount').onclick=async()=>{
   if(!(await masarConfirm('حذف حسابك نهائياً؟ سيُحذف حسابك وعضويتك، وكذلك أي مدرسة سحابية أنت وحدك فيها. لا يمكن التراجع. بيانات هذا الجهاز المحلية تبقى.')))return;
   const em=String(session.user?.email||'');const t=await masarPrompt('للتأكيد اكتب بريدك الإلكتروني بالضبط:\n'+em,'');if(t===null)return;
@@ -202,7 +208,7 @@ function draw(){
   if(String(t).trim()!==nm.trim()){msg('الاسم المكتوب لا يطابق. لم يُحذف شيء.',true);return}
   try{await authed('/rest/v1/rpc/delete_masar_school','POST',{p_school_id:sync.school});unlink();try{await list()}catch{}draw();toast('تم حذف المدرسة السحابية.')}
   catch(e){msg(/delete_masar_school|PGRST202|Could not find/i.test(e.message)?'ميزة الحذف غير مفعّلة: شغّل ملف SUPABASE_UPGRADE_0.9.36.sql.':e.message,true)}};
- $('#cloudLogout').onclick=async()=>{try{await authed('/auth/v1/logout','POST',{})}catch{}session=null;persist();stopLoop();setStatus('login');draw()};
+ $('#cloudLogout').onclick=async()=>{try{await authed('/auth/v1/logout','POST',{})}catch{}session=null;persist();window.NippurMasarSession?.logout();stopLoop();setStatus('login');draw()};
  if(linked){paintStatus();
   $('#autoSync').onchange=e=>{sync.auto=e.target.checked;saveSync();if(sync.auto){pull().then(push)}else setStatus('off','المزامنة التلقائية متوقفة')};
   $('#syncNow').onclick=async()=>{await pull();await push();paintStatus()};
