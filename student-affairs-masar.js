@@ -35,7 +35,18 @@ function create(request,context){
  async function notifyWarning(old,date,method){guard();if(!old||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(old.id)||!old.updated_at||old.academic_year!=="2026-2027"||old.status!=="issued"||!validWarningDate(date)||date<old.issued_date||date>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Baghdad'}).format(new Date())||!["written","phone","in_person","electronic"].includes(method))throw Error("بيانات التبليغ غير صالحة");const rows=await call("nippur_student_warnings?id=eq."+old.id+"&academic_year=eq.2026-2027&status=eq.issued&updated_at=eq."+encodeURIComponent(old.updated_at),"PATCH",{status:"notified",notified_date:date,notification_method:method},{Prefer:"return=representation"});if(!Array.isArray(rows)||rows.length!==1)throw Error("تغير السجل؛ أعد تحميله");return rows[0];}
  function validWarningDate(date){if(typeof date!=="string"||!/^\d{4}-\d{2}-\d{2}$/.test(date))return false;const d=new Date(date+"T00:00:00Z");return Number.isFinite(d.getTime())&&d.toISOString().slice(0,10)===date;}
  async function cancelWarning(old,reason){guard();reason=String(reason||"").trim();if(!old||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(old.id)||!old.updated_at||old.academic_year!=="2026-2027"||!["issued","notified"].includes(old.status)||!reason||reason.length>500)throw Error("حدد سبب إلغاء الإنذار");const notes=[old.notes,"سبب الإلغاء: "+reason].filter(Boolean).join("\n");const rows=await call("nippur_student_warnings?id=eq."+old.id+"&academic_year=eq.2026-2027&status=eq."+old.status+"&updated_at=eq."+encodeURIComponent(old.updated_at),"PATCH",{status:"cancelled",notes},{Prefer:"return=representation"});if(!Array.isArray(rows)||rows.length!==1)throw Error("تغير السجل؛ أعد تحميله");return rows[0];}
- return Object.freeze({warningRegister,issueWarning,notifyWarning,cancelWarning,warningFollowup,rolloverCatalog,studentMovementHistory,teacherDuty,saveTeacherDuty,studentScores,cloudWorkingDays,cloudWeeklyRules,cloudTimetable,dashboardStats,integrationCatalog,timetableLookup,lessonsForDate,studentHistory,listSections,listStudents,addStudents,saveAttendance,listAttendance,importRoster,importAttendance,attendanceRange,managedStudents,updateStudent,correctionRecords,correctAttendance});
+ // Read-only authorization probe using the existing authenticated session.
+ // This does not grant access or enable attendance writes.
+ async function unifiedAttendanceAccess(){
+  guard();
+  const identity=(await request("/auth/v1/user","GET")).value;
+  const id=identity?.id;
+  if(typeof id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))throw Error("تعذر التحقق من هوية الحساب");
+  const rows=await call("n76_access?select=id,role,is_active&id=eq."+encodeURIComponent(id));
+  if(!Array.isArray(rows)||rows.length!==1||rows[0].id!==id||rows[0].is_active!==true||!["manager","deputy"].includes(rows[0].role))throw Error("صلاحية الإدارة الموحدة غير متاحة");
+  return Object.freeze({id,role:rows[0].role,attendanceWriteEnabled:false});
+ }
+ return Object.freeze({unifiedAttendanceAccess,warningRegister,issueWarning,notifyWarning,cancelWarning,warningFollowup,rolloverCatalog,studentMovementHistory,teacherDuty,saveTeacherDuty,studentScores,cloudWorkingDays,cloudWeeklyRules,cloudTimetable,dashboardStats,integrationCatalog,timetableLookup,lessonsForDate,studentHistory,listSections,listStudents,addStudents,saveAttendance,listAttendance,importRoster,importAttendance,attendanceRange,managedStudents,updateStudent,correctionRecords,correctAttendance});
 }
 root.NippurMasarAdapter={create};
 })(globalThis);
