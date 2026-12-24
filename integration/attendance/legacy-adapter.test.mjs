@@ -1,0 +1,10 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {normalizeAttendance, unifiedStudentSummary, unifiedSectionSummary} from './legacy-adapter.mjs';
+const row=(date,period,status='absent',studentId='a')=>({date,period,status,studentId});
+test('daily legacy null maps to zero',()=>assert.equal(normalizeAttendance(row('2026-12-01',null)).period,0));
+test('invalid calendar date rejected',()=>assert.throws(()=>normalizeAttendance(row('2026-02-30',null))));
+test('four lessons and one day deduct four points',()=>{const s=unifiedStudentSummary('a',[row('2026-12-01',null),...Array.from({length:4},(_,i)=>row('2026-12-02',i+1))]);assert.equal(s.grade,96);assert.equal(s.total,2);});
+test('daily absence excludes same-day lessons',()=>assert.equal(unifiedStudentSummary('a',[row('2026-12-01',null),row('2026-12-01',1)]).absentLessons,0));
+test('duplicate lessons and other students excluded',()=>assert.equal(unifiedStudentSummary('a',[row('2026-12-01',1),row('2026-12-01',1),row('2026-12-01',2,'absent','b')]).absentLessons,1));
+test('section excludes inactive students',()=>assert.equal(unifiedSectionSummary([{id:'a',status:'active'},{id:'b',status:'archived'}],[row('2026-12-01',null)]).length,1));
