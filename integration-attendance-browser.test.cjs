@@ -2,7 +2,7 @@
 const {chromium,webkit}=require("playwright");
 const assert=require("node:assert/strict");
 const base="http://127.0.0.1:8765/";
-const mock=`const day=(d,period)=>({student_id:'s1',attendance_date:d,period,status:'absent'});
+const mock=`const day=(d,period)=>({student_id:'s1',attendance_date:d,period,period_estimated:period===5,status:'absent'});
 const rows=[day('2026-10-01',null),day('2026-10-01',1),...[1,2,3,4,5].map(p=>day('2026-10-04',p))];
 const s={id:'s1',name:'طالب تجريبي',section_id:'a',student_code:'S000001',status:'active'};
 const api={listStudents:async()=>[s],managedStudents:async()=>[s],studentHistory:async()=>rows,attendanceRange:async()=>rows,listSections:async()=>[{id:'a',label:'الخامس العلمي — أ'}],listAttendance:async()=>[],warningFollowup:async()=>[],warningRegister:async()=>[]};
@@ -35,5 +35,6 @@ window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async()=>({api})};
  await card.locator('input[type="date"]').nth(1).fill("2026-12-24");
  await card.getByRole("button",{name:"عرض البطاقة",exact:true}).click();
  await card.getByText("96 / 100").first().waitFor();
+ assert.equal(await card.getByRole("cell",{name:"5 (تقديرية)",exact:true}).count(),1,"estimated period not labelled");
  assert.deepEqual(errors,[]);console.log(engine.name()+" unified attendance report and offline cache passed");
 }finally{await browser.close();}}})().catch(e=>{console.error(e.message);process.exit(1)});
