@@ -32,5 +32,6 @@ async function connect(config,email,password){
  if(current)current.close();current=Object.freeze({api,valid(){return !closed&&attempt===generation&&!!token&&role==="admin"&&(Date.now()<expires||!!refreshToken);},close(){clear();}});return current;
  }catch(e){clear();throw e;}
 }
-root.NippurMasarSession={connect,get,logout};
+function adoptShared(shared){if(!shared?.shared||!shared.valid())throw Error("جلسة مشتركة غير صالحة");const previous=get();if(previous===shared)return shared;generation++;if(previous)previous.close();current=shared;return current;}
+root.NippurMasarSession={connect,get,logout,adoptShared};
 })(globalThis);
