@@ -1,5 +1,5 @@
 /* نيبور — Service Worker: يعمل التطبيق بلا إنترنت. الشبكة أولاً (لتصل التحديثات فور رفعها) ثم النسخة المخزنة. */
-const V='nippur-1.0.0-r2';
+const V='nippur-1.0.0-r3';
 const FILES=[
   "./",
   "access.js",
@@ -96,7 +96,7 @@ function classify(request){
  if(navigation)return {key:base.href,cacheWrite:!u.search,cacheFirst:false}; // query parameters are never stored
  const params=[...u.searchParams];
  if(!params.length)return {key:base.href,cacheWrite:true,cacheFirst:false};
- const valid=params.every(([k,v])=>(k==='v'&&(v===compact||v===version||(base.pathname.endsWith('/student-affairs-sections.js')&&v==='16')))||(k==='retry'&&v==='1'));
+ const valid=params.every(([k,v])=>(k==='v'&&(v===compact||v===version||v==='09491'||(base.pathname.endsWith('/student-affairs-sections.js')&&v==='16')))||(k==='retry'&&v==='1'));
  if(!valid||params.filter(([k])=>k==='v').length!==1||params.length>2)return null;
  return {key:base.href,cacheWrite:true,cacheFirst:false};
 }

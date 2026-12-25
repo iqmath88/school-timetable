@@ -25,7 +25,7 @@ const base="http://127.0.0.1:8765/";
  await page.locator('#nippurLifecycle[data-phase="ready"]').waitFor();
  // Only public static assets may enter CacheStorage; synthetic query is never cached.
  await page.evaluate(async()=>{await fetch("index.html?student=fixture-only");await fetch("index.html",{headers:{Authorization:"Bearer synthetic-only"}});});
- const keys=await page.evaluate(async()=>{const c=await caches.open("nippur-0.9.49.1");return (await c.keys()).map(r=>r.url);});
+ const keys=await page.evaluate(async()=>{const names=(await caches.keys()).filter(k=>k.startsWith("nippur-"));if(names.length!==1)throw Error("Expected one active application cache");const c=await caches.open(names[0]);return (await c.keys()).map(r=>r.url);});
  assert.ok(keys.some(k=>k.endsWith("/student-affairs.html")));assert.ok(keys.some(k=>k.endsWith("/pwa.js")));assert.ok(keys.every(k=>!k.includes("?")));
  await context.setOffline(true);await page.goto(base+"student-affairs.html?tab=reports");await page.locator('#nippurConnection[data-offline="true"]').waitFor();
  assert.ok(await page.locator("[data-student-cloud]").isVisible());
