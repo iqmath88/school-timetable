@@ -318,23 +318,30 @@ function school(){
  const session=window.NippurMasarSession?.get();
  if(!session&&window.NippurCloudAccount?.summary?.().signedIn){stateEl.textContent='تحقق من الدخول المشترك';connectEl.textContent='فتح شؤون الطلبة';}
  if(session){connectEl.textContent='فتح شؤون الطلبة';logoutEl.hidden=false;stateEl.textContent='جارٍ التحديث';statsEl.textContent='جارٍ قراءة السجلات السحابية';const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Baghdad',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const part=k=>today.find(p=>p.type===k).value;const date=part('year')+'-'+part('month')+'-'+part('day');session.api.dashboardStats(date).then(r=>{if(!countEl.isConnected||window.NippurMasarSession.get()!==session)return;countEl.textContent=r.students;stateEl.textContent='شعب العام 2026–2027';statsEl.textContent=r.date+' | غياب يوم كامل: '+r.absent+' طالب | مجاز: '+r.excused+' طالب | حصص غياب: '+r.absentLessons+' | حسب السجلات المدخلة فقط';}).catch(()=>{if(countEl.isConnected){stateEl.textContent='تعذر التحديث';statsEl.textContent='تعذر قراءة البيانات؛ تحقق من الاتصال والجلسة.';}});}
- // Keep central figures separate from the editable local timetable.
- const central=document.createElement('section');central.className='home-audit glass-surface';
- const centralTitle=document.createElement('h3');centralTitle.textContent='مؤشرات المدرسة المركزية';
- const centralStatus=document.createElement('p');centralStatus.setAttribute('role','status');centralStatus.textContent=session?'جارٍ قراءة البيانات المركزية…':'سجل الدخول في شؤون الطلبة لعرض بيانات المدرسة المركزية.';
- central.append(centralTitle,centralStatus);document.querySelector('.home-dash').prepend(central);
- const localMetrics=document.querySelectorAll('.home-dash > .home-metrics');
- for(const group of localMetrics)group.setAttribute('aria-label','مؤشرات مساحة العمل المحلية');
- const localLabel=document.createElement('p');localLabel.textContent='المؤشرات أدناه تخص مساحة الجدول المحلية، وليست سجلات المدرسة المركزية.';localMetrics[0]?.before(localLabel);
+ // Central mode never presents local timetable counts as school totals.
+ const dash=document.querySelector('.home-dash');
+ const groups=dash.querySelectorAll(':scope > .home-metrics');
+ const progress=dash.querySelector('.home-progress');
+ const audit=dash.querySelector('[aria-label="سلامة الجدول"]');
+ const hero=dash.querySelector('.home-status');
+ const central=document.createElement('p');central.setAttribute('role','status');
+ central.textContent=session?'جارٍ قراءة بيانات المدرسة المركزية…':'سجل الدخول في شؤون الطلبة لعرض بيانات المدرسة.';
+ groups[0].before(central);
+ const tiles=[...groups].flatMap(g=>[...g.querySelectorAll('.home-metric')]);
+ for(const tile of tiles.slice(0,7)){tile.querySelector('strong').textContent='—';tile.querySelector('small').textContent='المصدر المركزي';}
+ progress.hidden=true;audit.hidden=true;hero.textContent='بيانات المدرسة المركزية';
  if(session)Promise.all([session.api.integrationCatalog(),session.api.listSections(),session.api.cloudTimetable(),session.api.cloudWeeklyRules(),session.api.cloudWorkingDays()]).then(([catalog,sections,lessons,rules,days])=>{
   if(!central.isConnected||window.NippurMasarSession.get()!==session)return;
   const activeIds=new Set(catalog.assignments.map(a=>a.id));const required=rules.filter(r=>activeIds.has(r.assignment_id)).reduce((n,r)=>n+Number(r.weekly_periods||0),0);
-  centralStatus.textContent='العام 2026–2027 — قراءة مباشرة من المصدر المركزي';
-  const metrics=document.createElement('div');metrics.className='home-metrics';
-  for(const [label,value] of [['المدرسون',catalog.teachers.length],['الشعب',sections.length],['الحصص المجدولة',lessons.length],['الحصص المطلوبة',required],['المواد',catalog.subjects.length],['أيام الدوام',days.filter(d=>d.is_working_day).length]]){
-   const tile=document.createElement('div');tile.className='home-metric glass-surface';const name=document.createElement('span');name.textContent=label;const number=document.createElement('strong');number.textContent=String(value);tile.append(name,number);metrics.append(tile);
-  }central.append(metrics);
- }).catch(()=>{if(central.isConnected)centralStatus.textContent='تعذر استرجاع المؤشرات المركزية؛ تحقق من الاتصال والجلسة.';});
+  const values=[required,lessons.length,sections.length,catalog.teachers.length,new Set(sections.map(x=>x.grade_id).filter(Boolean)).size||'—',catalog.subjects.length,days.filter(d=>d.is_working_day).length];
+  values.forEach((v,i)=>{tiles[i].querySelector('strong').textContent=String(v);});
+  central.textContent='العام 2026–2027 — قراءة مباشرة من المصدر المركزي';
+  const pct=required?Math.round(100*lessons.length/required):null;
+  progress.querySelector('.home-progress-head span').textContent=pct===null?'—':pct+'%';
+  progress.querySelector('.home-track i').style.width=Math.min(100,pct||0)+'%';
+  progress.querySelector('p').textContent='التغطية العددية المركزية فقط؛ لا تعني اجتياز تدقيق القيود.';
+  progress.hidden=false;hero.textContent='الجدول المركزي: '+lessons.length+' حصة';
+ }).catch(()=>{if(central.isConnected)central.textContent='تعذر استرجاع المؤشرات المركزية؛ تحقق من الاتصال والجلسة.';});
  const homeAuditButton=document.getElementById('homeAuditButton');if(homeAuditButton)homeAuditButton.onclick=runHomeAudit;
  document.querySelectorAll('[data-home-page]').forEach(b=>b.onclick=()=>{if(b.dataset.homePage==='studentAffairs'){page='studentHome';render();return;}page=b.dataset.homePage;render();window.scrollTo({top:0,behavior:'smooth'})});
 }
