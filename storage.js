@@ -99,7 +99,7 @@ window.NippurStudentLoader=Object.freeze({ready:studentReady,ensure(){
  if(studentReady())return Promise.resolve();
  if(!recovery)recovery=(async()=>{
   // Load missing dependencies immediately, sharing any in-flight script with boot.
-  for(const [file,name] of STUDENT_MODULES)if(!window[name]){await appendScript(file,true);if(!window[name])throw Error(file);}
+  for(const [file,name] of STUDENT_MODULES)if(!window[name]){const initial=pendingScripts.get(file);if(initial){try{await initial;}catch(_){/* retry failed initial request below */}}if(!window[name])await appendScript(file,true);if(!window[name])throw Error(file);}
   if(!studentReady())throw Error('student-workspace-not-ready');
  })().finally(()=>{recovery=null;});
  return recovery;

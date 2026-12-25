@@ -406,7 +406,7 @@ function studentHome(){
      button.disabled=false;button.onclick=null;status.textContent='';
      window.NippurStudentWorkspace.mount(host);
      if(!button.hidden)button.click();
-   }catch(e){if(button.isConnected){button.disabled=false;status.textContent='تعذر تحميل الوحدة ('+String(e?.message||'خطأ غير معروف').slice(0,180)+'). حاول الدخول مجدداً أو افتح الصفحة المستقلة.';fallback.hidden=false;}}
+   }catch(e){if(button.isConnected){button.disabled=false;status.textContent='تعذر تحميل الوحدة. حاول الدخول مجدداً أو افتح الصفحة المستقلة.';status.title=String(e?.message||'خطأ غير معروف').slice(0,180);fallback.hidden=false;}}
  };
 }
 function settingsHome(){
