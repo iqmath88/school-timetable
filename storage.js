@@ -104,7 +104,14 @@ window.NippurStudentLoader=Object.freeze({ready:studentReady,ensure(){
  })().finally(()=>{recovery=null;});
  return recovery;
 }});
-function bootStatus(phase,failed=[]){window.__nippurBoot={phase,failed:[...failed]};window.dispatchEvent(new CustomEvent('nippur:boot',{detail:window.__nippurBoot}));}
+function bootStatus(phase,failed=[]){window.__nippurBoot={phase,failed:[...failed],elapsedMs:Math.round(performance.now()-bootStarted)};window.dispatchEvent(new CustomEvent('nippur:boot',{detail:window.__nippurBoot}));}
+// Download the initial dependency chain concurrently, but execute in original order.
+function preloadInitialScripts(){
+ for(const file of SCRIPTS.slice(0,SCRIPTS.indexOf('app.js')+1)){
+  const link=document.createElement('link');link.rel='preload';link.as='script';link.href=file+'?v='+VER;document.head.appendChild(link);
+ }
+}
+const bootStarted=performance.now();
 async function loadScripts(){
  const failed=[];
  for(const file of SCRIPTS){
@@ -115,6 +122,7 @@ async function loadScripts(){
  bootStatus(failed.includes('app.js')||typeof window.render!=='function'?'failed':failed.length?'degraded':'ready',failed);
 }
 (async function boot(){
+  preloadInitialScripts();
   bootStatus('storage');
   try{
     idb=await openDB();
