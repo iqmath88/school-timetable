@@ -13,8 +13,13 @@ const base="http://127.0.0.1:8765/";
  await page.locator('#nippurConnection[data-offline="true"]').waitFor();
  await page.evaluate(()=>{Object.defineProperty(navigator,"onLine",{configurable:true,get:()=>true});window.dispatchEvent(new Event("online"));});
  await page.locator('#nippurConnection[data-offline="false"]').waitFor();assert.equal(await page.evaluate(()=>window.__nippurMarker),42);
- await page.route("**/app.js?*",r=>r.abort());await page.reload();
- await page.locator('#nippurLifecycle[data-phase="failed"]').waitFor();assert.ok(await page.locator("#nippurReload").isVisible());
+ // Use a fresh context so a previously preloaded app cannot satisfy the failure scenario.
+ const broken=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:"block"});
+ try{
+ await broken.route("**/*",r=>r.request().url().startsWith(base)&&!new URL(r.request().url()).pathname.endsWith("/app.js")?r.continue():r.abort());
+ const failedPage=await broken.newPage();await failedPage.goto(base+"index.html");
+ await failedPage.locator('#nippurLifecycle[data-phase="failed"]').waitFor();assert.ok(await failedPage.locator("#nippurReload").isVisible());
+ }finally{await broken.close();}
  await context.close();console.log(engine.name()+" install guidance, online/offline and safe boot failure passed");
  }finally{await browser.close();}
  }
