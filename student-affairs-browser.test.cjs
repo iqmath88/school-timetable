@@ -10,10 +10,10 @@ const emptyDrawn=await page.evaluate(()=>window.cardDrawn);assert.ok(emptyDrawn.
 const pdfMeta=await page.evaluate(async()=>new TextDecoder("latin1").decode(await window.cardPdfBlob.arrayBuffer()));assert.match(pdfMeta,/\/MediaBox \[0 0 595.28 841.89\]/);assert.equal((pdfMeta.match(/\/Type \/Page\b/g)||[]).length,1);
 await page.evaluate(()=>{window.cardDrawn.length=0;});await page.getByRole("button",{name:"عرض البطاقة",exact:true}).click();await page.getByText("الرياضيات",{exact:true}).waitFor();
 assert.ok(await page.getByText(/أيام غياب دون عذر: 1.*حصص بعذر: 1/).isVisible());await page.getByRole("button",{name:"تصدير PDF مباشر",exact:true}).click();await cardPdf.waitFor();
-const populatedDrawn=await page.evaluate(()=>window.cardDrawn);assert.ok(populatedDrawn.includes("الرياضيات"));assert.ok(populatedDrawn.includes("مجموع أيام الغياب المحتسبة"));assert.ok(populatedDrawn.includes("98 / 100"));assert.ok(populatedDrawn.includes("مدرس تجريبي"));assert.ok(populatedDrawn.includes("2026-12-10"));assert.ok(!populatedDrawn.includes("2026-08-31"));assert.ok(!populatedDrawn.includes("لا توجد سجلات غياب أو إجازة خلال الفترة المحددة"));console.log(engine.name()+" student card PDF (empty and populated) passed");
+const populatedDrawn=await page.evaluate(()=>window.cardDrawn);assert.ok(populatedDrawn.includes("الرياضيات"));assert.ok(populatedDrawn.includes("مجموع أيام الغياب المحتسبة"));assert.ok(populatedDrawn.includes("98 من 100"));assert.ok(populatedDrawn.includes("مدرس تجريبي"));assert.ok(populatedDrawn.includes("2026-12-10"));assert.ok(!populatedDrawn.includes("2026-08-31"));assert.ok(!populatedDrawn.includes("لا توجد سجلات غياب أو إجازة خلال الفترة المحددة"));console.log(engine.name()+" student card PDF (empty and populated) passed");
 await page.getByRole("button",{name:"إنشاء التقرير الشامل للطالب"}).click();
 await page.getByText("الفيزياء — الشهر الأول",{exact:true}).waitFor();
-assert.ok(await page.getByText("0 / 100",{exact:true}).isVisible());assert.ok(await page.getByText("ملاحظة اختبار",{exact:true}).isVisible());
+assert.ok(await page.getByText("0 من 100",{exact:true}).isVisible());assert.ok(await page.getByText("ملاحظة اختبار",{exact:true}).isVisible());
 await page.evaluate(()=>{window.cardDrawn.length=0;});
 await page.getByRole("button",{name:"تصدير التقرير الشامل PDF"}).click();await page.waitForFunction(()=>document.querySelectorAll('a').length>0);
 await page.waitForFunction(()=>window.cardDrawn.includes("التقرير الشامل للطالب")&&window.cardDrawn.includes("ملاحظة اختبار"));

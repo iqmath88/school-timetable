@@ -1,5 +1,5 @@
 /* نيبور — Service Worker: يعمل التطبيق بلا إنترنت. الشبكة أولاً (لتصل التحديثات فور رفعها) ثم النسخة المخزنة. */
-const V='nippur-0.9.49.0';
+const V='nippur-0.9.49.1';
 const FILES=[
   "./",
   "access.js",
@@ -75,6 +75,8 @@ const FILES=[
   "student-affairs-masar-session.js",
   "student-affairs-migration-plan.js",
   "student-affairs-panel.js",
+  "integration/attendance/legacy-adapter.mjs",
+  "integration/attendance/attendance-tools.mjs",
   "student-affairs-rollover.js",
   "report-pdf-core.js",
   "report-pdf-renderer.js",
