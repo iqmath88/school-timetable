@@ -236,9 +236,10 @@ function completeness(){let c=[!!db.school.name,db.days.some(d=>d.active&&d.peri
 function renderSummary(){if(!$('#summary'))return;let configured=db.teachers.filter(t=>db.teacherRules[t.id]).length;$('#summary').innerHTML=`<div class="cards"><div class="stat">اكتمال البيانات<b>${completeness()}%</b></div><div class="stat">الشعب<b>${db.sections.length}</b></div><div class="stat">المواد<b>${db.subjects.length}</b></div><div class="stat">المدرسون<b>${db.teachers.length}</b></div><div class="stat">قيود مضبوطة<b>${configured}</b></div><div class="stat">حصص مثبتة<b>${db.fixedLessons.length}</b></div></div><div class="progress" style="margin-top:12px"><i style="width:${completeness()}%"></i></div>`}
 function render(){if(page!=='studentHome'){const old=document.querySelector('#workspace .student-workspace');if(old&&old.open&&typeof old.close==='function')old.close();}nav();renderSummary();document.body.classList.toggle('dashboard-page',page==='school');(({school,studentHome,teacherHome,timetableHome,reportHome,settingsHome,liveBoard,schoolSettings,days,sections,subjects,teachers,loads,assignments,audit,matrix,constraints,advanced,fixed,feasibility,generator,workspaceTT,gapDiagnosis,printSetup})[page]||(window.masarPages&&window.masarPages[page])||school)();if(page==='teacherHome'||page==='timetableHome')centralReadOnly(page)}
 function centralReadOnly(pageName){
- const session=window.NippurMasarSession?.get();if(!session)return;
+ const session=window.NippurMasarSession?.get();
  const host=document.getElementById('workspace');if(!host)return;
  const panel=document.createElement('section');panel.className='card';const title=document.createElement('h3');title.textContent='بيانات المدرسة المركزية — قراءة فقط';const status=document.createElement('p');status.textContent='جارٍ تحميل البيانات المركزية…';panel.append(title,status);host.prepend(panel);
+ if(!session){status.textContent='سجل الدخول في شؤون الطلبة ثم عد إلى هذه الصفحة لاسترجاع الجدول المركزي.';return;}
  const api=session.api;
  Promise.all([api.integrationCatalog(),api.listSections(),api.cloudTimetable(),api.cloudWeeklyRules(),api.cloudWorkingDays()]).then(([catalog,sections,lessons,rules,days])=>{
  if(!panel.isConnected||window.NippurMasarSession.get()!==session)return;

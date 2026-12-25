@@ -1,5 +1,5 @@
 /* نيبور — Service Worker: يعمل التطبيق بلا إنترنت. الشبكة أولاً (لتصل التحديثات فور رفعها) ثم النسخة المخزنة. */
-const V='nippur-1.0.0';
+const V='nippur-1.0.0-r2';
 const FILES=[
   "./",
   "access.js",
@@ -87,7 +87,7 @@ const FILES=[
 ];
 const scope=new URL(self.registration.scope);
 const allowed=new Set(FILES.map(f=>new URL(f,scope).href));
-const version=V.slice('nippur-'.length),compact=version.replace(/\./g,'');
+const version='1.0.0',compact='100';
 function classify(request){
  if(request.method!=='GET'||request.headers.has('authorization')||request.headers.has('range'))return null;
  const u=new URL(request.url),base=new URL(u);base.search='';base.hash='';
@@ -98,7 +98,7 @@ function classify(request){
  if(!params.length)return {key:base.href,cacheWrite:true,cacheFirst:false};
  const valid=params.every(([k,v])=>(k==='v'&&(v===compact||v===version||(base.pathname.endsWith('/student-affairs-sections.js')&&v==='16')))||(k==='retry'&&v==='1'));
  if(!valid||params.filter(([k])=>k==='v').length!==1||params.length>2)return null;
- return {key:base.href,cacheWrite:true,cacheFirst:!u.searchParams.has('retry')};
+ return {key:base.href,cacheWrite:true,cacheFirst:false};
 }
 self.addEventListener('install',e=>{
  e.waitUntil((async()=>{const c=await caches.open(V);await Promise.all(FILES.map(async f=>{try{const url=new URL(f,scope);const r=await fetch(url,{cache:'reload'});if(r.ok&&r.type==='basic')await c.put(url,r)}catch(_){}}));})());
