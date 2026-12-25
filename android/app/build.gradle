@@ -8,8 +8,8 @@ android {
         applicationId 'io.github.iqmath88.nippur'
         minSdk 24
         targetSdk 36
-        versionCode 95001
-        versionName '0.9.50.1'
+        versionCode 100000
+        versionName '1.0.0'
     }
     buildFeatures { buildConfig true }
     buildTypes {
