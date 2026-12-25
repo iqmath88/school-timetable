@@ -88,17 +88,18 @@ const STUDENT_MODULES=[
 ];
 let bootStudentDone;const studentBoot=new Promise(resolve=>bootStudentDone=resolve);let recovery=null;
 const studentReady=()=>STUDENT_MODULES.every(([,name])=>!!window[name])&&typeof window.NippurStudentWorkspace?.mount==='function';
-function appendScript(file,retry=false){return new Promise((resolve,reject)=>{
+const pendingScripts=new Map();
+function appendScript(file,retry=false){if(pendingScripts.has(file))return pendingScripts.get(file);const job=new Promise((resolve,reject)=>{
  const script=document.createElement('script');script.src=file+'?v='+VER+(retry?'&retry=1':'');script.async=false;
  let timer;const finish=(ok)=>{clearTimeout(timer);script.onload=script.onerror=null;if(ok)resolve();else{script.remove();reject(Error(file));}};
  script.onload=()=>finish(true);script.onerror=()=>finish(false);
  if(retry||STUDENT_MODULES.some(([name])=>name===file))timer=setTimeout(()=>finish(false),15000);document.head.appendChild(script);
-});}
+}).finally(()=>pendingScripts.delete(file));pendingScripts.set(file,job);return job;}
 window.NippurStudentLoader=Object.freeze({ready:studentReady,ensure(){
  if(studentReady())return Promise.resolve();
  if(!recovery)recovery=(async()=>{
-  let timer;try{await Promise.race([studentBoot,new Promise((_,reject)=>{timer=setTimeout(()=>reject(Error('boot-timeout')),20000)})]);}finally{clearTimeout(timer);}
-  for(const [file,name] of STUDENT_MODULES)if(!window[name]){await appendScript(file,true);if(!window[name])throw Error(file);}
+  // Load missing dependencies immediately, sharing any in-flight script with boot.
+  for(const [file,name] of STUDENT_MODULES)if(!window[name]){const initial=pendingScripts.get(file);if(initial){try{await initial;}catch(_){/* retry failed initial request below */}}if(!window[name])await appendScript(file,true);if(!window[name])throw Error(file);}
   if(!studentReady())throw Error('student-workspace-not-ready');
  })().finally(()=>{recovery=null;});
  return recovery;
@@ -107,7 +108,7 @@ function bootStatus(phase,failed=[]){window.__nippurBoot={phase,failed:[...faile
 async function loadScripts(){
  const failed=[];
  for(const file of SCRIPTS){
-  try{await appendScript(file);}catch(e){failed.push(file);console.error('failed',file);}
+  try{const module=STUDENT_MODULES.find(([name])=>name===file);if(!module||!window[module[1]])await appendScript(file);}catch(e){failed.push(file);console.error('failed',file);}
   if(file==='app.js')bootStatus(failed.includes('app.js')||typeof window.render!=='function'?'failed':'app',failed);
   if(file==='student-affairs-panel.js')bootStudentDone();
  }
