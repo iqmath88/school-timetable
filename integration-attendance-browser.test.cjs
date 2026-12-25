@@ -24,7 +24,7 @@ window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async()=>({api})};
  const table=p.locator("table",{has:p.getByRole("columnheader",{name:"مجموع أيام الغياب",exact:true})}).first();
  await table.waitFor({state:"attached"});
  // 1 full day + 5 lessons on another day = 2 days, 1 lesson left, grade 96
- assert.deepEqual((await table.locator("tbody td").allTextContents()).slice(2),["1","1","2","96 / 100"]);
+ assert.deepEqual((await table.locator("tbody td").allTextContents()).slice(2),["1","1","2","96 من 100"]);
  const card=p.locator("details",{has:p.getByText("بطاقة الطالب وسجل الدوام",{exact:true})}).last();
  await card.evaluate(el=>{for(let d=el;d;d=d.parentElement.closest("details"))d.open=true;});
  const tab=await card.evaluate(el=>{const panel=el.closest(".student-tab-panel");if(!panel||!panel.hidden)return -1;return [...panel.parentElement.querySelectorAll(":scope > .student-tab-panel")].indexOf(panel);});
@@ -34,7 +34,9 @@ window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async()=>({api})};
  await card.locator("select").first().selectOption("s1");
  await card.locator('input[type="date"]').nth(1).fill("2026-12-24");
  await card.getByRole("button",{name:"عرض البطاقة",exact:true}).click();
- await card.getByText("96 / 100").first().waitFor();
+ await card.getByText("96 من 100").first().waitFor();
  assert.equal(await card.getByRole("cell",{name:"5 (تقديرية)",exact:true}).count(),1,"estimated period not labelled");
+ assert.equal(await card.getByRole("button",{name:"طباعة بطاقة الطالب",exact:true}).count(),0,"old print button still present");
+ if(process.env.PDF_OUT){await card.getByRole("button",{name:"تصدير PDF مباشر",exact:true}).click();const save=card.getByRole("link",{name:"حفظ PDF",exact:true});await save.waitFor({timeout:60000});const wait=p.waitForEvent("download");await save.click();await (await wait).saveAs(process.env.PDF_OUT);}
  assert.deepEqual(errors,[]);console.log(engine.name()+" unified attendance report and offline cache passed");
 }finally{await browser.close();}}})().catch(e=>{console.error(e.message);process.exit(1)});
