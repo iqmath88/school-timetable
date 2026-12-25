@@ -234,7 +234,23 @@ function nav(){
 
 function completeness(){let c=[!!db.school.name,db.days.some(d=>d.active&&d.periods>0),db.sections.length,db.subjects.length,db.teachers.length,db.assignments.length];return Math.round(c.filter(Boolean).length/c.length*100)}
 function renderSummary(){if(!$('#summary'))return;let configured=db.teachers.filter(t=>db.teacherRules[t.id]).length;$('#summary').innerHTML=`<div class="cards"><div class="stat">اكتمال البيانات<b>${completeness()}%</b></div><div class="stat">الشعب<b>${db.sections.length}</b></div><div class="stat">المواد<b>${db.subjects.length}</b></div><div class="stat">المدرسون<b>${db.teachers.length}</b></div><div class="stat">قيود مضبوطة<b>${configured}</b></div><div class="stat">حصص مثبتة<b>${db.fixedLessons.length}</b></div></div><div class="progress" style="margin-top:12px"><i style="width:${completeness()}%"></i></div>`}
-function render(){if(page!=='studentHome'){const old=document.querySelector('#workspace .student-workspace');if(old&&old.open&&typeof old.close==='function')old.close();}nav();renderSummary();document.body.classList.toggle('dashboard-page',page==='school');(({school,studentHome,teacherHome,timetableHome,reportHome,settingsHome,liveBoard,schoolSettings,days,sections,subjects,teachers,loads,assignments,audit,matrix,constraints,advanced,fixed,feasibility,generator,workspaceTT,gapDiagnosis,printSetup})[page]||(window.masarPages&&window.masarPages[page])||school)()}
+function render(){if(page!=='studentHome'){const old=document.querySelector('#workspace .student-workspace');if(old&&old.open&&typeof old.close==='function')old.close();}nav();renderSummary();document.body.classList.toggle('dashboard-page',page==='school');(({school,studentHome,teacherHome,timetableHome,reportHome,settingsHome,liveBoard,schoolSettings,days,sections,subjects,teachers,loads,assignments,audit,matrix,constraints,advanced,fixed,feasibility,generator,workspaceTT,gapDiagnosis,printSetup})[page]||(window.masarPages&&window.masarPages[page])||school)();if(page==='teacherHome'||page==='timetableHome')centralReadOnly(page)}
+function centralReadOnly(pageName){
+ const session=window.NippurMasarSession?.get();if(!session)return;
+ const host=document.getElementById('workspace');if(!host)return;
+ const panel=document.createElement('section');panel.className='card';const title=document.createElement('h3');title.textContent='بيانات المدرسة المركزية — قراءة فقط';const status=document.createElement('p');status.textContent='جارٍ تحميل البيانات المركزية…';panel.append(title,status);host.prepend(panel);
+ const api=session.api;
+ Promise.all([api.integrationCatalog(),api.listSections(),api.cloudTimetable(),api.cloudWeeklyRules(),api.cloudWorkingDays()]).then(([catalog,sections,lessons,rules,days])=>{
+ if(!panel.isConnected||window.NippurMasarSession.get()!==session)return;
+ const teachers=new Map(catalog.teachers.map(x=>[x.id,x.full_name])),subjects=new Map(catalog.subjects.map(x=>[x.id,x.name])),secs=new Map(sections.map(x=>[x.id,x.label])),assignments=new Map(catalog.assignments.map(x=>[x.id,x])),weekly=new Map(rules.map(x=>[x.assignment_id,x.weekly_periods]));
+ status.textContent='المدرسون: '+teachers.size+' | الشعب: '+secs.size+' | الحصص المجدولة: '+lessons.length+' — عرض مركزي دون تعديل الجدول المحلي.';
+ const table=document.createElement('table');const header=table.createTHead().insertRow();const columns=pageName==='teacherHome'?['المدرس','النصاب الأسبوعي']:['اليوم (رمز الخادم)','الحصة','الشعبة','المادة','المدرس'];for(const c of columns){const th=document.createElement('th');th.textContent=c;header.append(th);}
+ const body=table.createTBody();const rows=pageName==='teacherHome'?catalog.teachers.map(t=>[t.full_name,catalog.assignments.filter(a=>a.teacher_id===t.id).reduce((n,a)=>n+(weekly.get(a.id)||0),0)]):lessons.slice().sort((a,b)=>a.day_of_week-b.day_of_week||a.period_number-b.period_number).map(l=>{const a=assignments.get(l.assignment_id);return [l.day_of_week,l.period_number,secs.get(a?.section_id)||'غير مطابق',subjects.get(a?.subject_id)||'غير مطابق',teachers.get(a?.teacher_id)||'غير مطابق'];});
+ for(const values of rows){const tr=body.insertRow();for(const value of values)tr.insertCell().textContent=String(value);}
+ const detail=document.createElement('details');const summary=document.createElement('summary');summary.textContent='عرض السجلات المركزية ('+rows.length+')';detail.append(summary,table);panel.append(detail);
+ }).catch(e=>{if(panel.isConnected)status.textContent='تعذر تحميل البيانات المركزية: '+e.message;});
+}
+
 // Independent dashboard verification is ephemeral and tied to the exact input snapshot.
 let homeAudit=null;
 function homeAuditSignature(){return JSON.stringify([db.timetable,db.assignments,db.teacherRules,db.subjectRules,db.advancedRules,db.fixedLessons,db.days,db.stageDayPeriods]);}
