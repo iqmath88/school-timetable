@@ -1,0 +1,31 @@
+/* Nippur 0.9.48 — screen-only touch layout; official print is unchanged. */
+#mobileNav{display:none}
+@media screen and (max-width:780px){
+  .app-shell{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))!important}
+  .app-shell main,.app-shell #workspace,.student-workspace,.student-tab-panel{min-width:0;max-width:100%;box-sizing:border-box}
+  #mobileNav{display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr));position:fixed;inset:auto 0 0;z-index:45;background:#fff;border-top:1px solid #b8c8df;box-shadow:0 -4px 18px #17396b20;padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px));gap:2px;box-sizing:border-box}
+  #mobileNav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:57px;padding:5px 1px;margin:0;border:1px solid transparent;border-radius:10px;background:transparent;color:#30496e;font-size:11px;line-height:1.2;white-space:normal;box-shadow:none}
+  #mobileNav .mn-i{font-size:23px;line-height:1}
+  #mobileNav button.on{background:#e6edfc;color:#142b70;border-color:#bccce9;font-weight:700}
+  #mobileNav button:focus-visible,.student-workspace button:focus-visible{outline:3px solid #3868b5;outline-offset:-3px}
+  body.sidebar-open #mobileNav{z-index:45}
+  .student-workspace input:not([type=checkbox]):not([type=radio]),.student-workspace select,.student-workspace textarea{font-size:16px;max-width:100%;box-sizing:border-box}
+  .student-workspace button,.student-workspace input:not([type=checkbox]):not([type=radio]),.student-workspace select{min-height:44px}
+  .student-workspace fieldset,.student-workspace details{min-width:0;box-sizing:border-box}
+  .student-workspace .student-quick-actions,.student-workspace .student-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .student-workspace .student-quick-actions button:last-child{grid-column:auto}
+  .student-workspace .student-quick-actions button,.student-workspace .student-tabs button{margin:0;min-width:0;min-height:48px;white-space:normal;overflow-wrap:anywhere}
+  .student-roster-actions button{flex:1 1 100%;margin:0;white-space:normal}
+  /* Real table remains exposed with explicit ARIA roles; mobile rows show every field. */
+  .student-workspace .student-roster-table{display:block!important;position:relative;width:100%!important;min-width:0!important;max-width:100%;overflow:visible!important}
+  .student-workspace .student-roster-table thead{position:absolute!important;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  .student-workspace .student-roster-table tbody{display:grid!important;gap:10px;width:100%}
+  .student-workspace .student-roster-table tbody tr{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:10px;border:1px solid #b8c8df;border-radius:12px;background:#fff;text-align:start}
+  .student-workspace .student-roster-table tbody td{display:block!important;position:static!important;min-width:0!important;max-width:100%;width:auto!important;white-space:normal!important;overflow-wrap:anywhere;text-align:start!important;padding:4px!important;border:0!important;box-shadow:none!important;background:transparent!important}
+  .student-workspace .student-roster-table td[data-label]::before{content:attr(data-label);display:block;color:#526580;font-size:11px;font-weight:600;margin-bottom:3px}
+  .student-workspace .student-roster-table td:nth-child(2){font-weight:700}
+  .student-workspace .student-roster-table td.student-roster-row-actions{grid-column:1/-1;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+  .student-roster-row-actions button{width:100%;min-width:0;margin:0;white-space:normal}
+  .student-tab-panel [style*="grid-template-columns:repeat(auto-fit,minmax(220px"]{grid-template-columns:minmax(0,1fr)!important}
+}
+@media print{#mobileNav{display:none!important}}

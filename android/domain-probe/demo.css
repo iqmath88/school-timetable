@@ -1,0 +1,77 @@
+.demo-banner{background:#fff2c5;color:#533c00;border-bottom:2px solid #c49a37;padding:8px 12px;text-align:center;font:600 14px system-ui;line-height:1.5}
+.student-tab-panel > h3,.student-workspace .student-tabs{scroll-margin-top:110px}.student-sections-back{margin-block:0 12px;display:block;max-width:100%;white-space:normal}
+@media(max-width:780px){.student-tab-panel > h3,.student-workspace .student-tabs{scroll-margin-top:90px}.student-sections-back{width:100%}}
+
+/* Compact student workspace dashboard, separate from task views. */
+.student-workspace .student-menu{display:block;margin:12px 0; padding:0;border:0}
+.student-workspace .student-menu[hidden]{display:none!important}
+.student-menu-primary,.student-menu-secondary{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.student-workspace .student-menu .student-menu-item{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px;text-align:start;min-width:0;min-height:84px;padding:15px 12px;margin:0;border:1px solid #b8c8df;border-radius:14px;background:#fff;color:#142b54;box-shadow:0 3px 10px #1836750e;white-space:normal;overflow-wrap:anywhere}
+.student-workspace .student-menu .student-menu-item:hover,.student-workspace .student-menu .student-menu-item:focus-visible{border-color:#315ba9;background:#edf3ff}
+.student-menu-item strong{font-size:16px;font-weight:750;color:inherit}
+.student-menu-item small{font-size:13px;font-weight:400;line-height:1.55;color:#405675}
+.student-workspace .student-menu-advanced{margin:12px 0 0;background:#f3f6fb;border-radius:12px;padding:10px 12px}
+.student-menu-advanced > summary{cursor:pointer;font-weight:700;min-height:44px;padding:10px 0;box-sizing:border-box}
+.student-menu-secondary{grid-template-columns:1fr;gap:7px}
+.student-workspace .student-menu-secondary .student-menu-item{min-height:62px;padding:10px 12px}
+.student-workspace .student-sections-back{background:#e7eef9;color:#142b54;border:1px solid #b8c8df;min-height:44px}
+@media(max-width:480px){.student-menu-primary{gap:7px}.student-workspace .student-menu .student-menu-item{padding:12px 9px;min-height:88px}.student-menu-item strong{font-size:15px}.student-menu-item small{font-size:12px}}
+
+.attendance-desk{min-width:0}
+.attendance-desk .attendance-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.attendance-desk .attendance-filters label{display:grid;gap:4px;font-weight:600;min-width:0}
+.attendance-desk .attendance-filters input,.attendance-desk .attendance-filters select,.attendance-tools input,.attendance-tools select{width:100%;margin:0;min-height:44px}
+.attendance-message{min-height:1.5em;line-height:1.6;color:#233f68}
+.attendance-tools,.attendance-footer{padding:10px;border:1px solid #b8c8df;border-radius:12px;background:#eef3fb;margin:12px 0}
+.attendance-tools[hidden],.attendance-footer[hidden],.attendance-row[hidden],.attendance-revert[hidden]{display:none!important}
+.attendance-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 0 10px}
+.attendance-actions button:first-child{grid-column:1/-1}
+.attendance-actions button,.attendance-footer button{margin:0;min-height:44px;white-space:normal}
+.attendance-tools input,.attendance-tools select{margin-bottom:8px}
+.attendance-row{padding:12px;margin:8px 0;border:1px solid #c7d3e4;border-radius:12px;background:#fff}
+.attendance-row.attendance-dirty{border-inline-start:4px solid #9c761d}
+.attendance-row-heading{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;margin-bottom:8px;align-items:baseline}
+.attendance-row-heading strong{font-size:16px;overflow-wrap:anywhere}
+.attendance-state{font-size:12px;color:#405675}
+.attendance-choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.attendance-choices button{margin:0;min-height:46px;border:1px solid #a8b8cf;background:#f2f5fa;color:#243b5c;white-space:normal;font-weight:600;padding:8px 4px}
+.attendance-choices button[data-status=present][aria-pressed=true]{background:#d5eedf;border-color:#41845b;color:#174b30}
+.attendance-choices button[data-status=absent][aria-pressed=true]{background:#fce2e1;border-color:#b54d52;color:#8c2429}
+.attendance-choices button[data-status=excused][aria-pressed=true]{background:#fff0bd;border-color:#9c761d;color:#594000}
+.attendance-choices .attendance-revert{grid-column:1/-1;min-height:44px;background:#fff}
+.attendance-footer button{width:100%}
+@media(max-width:600px){.attendance-desk .attendance-filters{grid-template-columns:1fr 1fr}.attendance-filters label:first-child{grid-column:1/-1}}
+
+.report-hub{min-width:0}
+.report-tool-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}
+.report-tool-nav button{min-height:48px;margin:0;white-space:normal;background:#edf3fb;color:#243f66;border:1px solid #b8c8df;border-radius:10px;font-weight:650}
+.report-tool-nav button[aria-pressed=true]{background:#24468c;color:#fff;border-color:#24468c}
+.report-tool-view[hidden]{display:none!important}
+.report-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.report-filters label{display:grid;gap:5px;min-width:0;font-weight:600}
+.report-filters input,.report-filters select{width:100%;margin:0;min-height:44px}
+.report-inline-status{font-size:13px;color:#344c72;line-height:1.5;margin:8px 0;overflow-wrap:anywhere}
+.report-inline-status:empty{display:none}
+.report-download-links{display:flex;flex-wrap:wrap;gap:7px;margin:10px 0;padding:9px;border:1px solid #bed2c6;border-radius:10px;background:#edf7f0}
+.report-download-links a,.report-download-links button{flex:1 1 110px;min-height:44px;display:flex;align-items:center;justify-content:center;text-align:center;margin:0;padding:8px;box-sizing:border-box;border:1px solid #8db5a0;border-radius:8px;background:white;color:#174c30;text-decoration:none;font-weight:650}
+.warning-candidate-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}
+.warning-candidate,.warning-record{border:1px solid #becbe0;border-radius:12px;padding:12px;background:#fff;min-width:0;overflow-wrap:anywhere}
+.warning-candidate h4{margin:0 0 7px;font-size:16px}
+.warning-candidate p,.warning-record p{margin:6px 0;line-height:1.6}
+.warning-metrics{background:#f3f6fb;border-radius:8px;padding:8px}
+.warning-candidate button{width:100%;margin:5px 0 0;min-height:44px}
+.warning-tool>input,.warning-tool>select{max-width:100%;min-height:44px}
+@media(max-width:600px){.report-filters{grid-template-columns:1fr 1fr}.report-filters label:first-child{grid-column:1/-1}.report-tool>button{width:100%;margin:5px 0}.warning-tool>input,.warning-tool>select{width:100%;margin:5px 0}}
+
+/* Leadership dashboard: compact on phones, no horizontal scrolling. */
+.leadership-toolbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.leadership-toolbar label{flex:1;min-width:150px}.leadership-toolbar input{display:block;width:100%;box-sizing:border-box}.leadership-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin:10px 0}.leadership-metric{display:flex;flex-direction:column;gap:6px;padding:12px 8px;border:1px solid #8191b56b;border-radius:12px;text-align:center}.leadership-metric strong{font-size:1.5rem;font-variant-numeric:tabular-nums}.leadership-section{display:flex;flex-direction:column;gap:5px;border-bottom:1px solid #8191b56b;padding:10px 0}.leadership-shortcuts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.leadership-shortcuts button{flex:1;min-width:100px}.leadership-note{font-size:.9rem}.leadership summary{cursor:pointer;padding:9px 0}
+
+/* Administrative tasks / in-app notifications */
+.alert-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}.alert-heading h3{margin:0}.alert-count{font-weight:700;font-size:.87rem;border:1px solid #8191b56b;border-radius:20px;padding:6px 10px;white-space:nowrap}.alert-filters{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.alert-filters button{flex:1;min-width:72px;padding:8px}.alert-filters button[aria-pressed=false]{background:transparent;color:inherit;border:1px solid #8191b5}.school-alert{display:flex;align-items:center;flex-wrap:wrap;gap:10px;padding:12px;margin:8px 0;border:1px solid #8191b56b;border-inline-start:4px solid #b58a36;border-radius:12px}.school-alert[data-priority=high]{border-inline-start-color:#c44f4f}.school-alert-body{flex:1;min-width:145px;display:flex;flex-direction:column;align-items:flex-start;gap:5px}.alert-priority{font-size:.75rem;font-weight:700}.school-alert button{font-size:.85rem}.alert-center>small,.school-alert small{line-height:1.6}.alert-empty{padding:10px 0}.alert-center [hidden]{display:none!important}
+
+.duty-list{display:grid;gap:8px}.duty-row,.duty-slot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border:1px solid #8191b56b;border-radius:12px;padding:12px;margin-bottom:8px}.duty-row strong,.duty-slot strong{flex:1 1 100%}.duty-row label,.duty-slot label{flex:1;min-width:130px}.duty-row select,.duty-slot select{display:block;width:100%}.duty-slot span,.duty-slot small{flex:1 1 100%}.duty-row button,.duty-slot button{white-space:normal}
+
+.academic-create,.academic-row{display:flex;flex-wrap:wrap;gap:10px;align-items:end;padding:10px;border:1px solid #8191b56b;border-radius:12px;margin:8px 0}.academic-create label,.academic-row label{flex:1;min-width:125px}.academic-create input,.academic-create select,.academic-row input,.academic-hub>label select{display:block;width:100%;box-sizing:border-box}.academic-row strong{flex:1 1 100%}.academic-hub details{margin:12px 0}.academic-hub button{margin:5px 0}.academic-status{min-height:1.5em}
+
+/* Unified controls and local workspace status. */
+.demo-storage-actions{display:flex;flex-wrap:wrap;gap:8px}.demo-storage-actions button{min-height:44px;flex:1 1 140px}.demo-storage-actions [hidden]{display:none!important}.home-dash .leadership-toolbar input,.home-dash .leadership-shortcuts button,.academic-hub input,.academic-hub select,.academic-hub button,.duty-row input,.duty-row select,.duty-row button,.duty-slot button,.duty-slot select,.alert-filters button,.school-alert button{min-height:44px;box-sizing:border-box}.academic-row,.duty-slot,.school-alert,.leadership-section{overflow-wrap:anywhere;min-width:0}.demo-storage small{display:block;line-height:1.6}.student-menu-item:focus-visible,.demo-storage button:focus-visible,.academic-hub button:focus-visible,.duty-slot button:focus-visible,.school-alert button:focus-visible{outline:3px solid #b68c37;outline-offset:2px}@media(prefers-reduced-motion:reduce){.home-dash *,.academic-hub *,.duty-list *{scroll-behavior:auto!important;transition:none!important}}

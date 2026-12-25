@@ -6,8 +6,8 @@ import xml.etree.ElementTree as ET
 ANDROID = "{http://schemas.android.com/apk/res/android}"
 manifest = ET.parse(sys.argv[1]).getroot()
 assert manifest.attrib["package"] == "io.github.iqmath88.nippur.preview"
-assert manifest.get(ANDROID+"versionName") == "0.9.50.1-preview"
-assert manifest.get(ANDROID+"versionCode") == "95001"
+assert manifest.get(ANDROID+"versionName") == "1.0.0-preview"
+assert manifest.get(ANDROID+"versionCode") == "100000"
 sdk = manifest.find("uses-sdk")
 assert sdk is not None and sdk.get(ANDROID + "targetSdkVersion") == "36"
 app = manifest.find("application")

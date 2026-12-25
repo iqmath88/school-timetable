@@ -1,0 +1,13 @@
+/* Nippur application lifecycle, screen only. */
+.nippur-lifecycle{font-family:inherit;font-size:13px;margin:0 0 12px;padding:10px 12px;background:#f7faff;border:1px solid #c6d3e9;border-radius:12px;color:#17345e;box-sizing:border-box}
+.nippur-lifecycle [hidden]{display:none!important}
+.nippur-life-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.nippur-life-row span{font-weight:600}
+#nippurConnection{color:#216744}
+#nippurConnection[data-offline="true"]{color:#92501b}
+.nippur-lifecycle button{font:inherit;min-height:44px;margin:0;padding:8px 12px;border-radius:8px;border:1px solid #bccbe4;background:#e6edfb;color:#142b70;white-space:normal;cursor:pointer}
+.nippur-lifecycle button:focus-visible{outline:3px solid #3367a6}
+.nippur-lifecycle p{margin:8px 0 0;line-height:1.6}
+.nippur-startup{display:grid;gap:4px}
+.nippur-lifecycle[data-phase="failed"] #nippurBootState,.nippur-lifecycle[data-phase="degraded"] #nippurBootState{color:#92501b}
+@media print{.nippur-lifecycle{display:none!important}}
