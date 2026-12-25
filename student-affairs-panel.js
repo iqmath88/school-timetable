@@ -75,7 +75,7 @@ complete.onclick=async()=>{complete.disabled=true;comprehensive.textContent="ج�
  if(!complete.isConnected||cardPick.value!==r.id||cardFrom.value!==from||cardTo.value!==to)return;
  const reportRows=entries.map(a=>["الدوام",a.attendance_date,(a.period?"الحصة "+a.period+(a.period_estimated?" (تقديرية)":"")+" — "+(a.subject_snapshot||"مادة غير موثقة")+(a.teacher_snapshot?" — "+a.teacher_snapshot:""):"يوم كامل"),namesStatus[a.status]||a.status,a.note||"—"]);
  if(!entries.length)reportRows.push(["الدوام","—","لا توجد قيود دوام محفوظة في الفترة","—","—"]);
- for(const a of scores){const exam=a.exams||{};reportRows.push(["الدرجات",exam.exam_date||"—",[exam.teacher_assignments?.subjects?.name,exam.name,exam.exam_type].filter(Boolean).join(" — ")||"امتحان غير مسمى",a.score==null?"غير مسجلة":String(a.score)+(exam.max_score!=null?" / "+exam.max_score:""),a.note||"—"]);}
+ for(const a of scores){const exam=a.exams||{};reportRows.push(["الدرجات",exam.exam_date||"—",[exam.teacher_assignments?.subjects?.name,exam.name,exam.exam_type].filter(Boolean).join(" — ")||"امتحان غير مسمى",a.score==null?"غير مسجلة":String(a.score)+(exam.max_score!=null?" من "+exam.max_score:""),a.note||"—"]);}
  if(scoreMessage)reportRows.push(["الدرجات","—",scoreMessage,"—","—"]);
  const numberOfNotes=entries.filter(a=>String(a.note||"").trim()).length+scores.filter(a=>String(a.note||"").trim()).length;
  if(!numberOfNotes)reportRows.push(["الملاحظات","—",scoreMessage.startsWith("تعذر")?"لا توجد ملاحظات دوام مسجلة؛ ملاحظات الدرجات غير متاحة":"لا توجد ملاحظات مسجلة في الدوام والدرجات المتاحة","—","—"]);
