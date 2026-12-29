@@ -2,7 +2,7 @@ const {chromium,webkit}=require("playwright");
 const assert=require("node:assert/strict");
 const base="http://127.0.0.1:8765/";
 const mock=`const db=JSON.parse(sessionStorage.db||'{"s1|2026-10-04":"excused"}');window.batches=[];
-const api={identity:()=>({userId:localStorage.testUser||'u1',school:'t',year:'2026-2027'}),listAttendance:async date=>Object.entries(db).filter(([k])=>k.split('|')[1]===date).map(([k,status])=>({student_id:k.split('|')[0],period:0,status})),listStudents:async()=>[{id:'s1',name:'طالب أول',section_id:'A'},{id:'s2',name:'طالب ثان',section_id:'A'}],managedStudents:async()=>[],listSections:async()=>[{id:'A',label:'شعبة تجريبية'}],
+const api={identity:()=>({userId:localStorage.testUser||'u1',school:'t',year:'2026-2027'}),listAttendance:async date=>Object.entries(db).filter(([k])=>k.split('|')[1]===date).map(([k,status])=>({student_id:k.split('|')[0],period:0,status})),listStudents:async()=>[{id:'s1',name:'طالب أول',section_id:'A'},{id:'s2',name:'طالب ثان',section_id:'A'}],managedStudents:async()=>[{id:'s1',name:'طالب أول',section_id:'A',status:'active'},{id:'s2',name:'طالب ثان',section_id:'A',status:'active'}],sectionChanges:async()=>JSON.parse(sessionStorage.moves||'[]'),listSections:async()=>[{id:'A',label:'شعبة تجريبية'}],
  cloudWorkingDays:async()=>[1,2,3,4,5].map(d=>({day_of_week:d,is_working_day:true,periods_count:7})),
  attendanceRange:async()=>Object.entries(db).map(([k,status])=>({student_id:k.split('|')[0],attendance_date:k.split('|')[1],period:0,status})),
  saveAttendance:async rows=>{window.batches.push(rows.length);for(const r of rows)db[r.studentId+'|'+r.date]=r.status;sessionStorage.db=JSON.stringify(db);}};
@@ -57,5 +57,10 @@ window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async()=>({api})};
  await server("s1|2026-10-13","absent");const n=await p.evaluate(()=>window.batches.length);
  await press("حفظ دفتر الغياب");await p.getByText(/لم يُحفظ شيء/).waitFor();assert.equal(await p.evaluate(()=>window.batches.length),n);
  await press("حفظ دفتر الغياب");await p.getByText("تم حفظ 1 حالة").waitFor();assert.equal(await stored("s1|2026-10-13"),"excused");
+ // A move made on 2026-10-13 keeps the earlier days here and closes the later ones.
+ await p.evaluate(()=>sessionStorage.moves=JSON.stringify([{student_id:'s2',old_section_id:'A',new_section_id:'B',old_status:'active',new_status:'active',changed_at:'2026-10-13T08:00:00Z'}]));
+ await p.route("**/student-affairs-masar-session.js*",r=>r.fulfill({contentType:"application/javascript",body:mock.replace("{id:'s2',name:'طالب ثان',section_id:'A',status:'active'}","{id:'s2',name:'طالب ثان',section_id:'B',status:'active'}")}));
+ await open();assert.equal(await cell("طالب ثان","2026-10-12").count(),1);assert.equal(await cell("طالب ثان","2026-10-13").count(),0);
+ await p.getByRole("button",{name:"طالب ثان (منقول)",exact:true}).waitFor();
  assert.deepEqual(errors,[]);console.log(engine.name()+" monthly register passed");
 }finally{await browser.close();}}})().catch(e=>{console.error(e.message);process.exit(1)});
