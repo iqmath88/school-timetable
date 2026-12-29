@@ -8,7 +8,7 @@ await page.route("**/student-affairs-masar-session.js*",r=>r.fulfill({contentTyp
 const roster=[{id:'original',name:'طالب تجريبي',section_id:'test-section',student_code:'S000001',status:'active',updated_at:'initial'}];
 window.rosterCalls=[];window.rosterFixture=roster;
 window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async()=>({api:{
-listStudents:async()=>roster.filter(r=>r.status==='active').map(r=>({...r})),
+academicYear:async()=>({id:'y',name:'2026-2027',start_date:'2026-09-17',end_date:'2027-05-17'}),listStudents:async()=>roster.filter(r=>r.status==='active').map(r=>({...r})),
 listSections:async()=>[{id:'test-section',label:'الخامس العلمي — أ'}],
 managedStudents:async()=>roster.map(r=>({...r})),
 addStudents:async rows=>{window.rosterCalls.push(['add',rows]);return rows.map(a=>{const r={id:'new-'+roster.length,name:a.name,section_id:a.sectionId,student_code:a.code||'S000009',status:'active',updated_at:'created',...a.profile};roster.push(r);return {...r};});},

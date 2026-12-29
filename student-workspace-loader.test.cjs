@@ -1,7 +1,7 @@
 const {chromium,webkit}=require("playwright");
 const assert=require("node:assert/strict");
 const base="http://127.0.0.1:8765/";
-const mock="window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async()=>({api:{listStudents:async()=>[{id:'s1',name:'طالب تجريبي',section_id:'section1',student_code:'TEST1'}],listSections:async()=>[{id:'section1',label:'شعبة تجريبية'}],warningFollowup:async()=>[],warningRegister:async()=>[],managedStudents:async()=>[]}})};";
+const mock="window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async()=>({api:{academicYear:async()=>({id:'y',name:'2026-2027',start_date:'2026-09-17',end_date:'2027-05-17'}),listStudents:async()=>[{id:'s1',name:'طالب تجريبي',section_id:'section1',student_code:'TEST1'}],listSections:async()=>[{id:'section1',label:'شعبة تجريبية'}],warningFollowup:async()=>[],warningRegister:async()=>[],managedStudents:async()=>[]}})};";
 (async()=>{for(const engine of [chromium,webkit]){
  const browser=await engine.launch();
  try{for(const persistent of [false,true]){
