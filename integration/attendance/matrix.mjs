@@ -77,10 +77,15 @@ export function mountMatrix(host,api,now=new Date()){
   });
   const palette=el('div');for(const m of ['absent','excused','present']){const b=btn(MARKS[m][0]+' '+MARKS[m][2],()=>{brush=m;for(const o of palette.children)o.setAttribute('aria-pressed',o===b);if(picked.size){const k=[...picked];picked.clear();apply(k,m);}});b.setAttribute('aria-pressed',m===brush);palette.append(b);}
   const tools=el('div',{},btn('غير المسجلين حاضر',()=>apply(shown.flatMap(s=>dates.map(d=>s.id+'|'+d)).filter(k=>!value(k)&&!server.lessons[k]),'present')),
-    btn('تراجع',()=>{if(history.length){edits=history.pop();persist();render();}}),btn('مسح غير المحفوظ',()=>{history.push({...edits});edits={};persist();render();}));
-  const nav=el('div',{},section,mode,btn('السابق',()=>step(-1)),anchor,btn('التالي',()=>step(1)),btn('فتح الدفتر',load));
-  host.append(el('h3',{textContent:'دفتر الأسبوع والشهر'}),nav,palette,tools,search,el('label',{},only,' الغائبون والمجازون فقط'),wrap,el('label',{},confirmBox,' أؤكد استبدال السجلات المحفوظة'),save,status);
+    btn('تراجع',()=>{if(history.length){edits=history.pop();persist();render();}}));
+  mode.hidden=true;const nav=el('div',{},section,mode,btn('السابق',()=>step(-1)),anchor,btn('التالي',()=>step(1)));
+  const bar=el('div',{},palette,tools,save,el('label',{},confirmBox,' أؤكد استبدال السجلات المحفوظة'),status);
+  bar.style.cssText='position:sticky;top:0;z-index:5;background:#f4f7fd;padding:8px;border:1px solid #b8c8df;border-radius:10px';
+  for(const g of [palette,tools,nav])g.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px';
+  const more=el('details',{},el('summary',{textContent:'المزيد'}),btn('مسح غير المحفوظ',()=>{history.push({...edits});edits={};persist();render();}),el('label',{},only,' الغائبون والمجازون فقط'));
+  host.append(nav,bar,search,more,wrap);
+  host.setMode=m=>{mode.value=m;load();};
   search.oninput=only.onchange=()=>{picked.clear();render();};mode.onchange=anchor.onchange=section.onchange=load;
   addEventListener('beforeunload',e=>{if(host.isConnected&&Object.keys(edits).length){e.preventDefault();e.returnValue='';}});
-  api.listSections().then(list=>{for(const s of list)section.append(new Option(s.label,s.id));}).catch(e=>say(e.message));
+  api.listSections().then(list=>{for(const s of list)section.append(new Option(s.label,s.id));if(host.dataset.mode){mode.value=host.dataset.mode;load();}}).catch(e=>say(e.message));
 }

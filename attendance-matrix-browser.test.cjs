@@ -14,7 +14,7 @@ window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async()=>({api})};
   await p.locator('input[type="email"]').fill("test@example.test");await p.locator('input[type="password"]').fill("test-only");await p.locator('input[type="password"]').press("Enter");
   const mode=p.getByLabel("نوع الدفتر");await mode.waitFor({state:"attached"});
   await mode.evaluate(el=>{for(let d=el.closest("details");d;d=d.parentElement.closest("details"))d.open=true;const panel=el.closest(".student-tab-panel");if(panel?.hidden){const i=[...panel.parentElement.querySelectorAll(":scope > .student-tab-panel")].indexOf(panel);document.querySelectorAll(".student-tabs button")[i].click();}});
-  await p.getByLabel("تاريخ الدفتر").fill("2026-10-15");await mode.selectOption("month");await p.getByRole("button",{name:/حفظ التعديلات/}).waitFor();await p.getByRole("button",{name:/^طالب أول 2026-10-05/}).waitFor();};
+  await p.getByRole("button",{name:"شهري",exact:true}).click();await p.getByLabel("تاريخ الدفتر").fill("2026-10-15");await p.getByRole("button",{name:/حفظ التعديلات/}).waitFor();await p.getByRole("button",{name:/^طالب أول 2026-10-05/}).waitFor();};
  const cell=(name,date)=>p.getByRole("button",{name:new RegExp("^"+name+" "+date)});
  const press=name=>p.getByRole("button",{name,exact:true}).click();
  await open();await cell("طالب أول","2026-10-05").click();await cell("طالب ثان","2026-10-06").click();
