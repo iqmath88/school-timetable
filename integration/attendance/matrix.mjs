@@ -12,9 +12,11 @@ export const chunks=(list,size=500)=>Array.from({length:Math.ceil(list.length/si
 export function index(rows){const daily={},lessons={};for(const r of rows){const k=r.student_id+'|'+r.attendance_date;
   if(!r.period)daily[k]=r.status;else if(r.status==='absent'||r.status==='excused')lessons[k]=(lessons[k]||0)+1;}return {daily,lessons};}
 
+// The app theme paints buttons with !important, so register colours have to be !important too.
+export const paint=(node,css)=>{node.style.cssText=css.split(';').filter(Boolean).map(d=>d+' !important').join(';');};
 // Toggle buttons must show which one is active; names and dates are labels, not call-to-action buttons.
-export const toggle=(b,on)=>{b.setAttribute('aria-pressed',on);b.style.cssText='min-height:40px;margin:0;padding:6px 14px;border:2px solid #142b70;background:'+(on?'#142b70':'#fff')+';color:'+(on?'#fff':'#142b70');};
-const PLAIN='background:transparent;color:#142b54;border:0;box-shadow:none;margin:0;padding:2px 6px;min-height:40px;';
+export const toggle=(b,on)=>{b.setAttribute('aria-pressed',on);paint(b,'min-height:40px;margin:0;padding:6px 14px;border:2px solid #142b70;background:'+(on?'#142b70':'#fff')+';color:'+(on?'#fff':'#142b70'));};
+const PLAIN='background:transparent;color:#142b54;border:0;box-shadow:none;transform:none;margin:0;padding:2px 6px;min-height:40px;';
 
 export function mountMatrix(host,api,now=new Date()){
   const today=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
@@ -48,14 +50,14 @@ export function mountMatrix(host,api,now=new Date()){
     const top=wrap.scrollTop,left=wrap.scrollLeft,table=el('table');table.style.cssText='border-collapse:separate;border-spacing:1px;width:auto';
     const head=table.createTHead().insertRow(),sticky='position:sticky;background:#fff;';
     const name=el('th',{textContent:'اسم الطالب'});name.style.cssText=sticky+'top:0;right:0;z-index:3';head.append(name);
-    for(const d of dates){const th=el('th',{},btn(new Intl.DateTimeFormat('ar-IQ',{weekday:'short',day:'numeric',month:'numeric',timeZone:'UTC'}).format(utc(d)),()=>{picked=new Set(shown.map(s=>s.id+'|'+d));render();}));th.firstChild.style.cssText=PLAIN+'font-size:13px';th.style.cssText=sticky+'top:0;z-index:2';head.append(th);}
+    for(const d of dates){const th=el('th',{},btn(new Intl.DateTimeFormat('ar-IQ',{weekday:'short',day:'numeric',month:'numeric',timeZone:'UTC'}).format(utc(d)),()=>{picked=new Set(shown.map(s=>s.id+'|'+d));render();}));paint(th.firstChild,PLAIN+'font-size:13px');th.style.cssText=sticky+'top:0;z-index:2';head.append(th);}
     for(const t of ['غياب','إجازة','غ د']){const th=el('th',{textContent:t});th.style.cssText=sticky+'top:0';head.append(th);}
     const body=table.createTBody();
-    shown.forEach((s,r)=>{const row=body.insertRow(),th=el('th',{},btn(s.name,()=>{picked=new Set(dates.map(d=>s.id+'|'+d));render();}));th.firstChild.style.cssText=PLAIN+'text-align:right;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis';th.firstChild.title=s.name;th.style.cssText=sticky+'right:0;z-index:1;text-align:right';row.append(th);
+    shown.forEach((s,r)=>{const row=body.insertRow(),th=el('th',{},btn(s.name,()=>{picked=new Set(dates.map(d=>s.id+'|'+d));render();}));paint(th.firstChild,PLAIN+'text-align:right;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis');th.firstChild.title=s.name;th.style.cssText=sticky+'right:0;z-index:1;text-align:right';row.append(th);
       let a=0,x=0,l=0;dates.forEach((d,c)=>{const k=s.id+'|'+d,m=value(k),n=server.lessons[k]||0;a+=m==='absent';x+=m==='excused';l+=n;
         const cell=btn(!m&&n?'غ د '+n:MARKS[m][0]+(n?' +'+n:''),e=>{if(e.shiftKey&&last){const [r0,c0]=last;picked=new Set();for(let i=Math.min(r,r0);i<=Math.max(r,r0);i++)for(let j=Math.min(c,c0);j<=Math.max(c,c0);j++)picked.add(shown[i].id+'|'+dates[j]);render();}else{last=[r,c];picked.clear();apply([k],brush);}focus(r,c);});
         cell.disabled=d>today;cell.dataset.cell=r+','+c;cell.setAttribute('aria-label',s.name+' '+d+' '+MARKS[m][2]);
-        cell.style.cssText='min-width:44px;min-height:44px;padding:4px;margin:0;color:#142b54;background:'+(!m&&n?'#ffe0b2':MARKS[m][1])+(picked.has(k)?';outline:3px solid #142b70':'')+(k in edits?';border:2px dashed #142b70':'');
+        paint(cell,'box-shadow:none;transform:none;min-width:44px;min-height:44px;padding:4px;margin:0;color:#142b54;background:'+(!m&&n?'#ffe0b2':MARKS[m][1])+(picked.has(k)?';outline:3px solid #142b70':'')+(k in edits?';border:2px dashed #142b70':''));
         cell.onkeydown=e=>{const move={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,1],ArrowRight:[0,-1]}[e.key],mark={'غ':'absent','م':'excused','ح':'present'}[e.key];
           if(move){e.preventDefault();focus(r+move[0],c+move[1]);}else if(mark){last=[r,c];apply([k],mark);focus(r,c);}};
         row.insertCell().append(cell);});
