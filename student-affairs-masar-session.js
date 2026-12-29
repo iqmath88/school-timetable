@@ -28,7 +28,7 @@ async function connect(config,email,password){
  try{
  const auth=(await req("/auth/v1/token?grant_type=password","POST",{email,password})).value;acceptAuth(auth,null);
  await checkAdmin();assertOpen();role="admin";
- const api=root.NippurMasarAdapter.create(async(path,method,data,extra)=>{await checkAdmin();assertOpen();return req(path,method,data,extra);},()=>({role:!closed&&attempt===generation?role:null}));
+ const api=root.NippurMasarAdapter.create(async(path,method,data,extra)=>{await checkAdmin();assertOpen();return req(path,method,data,extra);},()=>({role:!closed&&attempt===generation?role:null,userId}));
  if(current)current.close();current=Object.freeze({api,valid(){return !closed&&attempt===generation&&!!token&&role==="admin"&&(Date.now()<expires||!!refreshToken);},close(){clear();}});return current;
  }catch(e){clear();throw e;}
 }
