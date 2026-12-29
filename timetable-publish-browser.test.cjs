@@ -7,7 +7,7 @@ const local={days:[day],teachers:[{id:'t',name:'مدرس'}],subjects:[{id:'m',na
 window.NippurStudentSections={read:async()=>[],readState:async()=>local};
 localStorage.setItem('nippur-catalog-mapping-v1:uyzytmghqaidaeowdqiw:2026-2027',JSON.stringify({teachers:{t:'T'},subjects:{m:'M'}}));
 localStorage.setItem('nippur-section-mapping-v1:uyzytmghqaidaeowdqiw:2026-2027',JSON.stringify({s:new URLSearchParams(location.search).has('unmapped')?'':'S'}));
-const api={listStudents:async()=>[],managedStudents:async()=>[],listSections:async()=>[{id:'S',label:'x'}],integrationCatalog:async()=>({teachers:[],subjects:[],assignments:[{id:'A',teacher_id:'T',subject_id:'M',section_id:'S'}]}),
+const api={academicYear:async()=>({id:'y',name:'2026-2027',start_date:'2026-09-17',end_date:'2027-05-17'}),listStudents:async()=>[],managedStudents:async()=>[],listSections:async()=>[{id:'S',label:'x'}],integrationCatalog:async()=>({teachers:[],subjects:[],assignments:[{id:'A',teacher_id:'T',subject_id:'M',section_id:'S'}]}),
  cloudTimetable:async()=>[],cloudWorkingDays:async()=>[{day_of_week:1,periods_count:7,is_working_day:true}],
  publishTimetable:async(rows,token,apply)=>{window.calls.push({rows,token,apply});return {token:'v1',added:1,removed:0,applied:apply};}};
 window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async()=>({api})};`;

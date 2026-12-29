@@ -5,7 +5,7 @@ const base="http://127.0.0.1:8765/";
 const mock=`const day=(d,period)=>({student_id:'s1',attendance_date:d,period,period_estimated:period===5,status:'absent'});
 const rows=[day('2026-10-01',null),day('2026-10-01',1),...[1,2,3,4,5].map(p=>day('2026-10-04',p))];
 const s={id:'s1',name:'طالب تجريبي',section_id:'a',student_code:'S000001',status:'active'};
-const api={listStudents:async()=>[s],managedStudents:async()=>[s],studentHistory:async()=>rows,attendanceRange:async()=>rows,listSections:async()=>[{id:'a',label:'الخامس العلمي — أ'}],listAttendance:async()=>[],warningFollowup:async()=>[],warningRegister:async()=>[]};
+const api={academicYear:async()=>({id:'y',name:'2026-2027',start_date:'2026-09-17',end_date:'2027-05-17'}),listStudents:async()=>[s],managedStudents:async()=>[s],studentHistory:async()=>rows,attendanceRange:async()=>rows,listSections:async()=>[{id:'a',label:'الخامس العلمي — أ'}],listAttendance:async()=>[],warningFollowup:async()=>[],warningRegister:async()=>[]};
 window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async()=>({api})};`;
 (async()=>{for(const engine of (process.env.ENGINES?[chromium]:[chromium,webkit])){const browser=await engine.launch();try{
  const context=await browser.newContext();const page=await context.newPage();

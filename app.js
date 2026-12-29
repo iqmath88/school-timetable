@@ -317,7 +317,7 @@ function school(){
  logoutEl.onclick=()=>{window.NippurMasarSession?.logout();render();};
  const session=window.NippurMasarSession?.get();
  if(!session&&window.NippurCloudAccount?.summary?.().signedIn){stateEl.textContent='تحقق من الدخول المشترك';connectEl.textContent='فتح شؤون الطلبة';}
- if(session){connectEl.textContent='فتح شؤون الطلبة';logoutEl.hidden=false;stateEl.textContent='جارٍ التحديث';statsEl.textContent='جارٍ قراءة السجلات السحابية';const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Baghdad',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const part=k=>today.find(p=>p.type===k).value;const date=part('year')+'-'+part('month')+'-'+part('day');session.api.dashboardStats(date).then(r=>{if(!countEl.isConnected||window.NippurMasarSession.get()!==session)return;countEl.textContent=r.students;stateEl.textContent='شعب العام 2026–2027';statsEl.textContent=r.date+' | غياب يوم كامل: '+r.absent+' طالب | مجاز: '+r.excused+' طالب | حصص غياب: '+r.absentLessons+' | حسب السجلات المدخلة فقط';}).catch(()=>{if(countEl.isConnected){stateEl.textContent='تعذر التحديث';statsEl.textContent='تعذر قراءة البيانات؛ تحقق من الاتصال والجلسة.';}});}
+ if(session){connectEl.textContent='فتح شؤون الطلبة';logoutEl.hidden=false;stateEl.textContent='جارٍ التحديث';statsEl.textContent='جارٍ قراءة السجلات السحابية';const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Baghdad',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());const part=k=>today.find(p=>p.type===k).value;const date=part('year')+'-'+part('month')+'-'+part('day');session.api.dashboardStats(date).then(r=>{if(!countEl.isConnected||window.NippurMasarSession.get()!==session)return;countEl.textContent=r.students;stateEl.textContent='شعب العام '+String(r.year||'').replace('-','–');statsEl.textContent=r.date+' | غياب يوم كامل: '+r.absent+' طالب | مجاز: '+r.excused+' طالب | حصص غياب: '+r.absentLessons+' | حسب السجلات المدخلة فقط';}).catch(()=>{if(countEl.isConnected){stateEl.textContent='تعذر التحديث';statsEl.textContent='تعذر قراءة البيانات؛ تحقق من الاتصال والجلسة.';}});}
  // Central mode never presents local timetable counts as school totals.
  const dash=document.querySelector('.home-dash');
  const groups=dash.querySelectorAll(':scope > .home-metrics');
@@ -330,12 +330,12 @@ function school(){
  const tiles=[...groups].flatMap(g=>[...g.querySelectorAll('.home-metric')]);
  for(const tile of tiles.slice(0,7)){tile.querySelector('strong').textContent='—';tile.querySelector('small').textContent='المصدر المركزي';}
  progress.hidden=true;audit.hidden=true;hero.textContent='بيانات المدرسة المركزية';
- if(session)Promise.all([session.api.integrationCatalog(),session.api.listSections(),session.api.cloudTimetable(),session.api.cloudWeeklyRules(),session.api.cloudWorkingDays()]).then(([catalog,sections,lessons,rules,days])=>{
+ if(session)Promise.all([session.api.integrationCatalog(),session.api.listSections(),session.api.cloudTimetable(),session.api.cloudWeeklyRules(),session.api.cloudWorkingDays(),session.api.academicYear()]).then(([catalog,sections,lessons,rules,days,year])=>{
   if(!central.isConnected||window.NippurMasarSession.get()!==session)return;
   const activeIds=new Set(catalog.assignments.map(a=>a.id));const required=rules.filter(r=>activeIds.has(r.assignment_id)).reduce((n,r)=>n+Number(r.weekly_periods||0),0);
   const values=[required,lessons.length,sections.length,catalog.teachers.length,new Set(sections.map(x=>x.grade_id).filter(Boolean)).size||'—',catalog.subjects.length,days.filter(d=>d.is_working_day).length];
   values.forEach((v,i)=>{tiles[i].querySelector('strong').textContent=String(v);});
-  central.textContent='العام 2026–2027 — قراءة مباشرة من المصدر المركزي';
+  central.textContent='العام '+year.name.replace('-','–')+' — قراءة مباشرة من المصدر المركزي';
   const pct=required?Math.round(100*lessons.length/required):null;
   progress.querySelector('.home-progress-head span').textContent=pct===null?'—':pct+'%';
   progress.querySelector('.home-track i').style.width=Math.min(100,pct||0)+'%';
