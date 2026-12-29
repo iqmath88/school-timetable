@@ -12,6 +12,10 @@ export const chunks=(list,size=500)=>Array.from({length:Math.ceil(list.length/si
 export function index(rows){const daily={},lessons={};for(const r of rows){const k=r.student_id+'|'+r.attendance_date;
   if(!r.period)daily[k]=r.status;else if(r.status==='absent'||r.status==='excused')lessons[k]=(lessons[k]||0)+1;}return {daily,lessons};}
 
+// Toggle buttons must show which one is active; names and dates are labels, not call-to-action buttons.
+export const toggle=(b,on)=>{b.setAttribute('aria-pressed',on);b.style.cssText='min-height:40px;margin:0;padding:6px 14px;border:2px solid #142b70;background:'+(on?'#142b70':'#fff')+';color:'+(on?'#fff':'#142b70');};
+const PLAIN='background:transparent;color:#142b54;border:0;box-shadow:none;margin:0;padding:2px 6px;min-height:40px;';
+
 export function mountMatrix(host,api,now=new Date()){
   const today=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
   const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n;};
@@ -44,10 +48,10 @@ export function mountMatrix(host,api,now=new Date()){
     const top=wrap.scrollTop,left=wrap.scrollLeft,table=el('table');table.style.cssText='border-collapse:separate;border-spacing:1px;width:auto';
     const head=table.createTHead().insertRow(),sticky='position:sticky;background:#fff;';
     const name=el('th',{textContent:'اسم الطالب'});name.style.cssText=sticky+'top:0;right:0;z-index:3';head.append(name);
-    for(const d of dates){const th=el('th',{},btn(new Intl.DateTimeFormat('ar-IQ',{weekday:'short',day:'numeric',month:'numeric',timeZone:'UTC'}).format(utc(d)),()=>{picked=new Set(shown.map(s=>s.id+'|'+d));render();}));th.style.cssText=sticky+'top:0;z-index:2';head.append(th);}
+    for(const d of dates){const th=el('th',{},btn(new Intl.DateTimeFormat('ar-IQ',{weekday:'short',day:'numeric',month:'numeric',timeZone:'UTC'}).format(utc(d)),()=>{picked=new Set(shown.map(s=>s.id+'|'+d));render();}));th.firstChild.style.cssText=PLAIN+'font-size:13px';th.style.cssText=sticky+'top:0;z-index:2';head.append(th);}
     for(const t of ['غياب','إجازة','غ د']){const th=el('th',{textContent:t});th.style.cssText=sticky+'top:0';head.append(th);}
     const body=table.createTBody();
-    shown.forEach((s,r)=>{const row=body.insertRow(),th=el('th',{},btn(s.name,()=>{picked=new Set(dates.map(d=>s.id+'|'+d));render();}));th.style.cssText=sticky+'right:0;z-index:1;text-align:right';row.append(th);
+    shown.forEach((s,r)=>{const row=body.insertRow(),th=el('th',{},btn(s.name,()=>{picked=new Set(dates.map(d=>s.id+'|'+d));render();}));th.firstChild.style.cssText=PLAIN+'text-align:right;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis';th.firstChild.title=s.name;th.style.cssText=sticky+'right:0;z-index:1;text-align:right';row.append(th);
       let a=0,x=0,l=0;dates.forEach((d,c)=>{const k=s.id+'|'+d,m=value(k),n=server.lessons[k]||0;a+=m==='absent';x+=m==='excused';l+=n;
         const cell=btn(!m&&n?'غ د '+n:MARKS[m][0]+(n?' +'+n:''),e=>{if(e.shiftKey&&last){const [r0,c0]=last;picked=new Set();for(let i=Math.min(r,r0);i<=Math.max(r,r0);i++)for(let j=Math.min(c,c0);j<=Math.max(c,c0);j++)picked.add(shown[i].id+'|'+dates[j]);render();}else{last=[r,c];picked.clear();apply([k],brush);}focus(r,c);});
         cell.disabled=d>today;cell.dataset.cell=r+','+c;cell.setAttribute('aria-label',s.name+' '+d+' '+MARKS[m][2]);
@@ -59,10 +63,10 @@ export function mountMatrix(host,api,now=new Date()){
     const foot=table.createTFoot().insertRow();foot.append(el('th',{textContent:'غياب اليوم'}));
     for(const d of dates)foot.insertCell().textContent=shown.filter(s=>value(s.id+'|'+d)==='absent').length;
     wrap.replaceChildren(table);wrap.scrollTop=top;wrap.scrollLeft=left;
-    save.textContent='حفظ التعديلات ('+Object.keys(edits).length+')';save.disabled=!Object.keys(edits).length;confirmBox.checked=false;
+    save.textContent='حفظ التعديلات ('+Object.keys(edits).length+')';save.disabled=!Object.keys(edits).length;confirmBox.checked=false;confirmLabel.hidden=!Object.keys(edits).some(k=>server.daily[k]);
   }
   const focus=(r,c)=>wrap.querySelector('[data-cell="'+r+','+c+'"]')?.focus({preventScroll:false});
-  const confirmBox=el('input',{type:'checkbox'});
+  const confirmBox=el('input',{type:'checkbox'}),confirmLabel=el('label',{hidden:true},confirmBox,' أؤكد استبدال السجلات المحفوظة');
   const save=btn('حفظ التعديلات (0)',async()=>{
     const keys=Object.keys(edits),changed=keys.filter(k=>server.daily[k]);
     if(changed.length&&!confirmBox.checked){say('ستستبدل '+changed.length+' سجلات محفوظة. فعّل خانة التأكيد ثم احفظ.');return;}
@@ -75,13 +79,13 @@ export function mountMatrix(host,api,now=new Date()){
       history=[];render();say('تم حفظ '+done+' سجلاً');
     }catch(e){render();say('تعذر الحفظ وبقيت المسودة: '+e.message);}
   });
-  const palette=el('div');for(const m of ['absent','excused','present']){const b=btn(MARKS[m][0]+' '+MARKS[m][2],()=>{brush=m;for(const o of palette.children)o.setAttribute('aria-pressed',o===b);if(picked.size){const k=[...picked];picked.clear();apply(k,m);}});b.setAttribute('aria-pressed',m===brush);palette.append(b);}
+  const palette=el('div');for(const m of ['absent','excused','present']){const b=btn(MARKS[m][0]+' '+MARKS[m][2],()=>{brush=m;for(const o of palette.children)toggle(o,o===b);if(picked.size){const k=[...picked];picked.clear();apply(k,m);}});toggle(b,m===brush);palette.append(b);}
   const tools=el('div',{},btn('غير المسجلين حاضر',()=>apply(shown.flatMap(s=>dates.map(d=>s.id+'|'+d)).filter(k=>!value(k)&&!server.lessons[k]),'present')),
     btn('تراجع',()=>{if(history.length){edits=history.pop();persist();render();}}));
   mode.hidden=true;const nav=el('div',{},section,mode,btn('السابق',()=>step(-1)),anchor,btn('التالي',()=>step(1)));
-  const bar=el('div',{},palette,tools,save,el('label',{},confirmBox,' أؤكد استبدال السجلات المحفوظة'),status);
-  bar.style.cssText='position:sticky;top:0;z-index:5;background:#f4f7fd;padding:8px;border:1px solid #b8c8df;border-radius:10px';
-  for(const g of [palette,tools,nav])g.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px';
+  const bar=el('div',{},palette,tools,save,confirmLabel,status);
+  bar.style.cssText='position:sticky;top:0;z-index:5;background:#f4f7fd;padding:8px;border:1px solid #b8c8df;border-radius:10px;display:flex;flex-wrap:wrap;gap:10px;align-items:center';status.style.cssText='margin:0';
+  for(const g of [palette,tools,nav])g.style.cssText='display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0';
   const more=el('details',{},el('summary',{textContent:'المزيد'}),btn('مسح غير المحفوظ',()=>{history.push({...edits});edits={};persist();render();}),el('label',{},only,' الغائبون والمجازون فقط'));
   host.append(nav,bar,search,more,wrap);
   host.setMode=m=>{mode.value=m;load();};
