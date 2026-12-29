@@ -1,3 +1,4 @@
+import {rosterFor} from './membership.mjs';
 import {draftKey,state,createStore,legacyDrafts} from './matrix-draft.mjs';
 // Editable weekly/monthly register over the same daily records (period 0). Blank never means absent.
 export const MARKS={present:['✓','#d8f3dc','حاضر'],absent:['غ','#ffd6d6','غائب'],excused:['م','#e9d8fd','مجاز'],late:['ت','#d8f3dc','متأخر'],'':['—','#eef0f3','غير مسجل']};
@@ -31,15 +32,15 @@ export function mountMatrix(host,api,now=new Date()){
   const wrap=el('div');wrap.style.cssText='overflow:auto;max-height:65vh;border:1px solid #b8c8df';
   const say=t=>{status.textContent=t;};
   const saved=k=>server.daily[k]||'';
-  const roster=()=>new Set(students.flatMap(s=>dates.map(d=>s.id+'|'+d)));
+  const roster=()=>new Set(students.flatMap(s=>[...s.member].map(d=>s.id+'|'+d)));
   // Only the cells on screen are edited or saved; the rest of the section's draft stays stored.
   const visible=()=>{const on=roster();return Object.fromEntries(Object.entries(store.all()).filter(([k])=>on.has(k)));};
   const value=(k,cells)=>cells[k]?cells[k].mark:saved(k);
   const conflicts=cells=>Object.keys(cells).filter(k=>state(cells[k],saved(k))==='conflict');
   const write=changes=>{if(!store.set(changes))say('تعذر حفظ المسودة على هذا الجهاز؛ لا تغلق الصفحة قبل الحفظ');};
   const change=changes=>{const cells=store.all();history.push(Object.fromEntries(Object.keys(changes).map(k=>[k,cells[k]||null])));write(changes);render();};
-  const apply=(keys,mark)=>{if(!mark)return;const cells=store.all(),changes={};
-    for(const k of keys){const cell=cells[k];if(k.split('|')[1]>today||(cell&&state(cell,saved(k))==='conflict'))continue;
+  const apply=(keys,mark)=>{if(!mark)return;const cells=store.all(),changes={},on=roster();
+    for(const k of keys.filter(k=>on.has(k))){const cell=cells[k];if(k.split('|')[1]>today||(cell&&state(cell,saved(k))==='conflict'))continue;
       if(mark===saved(k)){if(cell)changes[k]=null;}else changes[k]={mark,base:saved(k)};}
     change(changes);};
   // Keeping my value is an explicit decision made against what the server holds now.
@@ -50,7 +51,9 @@ export function mountMatrix(host,api,now=new Date()){
     say('جارٍ التحميل');picked.clear();history=[];students=[];dates=[];old=null;render();
     try{const me=await api.identity();
       const days=(await api.cloudWorkingDays()).filter(d=>d.is_working_day).map(d=>d.day_of_week);
-      const range=schoolDates(kind,date,days),list=(await api.listStudents()).filter(s=>s.section_id===sectionId);
+      const range=schoolDates(kind,date,days);
+      // Membership is per day, so a moved student keeps the records made while in this section.
+      const list=rosterFor(await api.managedStudents(),await api.sectionChanges(),sectionId,range).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
       const rows=index(range.length?await api.attendanceRange(range[0],range.at(-1)):[]);
       // A slower, older request must not replace the view chosen after it.
       if(run!==view)return;
@@ -68,7 +71,9 @@ export function mountMatrix(host,api,now=new Date()){
       nodes.push(el('strong',{textContent:'تعارض في '+bad.length+' خلايا: تغير المحفوظ بعد تعديلك، ولن يُحفظ شيء قبل أن تختار.'}),
         el('div',{},btn('أبقِ كل تعديلاتي',()=>resolve(bad,true)),btn('خذ كل المحفوظ',()=>resolve(bad,false))),
         ...bad.slice(0,30).map(k=>{const [id,d]=k.split('|');return el('div',{},names.get(id)+' — '+dayName(d)+': المحفوظ الآن «'+MARKS[saved(k)][2]+'»، وتعديلك «'+MARKS[cells[k].mark][2]+'» ',btn('أبقِ تعديلي',()=>resolve([k],true)),btn('خذ المحفوظ',()=>resolve([k],false)));}));}
-    const hidden=dates.length?Object.keys(store.all()).filter(k=>!(k in cells)).map(k=>k.split('|')[1]).sort():[];
+    const rest=dates.length?Object.keys(store.all()).filter(k=>!(k in cells)):[],stranded=rest.filter(k=>dates.includes(k.split('|')[1]));
+    if(stranded.length)nodes.push(el('p',{textContent:'توجد '+stranded.length+' تعديلات غير محفوظة لطلبة ليسوا في هذه الشعبة بتلك الأيام، ولن تُحفظ.'}),btn('حذفها',()=>change(Object.fromEntries(stranded.map(k=>[k,null])))));
+    const hidden=rest.filter(k=>!stranded.includes(k)).map(k=>k.split('|')[1]).sort();
     if(hidden.length)nodes.push(el('p',{textContent:'لديك '+hidden.length+' تعديلات غير محفوظة خارج ما تراه، أولها بتاريخ '+hidden[0]+'.'}));
     if(old){const found=old;nodes.push(el('p',{textContent:'توجد مسودة من الإصدار السابق ('+found.count+' خلايا) لا يُعرف صاحبها.'}),
       el('div',{},btn('استعادتها للمراجعة',()=>{const have=store.all();old=null;change(Object.fromEntries(Object.entries(found.cells).filter(([k])=>!have[k])));found.remove();}),
@@ -76,15 +81,16 @@ export function mountMatrix(host,api,now=new Date()){
     notices.replaceChildren(...nodes);notices.hidden=!nodes.length;
   }
   function render(){
-    const q=search.value.trim(),cells=visible();shown=students.filter(s=>(!q||s.name.includes(q)||String(s.student_code||'').includes(q))&&(!only.checked||dates.some(d=>['absent','excused'].includes(value(s.id+'|'+d,cells)))));
+    const q=search.value.trim(),cells=visible();shown=students.filter(s=>(!q||s.name.includes(q)||String(s.student_code||'').includes(q))&&(!only.checked||[...s.member].some(d=>['absent','excused'].includes(value(s.id+'|'+d,cells)))));
     const top=wrap.scrollTop,left=wrap.scrollLeft,table=el('table');table.style.cssText='border-collapse:separate;border-spacing:1px;width:auto';
     const head=table.createTHead().insertRow(),sticky='position:sticky;background:#fff;';
     const name=el('th',{textContent:'اسم الطالب'});name.style.cssText=sticky+'top:0;right:0;z-index:3';head.append(name);
-    for(const d of dates){const th=el('th',{},btn(dayName(d),()=>{picked=new Set(shown.map(s=>s.id+'|'+d));render();}));paint(th.firstChild,PLAIN+'font-size:13px');th.style.cssText=sticky+'top:0;z-index:2';head.append(th);}
+    for(const d of dates){const th=el('th',{},btn(dayName(d),()=>{picked=new Set(shown.filter(s=>s.member.has(d)).map(s=>s.id+'|'+d));render();}));paint(th.firstChild,PLAIN+'font-size:13px');th.style.cssText=sticky+'top:0;z-index:2';head.append(th);}
     for(const t of ['غياب','إجازة','غ د']){const th=el('th',{textContent:t});th.style.cssText=sticky+'top:0';head.append(th);}
     const body=table.createTBody();
-    shown.forEach((s,r)=>{const row=body.insertRow(),th=el('th',{},btn(s.name,()=>{picked=new Set(dates.map(d=>s.id+'|'+d));render();}));paint(th.firstChild,PLAIN+'text-align:right;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis');th.firstChild.title=s.name;th.style.cssText=sticky+'right:0;z-index:1;text-align:right';row.append(th);
-      let a=0,x=0,l=0;dates.forEach((d,c)=>{const k=s.id+'|'+d,m=value(k,cells),n=server.lessons[k]||0;a+=m==='absent';x+=m==='excused';l+=n;
+    shown.forEach((s,r)=>{const row=body.insertRow(),th=el('th',{},btn(s.name+(s.partial?' (منقول)':''),()=>{picked=new Set([...s.member].map(d=>s.id+'|'+d));render();}));paint(th.firstChild,PLAIN+'text-align:right;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis');th.firstChild.title=s.name;th.style.cssText=sticky+'right:0;z-index:1;text-align:right';row.append(th);
+      let a=0,x=0,l=0;dates.forEach((d,c)=>{if(!s.member.has(d)){const out=row.insertCell();out.textContent='·';out.title='لم يكن في هذه الشعبة';out.style.textAlign='center';return;}
+        const k=s.id+'|'+d,m=value(k,cells),n=server.lessons[k]||0;a+=m==='absent';x+=m==='excused';l+=n;
         const cell=btn(!m&&n?'غ د '+n:MARKS[m][0]+(n?' +'+n:''),e=>{if(e.shiftKey&&last){const [r0,c0]=last;picked=new Set();for(let i=Math.min(r,r0);i<=Math.max(r,r0);i++)for(let j=Math.min(c,c0);j<=Math.max(c,c0);j++)picked.add(shown[i].id+'|'+dates[j]);render();}else{last=[r,c];picked.clear();apply([k],brush);}focus(r,c);});
         cell.disabled=d>today;cell.dataset.cell=r+','+c;cell.setAttribute('aria-label',s.name+' '+d+' '+MARKS[m][2]);
         paint(cell,'box-shadow:none;transform:none;min-width:44px;min-height:44px;padding:4px;margin:0;color:#142b54;background:'+(!m&&n?'#ffe0b2':MARKS[m][1])+(picked.has(k)?';outline:3px solid #142b70':'')+(cells[k]?(state(cells[k],saved(k))==='conflict'?';border:3px solid #c1121f':';border:2px dashed #142b70'):''));
@@ -93,7 +99,7 @@ export function mountMatrix(host,api,now=new Date()){
         row.insertCell().append(cell);});
       for(const n of [a,x,l])row.insertCell().textContent=n;});
     const foot=table.createTFoot().insertRow();foot.append(el('th',{textContent:'غياب اليوم'}));
-    for(const d of dates)foot.insertCell().textContent=shown.filter(s=>value(s.id+'|'+d,cells)==='absent').length;
+    for(const d of dates)foot.insertCell().textContent=shown.filter(s=>s.member.has(d)&&value(s.id+'|'+d,cells)==='absent').length;
     wrap.replaceChildren(table);wrap.scrollTop=top;wrap.scrollLeft=left;
     const keys=Object.keys(cells);save.textContent='حفظ التعديلات ('+keys.length+')';save.disabled=saving||!keys.length;confirmBox.checked=false;confirmLabel.hidden=!keys.some(k=>saved(k));renderNotices(cells);
   }
@@ -123,7 +129,7 @@ export function mountMatrix(host,api,now=new Date()){
     finally{saving=false;save.disabled=!Object.keys(visible()).length;}
   });
   const palette=el('div');for(const m of ['absent','excused','present']){const b=btn(MARKS[m][0]+' '+MARKS[m][2],()=>{brush=m;for(const o of palette.children)toggle(o,o===b);if(picked.size){const k=[...picked];picked.clear();apply(k,m);}});toggle(b,m===brush);palette.append(b);}
-  const tools=el('div',{},btn('غير المسجلين حاضر',()=>apply(shown.flatMap(s=>dates.map(d=>s.id+'|'+d)).filter(k=>!value(k,visible())&&!server.lessons[k]),'present')),
+  const tools=el('div',{},btn('غير المسجلين حاضر',()=>apply(shown.flatMap(s=>[...s.member].map(d=>s.id+'|'+d)).filter(k=>!value(k,visible())&&!server.lessons[k]),'present')),
     btn('تراجع',()=>{if(history.length){write(history.pop());render();}}));
   mode.hidden=true;const nav=el('div',{},section,mode,btn('السابق',()=>step(-1)),anchor,btn('التالي',()=>step(1)));
   const bar=el('div',{},palette,tools,save,confirmLabel,status);

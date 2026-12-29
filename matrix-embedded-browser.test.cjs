@@ -3,7 +3,7 @@ const {chromium,webkit}=require("playwright");
 const assert=require("node:assert/strict");
 const base="http://127.0.0.1:8765/";
 const mock=`const store=JSON.parse(sessionStorage.matrixStore||'{"s1|2026-10-04":"excused"}');window.batches=[];
-window.matrixApi={identity:()=>({userId:'u1',school:'t',year:'2026-2027'}),listStudents:async()=>[{id:'s1',name:'طالب أول',section_id:'A'},{id:'s2',name:'طالب ثان',section_id:'A'}],managedStudents:async()=>[],listSections:async()=>[{id:'A',label:'شعبة تجريبية'}],
+window.matrixApi={identity:()=>({userId:'u1',school:'t',year:'2026-2027'}),listStudents:async()=>[{id:'s1',name:'طالب أول',section_id:'A'},{id:'s2',name:'طالب ثان',section_id:'A'}],managedStudents:async()=>[{id:'s1',name:'طالب أول',section_id:'A',status:'active'},{id:'s2',name:'طالب ثان',section_id:'A',status:'active'}],sectionChanges:async()=>JSON.parse(sessionStorage.moves||'[]'),listSections:async()=>[{id:'A',label:'شعبة تجريبية'}],
  cloudWorkingDays:async()=>[1,2,3,4,5].map(d=>({day_of_week:d,is_working_day:true,periods_count:7})),
  attendanceRange:async()=>Object.entries(store).map(([k,status])=>({student_id:k.split('|')[0],attendance_date:k.split('|')[1],period:0,status})),
  saveAttendance:async rows=>{window.batches.push(rows.length);for(const r of rows)store[r.studentId+'|'+r.date]=r.status;sessionStorage.matrixStore=JSON.stringify(store);}};
