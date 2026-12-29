@@ -24,3 +24,17 @@ test('a student who left remains in earlier registers only',()=>{
   assert.deepEqual(days(s,[gone],'A'),[['2026-10-04']]);
   assert.deepEqual(days(s,[],'A'),[]);
 });
+import {splitBySection} from './membership.mjs';
+test('a section summary counts each record where the student was that day',()=>{
+  const students=[{id:'s',section_id:'B',status:'active'},{id:'t',section_id:'A',status:'active'}];
+  const records=['2026-10-04','2026-10-05','2026-10-06'].map(d=>({student_id:'s',attendance_date:d,status:'absent',period:0}));
+  const count=(section)=>{const r=splitBySection(students,[change()],records,'2026-10-04','2026-10-06',section);
+    return r.rows.map(x=>[x.id,x.partial,r.records.filter(a=>a.student_id===x.id).length]);};
+  assert.deepEqual(count('A'),[['s|A',true,1],['t|A',false,0]]);
+  assert.deepEqual(count('B'),[['s|B',true,2]]);
+  assert.equal(count('').length,3);
+});
+test('without any move the split rows are the plain roster',()=>{
+  const r=splitBySection([{id:'t',section_id:'A',status:'active'},{id:'u',section_id:'A',status:'inactive'}],[],[],'2026-10-04','2026-10-31');
+  assert.deepEqual(r.rows.map(x=>[x.studentId,x.partial]),[['t',false]]);
+});
