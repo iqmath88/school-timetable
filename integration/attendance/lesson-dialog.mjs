@@ -10,10 +10,11 @@ export function freeUnknown(taken,count){
 }
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n;};
 // lessons: [{period,subject,teacher}], records: Map period -> {saved,value,estimated}
-export function openLessonDialog(host,{title,lessons,records,documented,onApply}){
+export function openLessonDialog(host,{title,lessons,records,documented,dayText,onDay,onDiscard,onApply}){
   const box=el('div',{className:'lesson-dialog'});box.setAttribute('role','dialog');box.setAttribute('aria-label','غياب الحصص');
   box.style.cssText='position:fixed;inset:auto 0 0 0;max-height:80vh;overflow:auto;z-index:50;background:#fff;color:#142b54;border:2px solid #142b70;border-radius:14px 14px 0 0;padding:14px;box-shadow:0 -8px 30px #0004';
   box.append(el('h4',{textContent:title}));
+  if(dayText)box.append(el('p',{textContent:dayText}));
   if(!documented)box.append(el('p',{textContent:'سجل الجدول لا يغطي هذا التاريخ، فلا تُعرض المادة والمدرس.'}));
   const periods=[...new Set([...lessons.map(l=>l.period),...records.keys()])].sort((a,b)=>a-b),selects=new Map();
   for(const p of periods){
@@ -22,7 +23,7 @@ export function openLessonDialog(host,{title,lessons,records,documented,onApply}
     if(record?.saved)select.append(new Option('حاضر (إلغاء الغياب)','present'));
     select.value=record?.value||'';const name=lessonName(p,record?.estimated);select.setAttribute('aria-label',name);
     const what=lesson?.subject?lesson.subject+' — '+lesson.teacher:'المادة غير موثقة';
-    const row=el('label',{},el('span',{textContent:name+(isUnknown(p,record?.estimated)?'':' | '+what)}),select);
+    const row=el('label',{},el('span',{textContent:name+(isUnknown(p,record?.estimated)?'':(record?.estimated?' (رقم غير مؤكد)':'')+' | '+what)}),select);
     row.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:6px 0;min-height:44px';
     box.append(row);selects.set(p,select);
   }
@@ -38,5 +39,8 @@ export function openLessonDialog(host,{title,lessons,records,documented,onApply}
     changes.push(...free.map(period=>({period,status:unknownStatus.value,estimated:true})));
     onApply(changes,note.value.trim());close();
   }}),el('button',{type:'button',textContent:'إغلاق',onclick:close}));
+  const extra=(text,fn)=>{if(fn)box.append(el('button',{type:'button',textContent:text,onclick:()=>{fn();close();}}));};
+  extra('تسجيل غياب اليوم كاملاً',onDay);extra('إلغاء تعديلات هذا اليوم غير المحفوظة',onDiscard);
+  for(const b of box.querySelectorAll('button'))b.style.cssText='min-height:44px;margin:6px 4px';
   host.querySelector('.lesson-dialog')?.remove();host.append(box);
 }

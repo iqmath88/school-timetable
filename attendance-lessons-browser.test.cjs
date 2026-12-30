@@ -34,5 +34,16 @@ await p.getByRole("button",{name:"حفظ التعديلات (3)"}).tap();await p
 const [rows]=await p.evaluate(()=>window.saved);
 assert.deepEqual(rows.map(r=>[r.period,r.status,r.period_estimated]).sort((a,b)=>a[0]-b[0]),[[1,"absent",false],[2,"excused",false],[12,"absent",true]]);
 assert.equal(await cell(1,"2026-12-01").textContent(),"غ د (3)");
+// With the absent brush, a cell that holds lessons shows them and changes nothing by itself.
+await p.getByLabel("تحديد متعدد").uncheck();
+await cell(1,"2026-12-01").tap();await dialog.waitFor();
+assert.equal(await cell(1,"2026-12-01").textContent(),"غ د (3)");
+await dialog.getByRole("button",{name:"تسجيل غياب اليوم كاملاً"}).tap();
+assert.equal(await cell(1,"2026-12-01").textContent(),"غ +3");
+await cell(1,"2026-12-01").tap();await dialog.getByRole("button",{name:"إلغاء تعديلات هذا اليوم غير المحفوظة"}).tap();
+assert.equal(await cell(1,"2026-12-01").textContent(),"غ د (3)");
+// A second tap takes an unsaved mark back.
+await cell(1,"2026-12-02").tap();assert.equal(await cell(1,"2026-12-02").textContent(),"غ");
+await cell(1,"2026-12-02").tap();assert.equal(await cell(1,"2026-12-02").textContent(),"—");
 assert.deepEqual(errors,[]);console.log(engine.name()+" lesson absences and touch selection passed");
 }finally{await browser.close();}}})().catch(e=>{console.error(e.message);process.exit(1)});
