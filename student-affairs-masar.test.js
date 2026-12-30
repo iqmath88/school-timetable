@@ -68,3 +68,6 @@ test("the active year of the database scopes every query",async()=>{const calls=
  await assert.rejects(api.warningFollowup(),/تحديث قاعدة البيانات/);});
 test("no or two active years stop instead of guessing, and the lookup is retried",async()=>{let rows=[];const api=globalThis.NippurMasarAdapter.create(async()=>({value:rows}),()=>({role:"admin"}));
  await assert.rejects(api.academicYear());rows=[{name:"2026-2027"},{name:"2027-2028"}];await assert.rejects(api.academicYear());rows=[{name:"2026-2027"}];assert.equal((await api.academicYear()).name,"2026-2027");});
+
+test("save sends the value the user saw and explains a server conflict",async()=>{const {api,calls}=fixture();await api.saveAttendance([{studentId:"s",date:"2026-12-20",period:null,status:"absent",expected:""},{studentId:"t",date:"2026-12-20",period:null,status:"absent"}]);const sent=calls[0][2].p_rows;assert.equal(sent[0].expected,"");assert.equal("expected" in sent[1],false);
+ const failing=globalThis.NippurMasarAdapter.create(async()=>{throw Error("ATTENDANCE_CONFLICT");},()=>({role:"admin"}));await assert.rejects(failing.saveAttendance([{studentId:"s",date:"2026-12-20",period:null,status:"absent",expected:""}]),/جهاز آخر/);});

@@ -33,7 +33,7 @@ export function mountLessonEntry(host,api,now=new Date()){
       const since=await api.timetableSince(),unknown=day<since;
       const slots=await api.lessonsForDate(sectionId,day),stored=(await api.studentHistory(who)).filter(r=>r.attendance_date===day&&Number(r.period)>0);
       if(run!==revision)return;
-      const rows=[],lines=[];
+      const rows=[],lines=[],seen=p=>stored.find(r=>Number(r.period)===p)?.status||'';
       for(const p of wanted){const old=stored.find(r=>Number(r.period)===p);
         if(old){lines.push(el('p',{textContent:'مسجلة سابقاً — '+describe(old)+(old.status===mark?'':' ← ستصبح «'+WORD[mark]+'» وتبقى المادة والمدرس كما هما')}));if(old.status!==mark)rows.push(p);continue;}
         if(unknown){lines.push(el('p',{textContent:'الحصة '+p+': المادة غير موثقة'}));rows.push(p);continue;}
@@ -42,7 +42,7 @@ export function mountLessonEntry(host,api,now=new Date()){
         lines.push(el('p',{textContent:'الحصة '+p+': '+a.subjects.name+' — '+a.teachers.full_name}));rows.push(p);}
       if(unknown)lines.push(el('strong',{textContent:'سجل الجدول يبدأ من '+since+'؛ سيُحفظ الغياب دون مادة ولا مدرس.'}));
       preview.replaceChildren(...lines);say(rows.length?'راجع المادة ثم احفظ':'لا يوجد ما يُحفظ');
-      ready=rows.length?{rows:rows.map(period=>({studentId:who,date:day,period,status:mark})),who,day,wanted,run}:null;save.disabled=!ready;
+      ready=rows.length?{rows:rows.map(period=>({studentId:who,date:day,period,status:mark,expected:seen(period)})),who,day,wanted,run}:null;save.disabled=!ready;
     }catch(e){if(run===revision)say(e.message);}
   }});
   const save=el('button',{type:'button',textContent:'حفظ غياب الدرس',disabled:true,onclick:async()=>{

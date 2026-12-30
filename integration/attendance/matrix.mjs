@@ -118,7 +118,7 @@ export function mountMatrix(host,api,now=new Date()){
       server=fresh;
       if(keys.some(k=>state(cells[k],saved(k))==='conflict')){render();say('عدّل جهاز آخر بعض الخلايا. لم يُحفظ شيء؛ راجع التعارض أعلاه.');return;}
       for(const part of chunks(keys.filter(k=>state(cells[k],saved(k))==='clean'))){
-        await api.saveAttendance(part.map(k=>{const [studentId,date]=k.split('|');return {studentId,date,period:null,status:cells[k].mark};}));
+        await api.saveAttendance(part.map(k=>{const [studentId,date]=k.split('|');return {studentId,date,period:null,status:cells[k].mark,expected:saved(k)};}));
         const now=target.all(),after={};
         // A cell edited again while this batch was in flight stays in the draft.
         for(const k of part){after[k]=now[k]&&now[k].mark!==cells[k].mark?{mark:now[k].mark,base:cells[k].mark}:null;if(run===view)server.daily[k]=cells[k].mark;}
