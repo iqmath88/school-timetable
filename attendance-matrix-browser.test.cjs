@@ -2,7 +2,7 @@ const {chromium,webkit}=require("playwright");
 const assert=require("node:assert/strict");
 const base="http://127.0.0.1:8765/";
 const mock=`const db=JSON.parse(sessionStorage.db||'{"s1|2026-10-04":"excused"}');window.batches=[];
-const api={holidays:async()=>JSON.parse(sessionStorage.holidays||'[]'),identity:()=>({userId:localStorage.testUser||'u1',school:'t',year:'2026-2027'}),listAttendance:async date=>Object.entries(db).filter(([k])=>k.split('|')[1]===date).map(([k,status])=>({student_id:k.split('|')[0],period:0,status})),academicYear:async()=>({id:'y',name:'2026-2027',start_date:'2026-09-17',end_date:'2027-05-17'}),listStudents:async()=>[{id:'s1',name:'طالب أول',section_id:'A'},{id:'s2',name:'طالب ثان',section_id:'A'}],managedStudents:async()=>[{id:'s1',name:'طالب أول',section_id:'A',status:'active'},{id:'s2',name:'طالب ثان',section_id:'A',status:'active'}],sectionChanges:async()=>JSON.parse(sessionStorage.moves||'[]'),listSections:async()=>[{id:'A',label:'شعبة تجريبية'}],
+const api={timetableSince:async()=>'2026-11-26',lessonsForDate:async()=>[],saveRegister:async rows=>{window.batches.push(rows.length);for(const r of rows)db[r.student_id+'|'+r.attendance_date]=r.status;sessionStorage.db=JSON.stringify(db);return {saved:rows.length,unchanged:0,conflicts:[]};},holidays:async()=>JSON.parse(sessionStorage.holidays||'[]'),identity:()=>({userId:localStorage.testUser||'u1',school:'t',year:'2026-2027'}),listAttendance:async date=>Object.entries(db).filter(([k])=>k.split('|')[1]===date).map(([k,status])=>({student_id:k.split('|')[0],period:0,status})),academicYear:async()=>({id:'y',name:'2026-2027',start_date:'2026-09-17',end_date:'2027-05-17'}),listStudents:async()=>[{id:'s1',name:'طالب أول',section_id:'A'},{id:'s2',name:'طالب ثان',section_id:'A'}],managedStudents:async()=>[{id:'s1',name:'طالب أول',section_id:'A',status:'active'},{id:'s2',name:'طالب ثان',section_id:'A',status:'active'}],sectionChanges:async()=>JSON.parse(sessionStorage.moves||'[]'),listSections:async()=>[{id:'A',label:'شعبة تجريبية'}],
  cloudWorkingDays:async()=>[1,2,3,4,5].map(d=>({day_of_week:d,is_working_day:true,periods_count:7})),
  attendanceRange:async()=>Object.entries(db).map(([k,status])=>({student_id:k.split('|')[0],attendance_date:k.split('|')[1],period:0,status})),
  saveAttendance:async rows=>{window.batches.push(rows.length);for(const r of rows)db[r.studentId+'|'+r.date]=r.status;sessionStorage.db=JSON.stringify(db);}};
@@ -50,7 +50,7 @@ window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async()=>({api})};
  assert.equal(await cell("طالب ثان","2026-10-12").textContent(),"غ");
  // Daily register: a newer value from another device is reported before anything is written.
  await p.locator(".student-subtabs button",{hasText:"يومي"}).click();
- await p.getByRole("button",{name:"فتح دفتر الغياب اليومي"}).waitFor();
+ await p.getByText("الدفتر اليومي السابق (قائمة)",{exact:true}).click();await p.getByRole("button",{name:"فتح دفتر الغياب اليومي"}).waitFor();
  const daily=p.getByRole("button",{name:"فتح دفتر الغياب اليومي"}).locator("..");
  await daily.locator('input[type="date"]:visible').first().fill("2026-10-13");await daily.locator("select:not([aria-label='نطاق دفتر الغياب']):visible").first().selectOption("A");await p.getByRole("button",{name:"فتح دفتر الغياب اليومي"}).click();
  const first=daily.locator("select[data-id='s1']").locator("..");await first.getByRole("button",{name:"مجاز",exact:true}).click();
