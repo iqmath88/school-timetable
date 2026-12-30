@@ -31,6 +31,9 @@ const mock="window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async(
   await page.getByPlaceholder("كلمة المرور").fill("test-only-password");
   await page.locator(".student-workspace form").first().getByRole("button").click();
   await page.locator(".student-tabs").waitFor();
+  await page.getByRole("button",{name:/لم تُحفظ نسخة كاملة منذ أسبوع/}).click();
+  await page.getByRole("button",{name:"تنزيل نسخة كاملة",exact:true}).waitFor();
+  assert.equal(await page.getByRole("link",{name:"حفظ ملف النسخة"}).isVisible(),false);
   await page.locator(".student-tabs button").nth(4).click();await page.getByText("إعدادات هوية المدرسة والتوقيع",{exact:true}).click();
   assert.equal(await page.getByLabel("اسم مدير المدرسة",{exact:true}).inputValue(),"اسم محفوظ للاختبار");
   await page.locator(".student-tabs").getByRole("button",{name:"الإنذارات",exact:true}).click();
