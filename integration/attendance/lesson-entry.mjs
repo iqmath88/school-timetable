@@ -30,9 +30,11 @@ export function mountLessonEntry(host,api,now=new Date()){
     try{
       if(!who||!day)throw Error('اختر الشعبة والطالب والتاريخ');
       const wanted=parsePeriods(periods.value);say('جارٍ قراءة الجدول');
+      const holiday=(await api.holidays()).find(h=>h.day===day);
       const since=await api.timetableSince(),unknown=day<since;
       const slots=await api.lessonsForDate(sectionId,day),stored=(await api.studentHistory(who)).filter(r=>r.attendance_date===day&&Number(r.period)>0);
       if(run!==revision)return;
+      if(holiday&&wanted.some(p=>!stored.some(r=>Number(r.period)===p)))throw Error('هذا اليوم عطلة: '+holiday.name);
       const rows=[],lines=[],seen=p=>stored.find(r=>Number(r.period)===p)?.status||'';
       for(const p of wanted){const old=stored.find(r=>Number(r.period)===p);
         if(old){lines.push(el('p',{textContent:'مسجلة سابقاً — '+describe(old)+(old.status===mark?'':' ← ستصبح «'+WORD[mark]+'» وتبقى المادة والمدرس كما هما')}));if(old.status!==mark)rows.push(p);continue;}
