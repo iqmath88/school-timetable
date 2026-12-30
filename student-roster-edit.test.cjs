@@ -17,7 +17,7 @@ listAttendance:async()=>[],saveAttendance:async()=>{window.rosterCalls.push(['at
 }})};
 `}));
 await page.goto("http://127.0.0.1:8765/student-affairs.html");
-await page.locator("[data-student-cloud]").click();await page.locator("input[type=email]").fill("test@example.invalid");await page.locator("input[type=password]").fill("test-only-password");await page.locator("form").first().locator("button").click();await page.locator(".student-tabs").waitFor();
+await page.locator("[data-student-cloud]").click();await page.getByPlaceholder("اسم المستخدم أو البريد").fill("test@example.invalid");await page.locator("input[type=password]").fill("test-only-password");await page.locator("form").first().locator("button").click();await page.locator(".student-tabs").waitFor();
 page.on("dialog",d=>d.accept());
 const toolbar=page.locator(".student-roster-actions");
 assert.equal(await toolbar.locator("button").count(),3);

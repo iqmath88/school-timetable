@@ -11,7 +11,7 @@ window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async()=>({api})};
  const p=await (await browser.newContext({serviceWorkers:"block",viewport:{width:820,height:1180}})).newPage();const errors=[];p.on("pageerror",e=>errors.push(e.message));p.on("dialog",d=>d.accept());
  await p.route("**/student-affairs-masar-session.js*",r=>r.fulfill({contentType:"application/javascript",body:mock}));
  const open=async()=>{await p.goto(base+"student-affairs.html?tab=absences");await p.locator("[data-student-cloud]").click();
-  await p.locator('input[type="email"]').fill("test@example.test");await p.locator('input[type="password"]').fill("test-only");await p.locator('input[type="password"]').press("Enter");
+  await p.getByPlaceholder("اسم المستخدم أو البريد").fill("test@example.test");await p.locator('input[type="password"]').fill("test-only");await p.locator('input[type="password"]').press("Enter");
   const mode=p.getByLabel("نوع الدفتر");await mode.waitFor({state:"attached"});
   await mode.evaluate(el=>{for(let d=el.closest("details");d;d=d.parentElement.closest("details"))d.open=true;const panel=el.closest(".student-tab-panel");if(panel?.hidden){const i=[...panel.parentElement.querySelectorAll(":scope > .student-tab-panel")].indexOf(panel);document.querySelectorAll(".student-tabs button")[i].click();}});
   await p.getByRole("button",{name:"شهري",exact:true}).click();await p.getByLabel("تاريخ الدفتر").fill("2026-10-15");await p.getByRole("button",{name:/حفظ التعديلات/}).waitFor();await p.getByRole("button",{name:/^طالب أول 2026-10-05/}).waitFor();};

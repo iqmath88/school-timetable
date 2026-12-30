@@ -13,7 +13,7 @@ window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async()=>({api})};
  const p=await (await browser.newContext({serviceWorkers:"block",viewport:{width:820,height:1180}})).newPage();const errors=[];p.on("pageerror",e=>errors.push(e.message));
  await p.route("**/student-affairs-masar-session.js*",r=>r.fulfill({contentType:"application/javascript",body:mock}));
  await p.goto(base+"student-affairs.html?tab=absences");await p.locator("[data-student-cloud]").click();
- await p.locator('input[type="email"]').fill("test@example.test");await p.locator('input[type="password"]').fill("test-only");await p.locator('input[type="password"]').press("Enter");
+ await p.getByPlaceholder("اسم المستخدم أو البريد").fill("test@example.test");await p.locator('input[type="password"]').fill("test-only");await p.locator('input[type="password"]').press("Enter");
  await p.locator(".student-tabs button",{hasText:"الغياب"}).click();
  await p.getByText("تسجيل غياب درس لطالب",{exact:true}).click();
  const press=name=>p.getByRole("button",{name,exact:true}).click();

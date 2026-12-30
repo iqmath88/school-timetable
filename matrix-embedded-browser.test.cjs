@@ -13,7 +13,7 @@ window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async()=>({api:win
  await p.route("**/student-affairs-masar-session.js*",r=>r.fulfill({contentType:"application/javascript",body:mock}));
   await p.route("**/*",r=>r.request().url().startsWith(base)?r.fallback():r.abort());
  await p.goto(base+"index.html");await p.locator('#sideNavigation [data-nav-group="1"]').click();await p.locator("[data-student-cloud]").click();
- await p.getByPlaceholder("بريد حساب الإدارة").fill("test@example.invalid");await p.getByPlaceholder("كلمة المرور").fill("test-only");await p.locator(".student-workspace form").first().getByRole("button").click();
+ await p.getByPlaceholder("اسم المستخدم أو البريد").fill("test@example.invalid");await p.getByPlaceholder("كلمة المرور").fill("test-only");await p.locator(".student-workspace form").first().getByRole("button").click();
  await p.locator(".student-tabs button",{hasText:"الغياب"}).click();await p.getByRole("button",{name:"شهري",exact:true}).click();
  await p.getByLabel("تاريخ الدفتر").fill("2026-10-15");const cell=d=>p.getByRole("button",{name:new RegExp("^طالب أول "+d)});
  await cell("2026-10-05").click();
