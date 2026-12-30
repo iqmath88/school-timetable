@@ -20,7 +20,7 @@ export function mountRecordEditor(host,api){
   function controls(r){
     const date=el('input',{type:'date',value:r.attendance_date||''}),period=el('select'),status=el('select');
     period.append(option(0,'يوم كامل'));
-    for(let i=1;i<=Math.max(8,r.period||0);i++)period.append(option(i,'الحصة '+i));
+    for(let i=1;i<=Math.max(8,r.period||0);i++)period.append(option(i,i===r.period&&i>=9&&r.period_estimated?'حصة غير محددة':'الحصة '+i));
     period.value=String(r.period||0);
     for(const [v,t] of Object.entries(STATUS))status.append(option(v,t));
     status.value=r.status||'absent';
@@ -43,7 +43,12 @@ export function mountRecordEditor(host,api){
         const fresh=row(r);box.replaceWith(fresh);say('حُفظ التعديل: '+who(r.student_id)+' '+r.attendance_date);
       }catch(e){say('لم يُحفظ: '+e.message);save.disabled=false;}
     };
-    box.append(head,field('التاريخ',c.date),field('الحصة',c.period),field('الحالة',c.status),save);
+    const trail=el('div'),history=el('button',{type:'button',textContent:'سجل التعديلات',onclick:async()=>{
+      try{const rows=await api.attendanceAudit(r.id);
+        trail.replaceChildren(...(rows.length?rows.map(h=>el('p',{textContent:new Date(h.changed_at).toLocaleString('en-GB',{timeZone:'Asia/Baghdad'})+' — '+(h.action==='insert'?'إضافة':'تعديل: '+(STATUS[h.old_row?.status]||'')+' ← ')+' '+(STATUS[h.new_row?.status]||'')+(h.reason?' — '+h.reason:'')})):[el('p',{textContent:'لا تعديلات مسجلة منذ تفعيل سجل التدقيق'})]));
+      }catch(e){say('تعذر قراءة السجل: '+e.message);}
+    }});
+    box.append(head,field('التاريخ',c.date),field('الحصة',c.period),field('الحالة',c.status),save,...(r.id?[history,trail]:[]));
     return box;
   }
   const more=el('button',{type:'button',textContent:'عرض المزيد',hidden:true,onclick:()=>page()});

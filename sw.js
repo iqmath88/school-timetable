@@ -79,6 +79,7 @@ const FILES=[
   "integration/attendance/matrix.mjs",
   "integration/attendance/holidays.mjs",
   "integration/attendance/matrix-draft.mjs",
+  "integration/attendance/lesson-dialog.mjs",
   "integration/attendance/membership.mjs",
   "integration/attendance/lesson-entry.mjs",
   "integration/attendance/attendance-tools.mjs",
