@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const base="http://127.0.0.1:8765/";
 // The mock behaves like the database: the subject is fixed when the record is first inserted.
 const mock=`window.table={2:'رياضيات',3:'فيزياء'};window.records=[];window.batches=0;
-const api={academicYear:async()=>({id:'y',name:'2026-2027'}),listStudents:async()=>[{id:'s1',name:'علي',section_id:'A'}],managedStudents:async()=>[{id:'s1',name:'علي',section_id:'A',status:'active'}],sectionChanges:async()=>[],listSections:async()=>[{id:'A',label:'شعبة تجريبية'}],
+const api={timetableSince:async()=>'2026-11-26',academicYear:async()=>({id:'y',name:'2026-2027'}),listStudents:async()=>[{id:'s1',name:'علي',section_id:'A'}],managedStudents:async()=>[{id:'s1',name:'علي',section_id:'A',status:'active'}],sectionChanges:async()=>[],listSections:async()=>[{id:'A',label:'شعبة تجريبية'}],
  cloudWorkingDays:async()=>[1,2,3,4,5].map(d=>({day_of_week:d,is_working_day:true,periods_count:7})),attendanceRange:async()=>window.records,identity:()=>({userId:'u',school:'t',year:'2026-2027'}),
  lessonsForDate:async()=>Object.entries(window.table).map(([p,name])=>({period_number:Number(p),teacher_assignments:{subjects:{name},teachers:{full_name:'مدرس '+name}}})),
  studentHistory:async()=>window.records,
@@ -18,9 +18,9 @@ window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async()=>({api})};
  await p.getByText("تسجيل غياب درس لطالب",{exact:true}).click();
  const press=name=>p.getByRole("button",{name,exact:true}).click();
  await p.getByLabel("طالب غياب الدرس").selectOption("s1");
- await p.getByLabel("تاريخ غياب الدرس").fill("2026-10-05");
+ await p.getByLabel("تاريخ غياب الدرس").fill("2026-12-07");
  await p.getByLabel("أرقام الحصص").fill("٢");await press("عرض المادة");
- await p.getByText("الحصة 2: رياضيات — مدرس رياضيات",{exact:true}).waitFor();await p.getByText(/تؤخذ من الجدول الحالي/).waitFor();
+ await p.getByText("الحصة 2: رياضيات — مدرس رياضيات",{exact:true}).waitFor();
  assert.equal(await p.evaluate(()=>window.batches),0,"preview wrote");
  await press("حفظ غياب الدرس");await p.getByText("تم الحفظ",{exact:true}).waitFor();
  // The timetable changes afterwards: the stored record still says mathematics.
@@ -31,5 +31,8 @@ window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async()=>({api})};
  // A lesson that does not exist stops the whole entry.
  await p.getByLabel("أرقام الحصص").fill("7");await press("عرض المادة");await p.getByText(/لا توجد حصة رقم 7/).waitFor();
  assert.ok(await p.getByRole("button",{name:"حفظ غياب الدرس",exact:true}).isDisabled());
+ // Before the timetable record starts, no subject is shown or guessed.
+ await p.getByLabel("تاريخ غياب الدرس").fill("2026-10-05");await p.waitForTimeout(300);await p.getByLabel("أرقام الحصص").fill("2");await press("عرض المادة");
+ await p.getByText("الحصة 2: المادة غير موثقة",{exact:true}).waitFor();await p.getByText(/سيُحفظ الغياب دون مادة/).waitFor();
  assert.deepEqual(errors,[]);console.log(engine.name()+" single lesson entry passed");
 }finally{await browser.close();}}})().catch(e=>{console.error(e.message);process.exit(1)});
