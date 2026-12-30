@@ -373,7 +373,8 @@ async function findMarksAccess(){
 function offerMarks(button){
  const booted=()=>['ready','degraded'].includes(window.__nippurBoot?.phase);
  if(window.__nippurBoot&&!booted()){window.addEventListener('nippur:boot',function again(){if(!booted())return;window.removeEventListener('nippur:boot',again);const later=document.getElementById('homeMarks');if(later)offerMarks(later);});return;}
- findMarksAccess().then(access=>{if(!access||!button.isConnected)return;marksAccess=access;button.style.display='';button.onclick=()=>{page='marks';render();window.scrollTo({top:0,behavior:'smooth'})};}).catch(()=>{/* no access: the button stays hidden */});
+ // An administrator finds the register inside student affairs; this button is for teachers.
+ findMarksAccess().then(access=>{if(!access||access.admin||!button.isConnected)return;marksAccess=access;button.style.display='';button.onclick=()=>{page='marks';render();window.scrollTo({top:0,behavior:'smooth'})};}).catch(()=>{/* no access: the button stays hidden */});
 }
 function marksHome(){
  const host=document.getElementById('workspace'),session=window.NippurMasarSession?.get();
