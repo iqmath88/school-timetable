@@ -71,3 +71,32 @@ for i in range(100):
 print("PASS 100 simultaneous rounds, no deadlock")
 reset(); overlap(rows((A,0,"absent")), rows((A,1,"absent"))); assert count() == 2
 print("NOTE daily and lesson absence for the same day are both accepted")
+
+# Expected value: the real migration file replaces the function above.
+with psycopg.connect(URL, autocommit=True) as c: c.execute(open(os.path.join(os.path.dirname(__file__), "..", "NIPPUR_ATTENDANCE_CONFLICT.sql")).read())
+def seen(*items):
+    import json
+    return json.dumps([{"student_id": s, "attendance_date": "2026-10-04", "period": p, "status": st, "expected": old} for s, p, st, old in items])
+def refused(payload):
+    try:
+        with psycopg.connect(URL) as c: c.execute(CALL, (payload,))
+    except psycopg.errors.RaiseException as e: return "ATTENDANCE_CONFLICT" in str(e)
+    return False
+def statuses():
+    with psycopg.connect(URL) as c: return sorted(r[0] for r in c.execute("select status from public.nippur_attendance"))
+reset()
+with psycopg.connect(URL) as c: c.execute(CALL, (seen((A,1,"absent","")),))
+assert refused(seen((B,1,"absent",""), (A,1,"excused",""))); assert statuses() == ["absent"]; print("PASS stale value refuses the whole batch")
+with psycopg.connect(URL) as c: c.execute(CALL, (seen((A,1,"excused","absent")),))
+assert statuses() == ["excused"]; print("PASS correct expected value saves")
+with psycopg.connect(URL) as c: c.execute(CALL, (seen((A,1,"excused","absent")),))
+print("PASS repeating an applied change is accepted")
+reset()
+with psycopg.connect(URL) as one, psycopg.connect(URL) as two:
+    one.execute(CALL, (seen((A,1,"absent","")),)); errors = []
+    def go():
+        try: two.execute(CALL, (seen((A,1,"excused","")),)); two.commit()
+        except Exception as e: errors.append(e); two.rollback()
+    t = threading.Thread(target=go); t.start(); time.sleep(0.7); one.commit(); t.join(10)
+    assert errors and "ATTENDANCE_CONFLICT" in str(errors[0])
+assert statuses() == ["absent"]; print("PASS two devices at once: second is refused")
