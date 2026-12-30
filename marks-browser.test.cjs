@@ -8,15 +8,15 @@ await p.evaluate(async()=>{
   const {mountMarks}=await import("/integration/marks/marks.mjs"),{createMarksData}=await import("/integration/marks/marks-data.mjs");
   const subjects=["الأحياء","الرياضيات","الفيزياء"].map((name,i)=>({id:"s"+i,name}));
   const store={};window.saved=[];window.conflict=false;
-  window.settings={id:1,third_round:false,individual_min:90,general_average:85,general_min:75,retake_limit:3,excluded_subjects:[]};
+  const base={third_round:false,individual_min:90,general_average:85,general_min:75,retake_limit:3,excluded_subjects:[]};window.settings={1:{id:1,...base},5:{id:5,...base}};
   const request=async(path,method="GET",data)=>{
     if(path.includes("rpc/nippur_save_marks")){if(window.conflict){window.conflict=false;throw Error("MARKS_CONFLICT");}window.saved.push(data);
       for(const r of data.p_rows)store[r.student_id+data.p_subject]={...r,subject_id:data.p_subject,revision:r.revision+1};return {saved:data.p_rows.length};}
-    if(method==="PATCH"){Object.assign(window.settings,data);return null;}
+    if(method==="PATCH"){Object.assign(window.settings[/id=eq\.(\d)/.exec(path)[1]],data);return null;}
     if(path.includes("academic_years"))return [{id:"y",name:"2026-2027"}];
-    if(path.includes("sections"))return [{id:"c1",name:"أ",academic_year_id:"y",grades:{name:"الأول المتوسط",level:1}}];
-    if(path.includes("teacher_assignments"))return subjects.map(s=>({section_id:"c1",subject_id:s.id}));
-    if(path.includes("nippur_marks_settings"))return [window.settings];
+    if(path.includes("sections"))return [{id:"c1",name:"أ",academic_year_id:"y",grades:{name:"الأول المتوسط",level:1}},{id:"c5",name:"أ",academic_year_id:"y",grades:{name:"الخامس العلمي",level:5}}];
+    if(path.includes("teacher_assignments"))return [...subjects.slice(0,2).map(s=>({section_id:"c1",subject_id:s.id})),...subjects.slice(1).map(s=>({section_id:"c5",subject_id:s.id}))];
+    if(path.includes("nippur_marks_settings"))return Object.values(window.settings);
     if(path.includes("subjects"))return subjects;
     if(path.includes("students"))return [{id:"a",full_name:"طالب تجريبي أول",student_code:"T1"},{id:"b",full_name:"طالب تجريبي ثان",student_code:"T2"}];
     const subject=/subject_id=eq\.(\w+)/.exec(path)?.[1];return Object.values(store).filter(r=>!subject||r.subject_id===subject);
@@ -35,8 +35,14 @@ let [sent]=await p.evaluate(()=>window.saved);assert.equal(sent.p_rows.length,1)
 assert.equal(await field("m11").inputValue(),"75");
 await p.evaluate(()=>window.conflict=true);await field("m12").fill("90");await p.getByRole("button",{name:"حفظ الدرجات"}).tap();await p.getByText("غيّر مستخدم آخر",{exact:false}).waitFor();
 assert.equal(await field("m12").inputValue(),"80");
-await p.getByText("إعدادات الدرجات والإعفاء").tap();await p.getByLabel("تفعيل الدور الثالث").check();await p.getByLabel("أقصى عدد لمواد الإكمال",{exact:false}).fill("2");await p.getByRole("button",{name:"حفظ إعدادات الدرجات"}).tap();await p.getByText("حُفظت الإعدادات").waitFor();
-await p.locator('[data-field="third_round"]').first().waitFor();assert.equal(await p.evaluate(()=>window.settings.retake_limit),2);
+await p.getByText("إعدادات الدرجات والإعفاء").tap();await p.getByLabel("تفعيل الدور الثالث").check();await p.getByLabel("أقصى عدد لمواد الإكمال",{exact:false}).fill("2");await p.getByRole("button",{name:"حفظ إعدادات هذه المرحلة"}).tap();await p.getByText("حُفظت إعدادات الأول المتوسط").waitFor();
+await p.locator('[data-field="third_round"]').first().waitFor();assert.deepEqual(await p.evaluate(()=>[window.settings[1].retake_limit,window.settings[1].third_round,window.settings[5].retake_limit,window.settings[5].third_round]),[2,true,3,false]);
+// Each stage lists its own subjects and keeps its own rules.
+const subjectBoxes=async()=>(await p.locator("details label:has(input[value])").allTextContents()).map(t=>t.trim());
+assert.deepEqual(await subjectBoxes(),["الأحياء","الرياضيات"]);
+await p.getByLabel("مرحلة الإعدادات").selectOption("5");assert.deepEqual(await subjectBoxes(),["الرياضيات","الفيزياء"]);
+assert.equal(await p.getByLabel("تفعيل الدور الثالث").isChecked(),false);
+await p.getByLabel("مرحلة الإعدادات").selectOption("1");
 await p.getByText("بطاقات نتائج الطلبة").tap();
 for(const scope of ["section","stage"]){
   await p.getByLabel("نطاق التصدير").selectOption(scope);await p.getByRole("button",{name:"إنشاء بطاقات النتائج PDF"}).tap();await p.getByText("جاهزة: 2 بطاقة").waitFor();

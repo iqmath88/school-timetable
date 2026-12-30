@@ -1,5 +1,5 @@
 // The mark register screen: entry by section and subject, result cards and rules.
-import {FIELDS,DEFAULTS,parseMark,subjectResult} from './marks-core.mjs';
+import {FIELDS,DEFAULTS,parseMark,subjectResult,exemptionLevel} from './marks-core.mjs';
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n;};
 const LABELS={m11:'ف1 ش1',m12:'ف1 ش2',mid:'نصف السنة',m21:'ف2 ش1',m22:'ف2 ش2',final_exam:'الامتحان النهائي',second_round:'الدور الثاني',third_round:'الدور الثالث'};
 const COLUMNS=['m11','m12','term1','mid','m21','m22','term2','annual','final_exam','final','second_round','third_round','state'];
@@ -20,18 +20,17 @@ export async function mountMarks(host,data,{admin=false,school='',principal=''}=
   const save=el('button',{type:'button',textContent:'حفظ الدرجات',disabled:true});
   host.replaceChildren(el('style',{textContent:CSS}),status);
   status.textContent='جارٍ التحميل…';
-  let ctx,rows=[],busy=false,shownSection='',shownSubject='';
+  let ctx,rules,rows=[],busy=false,shownSection='',shownSubject='';
   try{ctx=await data.context();}catch(e){status.textContent='تعذر تحميل سجل الدرجات: '+e.message;return;}
-  const settings={...DEFAULTS,...ctx.settings};
+  const settingsFor=level=>({...DEFAULTS,...ctx.settings[level]});
   if(!ctx.sections.length){status.textContent='لا توجد شعب أو مواد مسندة إليك.';return;}
   const dirty=()=>rows.some(r=>r.changed());
   const fill=(select,items)=>select.replaceChildren(...items.map(i=>new Option(i.label||i.name,i.id)));
   fill(sectionSelect,ctx.sections);
   const section=()=>ctx.sections.find(s=>s.id===sectionSelect.value);
-  const fields=()=>FIELDS.filter(f=>f!=='third_round'||settings.third_round);
 
   async function load(){
-    const s=section(),subjectId=subjectSelect.value;shownSection=s.id;shownSubject=subjectId;
+    const s=section(),subjectId=subjectSelect.value,settings=settingsFor(s.level);shownSection=s.id;shownSubject=subjectId;
     rows=[];wrap.replaceChildren();save.disabled=true;status.textContent='جارٍ التحميل…';
     try{
       const students=await data.students(s.id),marks=await data.marks(ctx.year.id,students.map(x=>x.id),subjectId);
@@ -71,7 +70,7 @@ export async function mountMarks(host,data,{admin=false,school='',principal=''}=
     if(sectionChanged)fill(subjectSelect,section().subjects);
     load();
   }
-  sectionSelect.onchange=()=>choose(true);subjectSelect.onchange=()=>choose(false);
+  sectionSelect.onchange=()=>{choose(true);rules?.show(section().level);};subjectSelect.onchange=()=>choose(false);
   save.onclick=async()=>{
     if(busy)return;
     if(rows.some(r=>r.invalid())){status.textContent='صحّح الخانات المحددة بالأحمر: الدرجة عدد صحيح من 0 إلى 100.';return;}
@@ -85,12 +84,12 @@ export async function mountMarks(host,data,{admin=false,school='',principal=''}=
   addEventListener('beforeunload',e=>{if(host.isConnected&&dirty())e.preventDefault();});
 
   host.append(el('div',{className:'bar'},sectionSelect,subjectSelect,save),wrap);
-  if(admin)host.append(cardsPanel(data,ctx,settings,{school,principal,section}),settingsPanel(data,ctx,settings,load));
+  if(admin){rules=settingsPanel(data,ctx,settingsFor,load);host.append(cardsPanel(data,ctx,settingsFor,{school,principal,section}),rules.element);}
   fill(subjectSelect,section().subjects);
   await load();
 }
 
-function cardsPanel(data,ctx,settings,{school,principal,section}){
+function cardsPanel(data,ctx,settingsFor,{school,principal,section}){
   const scope=el('select'),student=el('select',{hidden:true}),status=el('p'),link=el('a',{hidden:true,textContent:'حفظ ملف البطاقات'});
   status.setAttribute('role','status');scope.setAttribute('aria-label','نطاق التصدير');student.setAttribute('aria-label','الطالب');
   scope.append(new Option('الشعبة المختارة','section'),new Option('طالب واحد من الشعبة المختارة','student'),new Option('المرحلة كلها','stage'));
@@ -111,7 +110,7 @@ function cardsPanel(data,ctx,settings,{school,principal,section}){
       }
       if(!cards.length)throw Error('لا يوجد طلبة');
       const {renderCards}=await import('./cards.mjs');
-      const blob=await renderCards(cards,{settings,year:ctx.year.name,school:schoolInput.value.trim(),principal:principalInput.value.trim(),progress:n=>{status.textContent='جارٍ رسم البطاقة '+n+' من '+cards.length;}});
+      const blob=await renderCards(cards,{settings:settingsFor(s.level),year:ctx.year.name,school:schoolInput.value.trim(),principal:principalInput.value.trim(),progress:n=>{status.textContent='جارٍ رسم البطاقة '+n+' من '+cards.length;}});
       if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);
       link.href=url;link.download='نتائج-'+(scope.value==='stage'?s.stage:scope.value==='student'?cards[0].student.full_name:s.label).replace(/[^\p{L}\p{N}]+/gu,'-')+'.pdf';link.hidden=false;
       status.textContent='جاهزة: '+cards.length+' بطاقة';
@@ -124,28 +123,37 @@ function cardsPanel(data,ctx,settings,{school,principal,section}){
     el('div',{className:'bar'},scope,student,make),status,link);
 }
 
-function settingsPanel(data,ctx,settings,reload){
-  const status=el('p');status.setAttribute('role','status');
-  const third=el('input',{type:'checkbox',checked:!!settings.third_round});
-  const number=key=>el('input',{type:'number',min:50,max:100,value:settings[key]});
-  const individual=number('individual_min'),average=number('general_average'),minimum=number('general_min');
-  const limit=el('input',{type:'number',min:0,max:12,value:settings.retake_limit});
-  const excluded=new Set(settings.excluded_subjects||[]);
-  const used=new Set(ctx.sections.flatMap(s=>s.subjects.map(x=>x.id)));
-  const boxes=ctx.subjects.filter(s=>used.has(s.id)).map(s=>{const box=el('input',{type:'checkbox',checked:excluded.has(s.id),value:s.id});return el('label',{},box,' '+s.name);});
-  const save=el('button',{type:'button',textContent:'حفظ إعدادات الدرجات',onclick:async()=>{
-    const next={third_round:third.checked,individual_min:Number(individual.value),general_average:Number(average.value),general_min:Number(minimum.value),retake_limit:limit.value===''?NaN:Number(limit.value),
-      excluded_subjects:boxes.map(l=>l.querySelector('input')).filter(b=>b.checked).map(b=>b.value)};
-    if([next.individual_min,next.general_average,next.general_min].some(v=>!Number.isInteger(v)||v<50||v>100)){status.textContent='حدود الإعفاء أعداد صحيحة من 50 إلى 100';return;}
-    if(!Number.isInteger(next.retake_limit)||next.retake_limit<0||next.retake_limit>12){status.textContent='أقصى عدد لمواد الإكمال من 0 إلى 12';return;}
-    save.disabled=true;
-    try{await data.saveSettings(next);Object.assign(settings,next);status.textContent='حُفظت الإعدادات';await reload();}
-    catch(e){status.textContent='لم تُحفظ الإعدادات: '+e.message;}
-    finally{save.disabled=false;}
-  }});
-  return el('details',{},el('summary',{textContent:'إعدادات الدرجات والإعفاء'}),
-    el('div',{className:'bar'},el('label',{},third,' تفعيل الدور الثالث')),
-    el('div',{className:'bar'},el('label',{},'الإعفاء الفردي: سعي المادة ',individual),el('label',{},'الإعفاء العام: المعدل ',average),el('label',{},'وأقل مادة ',minimum)),
-    el('div',{className:'bar'},el('label',{},'أقصى عدد لمواد الإكمال (أكثر منه يعني راسباً) ',limit)),
-    el('p',{textContent:'مواد لا تدخل في النتيجة ولا في الإعفاء العام:'}),el('div',{className:'bar'},...boxes),save,status);
+function settingsPanel(data,ctx,settingsFor,reload){
+  const status=el('p'),stage=el('select'),body=el('div');status.setAttribute('role','status');stage.setAttribute('aria-label','مرحلة الإعدادات');
+  const levels=[...new Map(ctx.sections.map(s=>[s.level,s.stage]))];
+  stage.append(...levels.map(([level,name])=>new Option(name,level)));
+  function show(level){
+    stage.value=String(level);status.textContent='';
+    const settings=settingsFor(level),exempting=exemptionLevel(level);
+    const third=el('input',{type:'checkbox',checked:!!settings.third_round});
+    const number=(key,min,max)=>el('input',{type:'number',min,max,value:settings[key]});
+    const individual=number('individual_min',50,100),average=number('general_average',50,100),minimum=number('general_min',50,100),limit=number('retake_limit',0,12);
+    const excluded=new Set(settings.excluded_subjects||[]);
+    const taught=new Set(ctx.sections.filter(s=>s.level===Number(level)).flatMap(s=>s.subjects.map(x=>x.id)));
+    const boxes=ctx.subjects.filter(s=>taught.has(s.id)).map(s=>{const box=el('input',{type:'checkbox',checked:excluded.has(s.id),value:s.id});return el('label',{},box,' '+s.name);});
+    const save=el('button',{type:'button',textContent:'حفظ إعدادات هذه المرحلة',onclick:async()=>{
+      const next={third_round:third.checked,individual_min:Number(individual.value),general_average:Number(average.value),general_min:Number(minimum.value),retake_limit:limit.value===''?NaN:Number(limit.value),
+        excluded_subjects:boxes.map(l=>l.querySelector('input')).filter(b=>b.checked).map(b=>b.value)};
+      if([next.individual_min,next.general_average,next.general_min].some(v=>!Number.isInteger(v)||v<50||v>100)){status.textContent='حدود الإعفاء أعداد صحيحة من 50 إلى 100';return;}
+      if(!Number.isInteger(next.retake_limit)||next.retake_limit<0||next.retake_limit>12){status.textContent='أقصى عدد لمواد الإكمال من 0 إلى 12';return;}
+      save.disabled=true;
+      try{await data.saveSettings(level,next);ctx.settings[level]={...ctx.settings[level],...next,id:Number(level)};await reload();status.textContent='حُفظت إعدادات '+stage.selectedOptions[0].textContent;}
+      catch(e){status.textContent='لم تُحفظ الإعدادات: '+e.message;}
+      finally{save.disabled=false;}
+    }});
+    body.replaceChildren(
+      el('div',{className:'bar'},el('label',{},third,' تفعيل الدور الثالث')),
+      exempting?el('div',{className:'bar'},el('label',{},'الإعفاء الفردي: سعي المادة ',individual),el('label',{},'الإعفاء العام: المعدل ',average),el('label',{},'وأقل مادة ',minimum))
+        :el('p',{textContent:'مرحلة منتهية: لا إعفاء فيها.'}),
+      el('div',{className:'bar'},el('label',{},'أقصى عدد لمواد الإكمال (أكثر منه يعني راسباً) ',limit)),
+      el('p',{textContent:'مواد هذه المرحلة التي لا تدخل في النتيجة ولا في الإعفاء العام:'}),el('div',{className:'bar'},...boxes),save);
+  }
+  stage.onchange=()=>show(stage.value);
+  show(ctx.sections[0].level);
+  return {show,element:el('details',{},el('summary',{textContent:'إعدادات الدرجات والإعفاء لكل مرحلة'}),el('div',{className:'bar'},el('label',{},'المرحلة ',stage)),body,status)};
 }

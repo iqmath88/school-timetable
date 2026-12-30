@@ -8,14 +8,15 @@ export function createMarksData(request){
       all('/rest/v1/sections?select=id,name,academic_year_id,grades(name,level)&is_active=eq.true&order=id'),
       all('/rest/v1/subjects?select=id,name&order=name,id'),
       all('/rest/v1/teacher_assignments?select=section_id,subject_id&status=eq.active&order=id'),
-      request('/rest/v1/nippur_marks_settings?select=*&id=eq.1')]);
+      request('/rest/v1/nippur_marks_settings?select=*&order=id')]);
     if(years?.length!==1)throw Error('يجب أن يكون في القاعدة عام دراسي فعال واحد');
     const year=years[0],names=new Map(subjects.map(s=>[s.id,s.name])),taught=new Map();
     for(const a of assignments){if(!taught.has(a.section_id))taught.set(a.section_id,new Set());taught.get(a.section_id).add(a.subject_id);}
     const list=sections.filter(s=>s.academic_year_id===year.id&&taught.has(s.id)).map(s=>({id:s.id,stage:s.grades.name,level:s.grades.level,name:s.name,label:s.grades.name+' — '+s.name,
       subjects:[...taught.get(s.id)].filter(id=>names.has(id)).map(id=>({id,name:names.get(id)})).sort((a,b)=>a.name.localeCompare(b.name,'ar'))}))
       .sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name,'ar'));
-    return {year,sections:list,subjects,settings:settings?.[0]||null};
+    // Settings are kept per stage; the row id is the stage level.
+    return {year,sections:list,subjects,settings:Object.fromEntries((settings||[]).map(r=>[r.id,r]))};
   }
   const students=sectionId=>all('/rest/v1/students?select=id,full_name,student_code&status=eq.active&section_id=eq.'+sectionId+'&order=full_name,id');
   // Returns {studentId: {subjectId: row}}.
@@ -28,6 +29,6 @@ export function createMarksData(request){
     return out;
   }
   const save=(sectionId,subjectId,rows)=>request('/rest/v1/rpc/nippur_save_marks','POST',{p_section:sectionId,p_subject:subjectId,p_rows:rows});
-  const saveSettings=patch=>request('/rest/v1/nippur_marks_settings?id=eq.1','PATCH',{...patch,updated_at:new Date().toISOString()});
+  const saveSettings=(level,patch)=>request('/rest/v1/nippur_marks_settings?id=eq.'+Number(level),'PATCH',{...patch,updated_at:new Date().toISOString()});
   return {context,students,marks,save,saveSettings};
 }
