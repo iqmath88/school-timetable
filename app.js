@@ -241,6 +241,7 @@ function centralReadOnly(pageName){
  const panel=document.createElement('section');panel.className='card';const title=document.createElement('h3');title.textContent='بيانات المدرسة المركزية — قراءة فقط';const status=document.createElement('p');status.textContent='جارٍ تحميل البيانات المركزية…';panel.append(title,status);host.prepend(panel);
  if(!session){status.textContent='سجل الدخول في شؤون الطلبة ثم عد إلى هذه الصفحة لاسترجاع الجدول المركزي.';return;}
  const api=session.api;
+ if(['teacherHome','teachers','assignments','timetableHome'].includes(pageName)){const replaceHost=document.createElement('div');panel.append(replaceHost);import('./integration/timetable/replace-teacher.mjs').then(m=>m.mountReplaceTeacher(replaceHost,{api,getLocal:()=>db,saveLocal:change=>{const next=change(db);if(!next||!preserveTimetable('قبل استبدال مدرس'))return false;const previous=db;db=next;if(!save()){db=previous;return false;}return true;}})).catch(e=>{replaceHost.textContent='تعذر فتح أداة استبدال المدرس: '+e.message;});}
  Promise.all([api.integrationCatalog(),api.listSections(),api.cloudTimetable(),api.cloudWeeklyRules(),api.cloudWorkingDays()]).then(([catalog,sections,lessons,rules,days])=>{
  if(!panel.isConnected||window.NippurMasarSession.get()!==session)return;
  const teachers=new Map(catalog.teachers.map(x=>[x.id,x.full_name])),subjects=new Map(catalog.subjects.map(x=>[x.id,x.name])),secs=new Map(sections.map(x=>[x.id,x.label])),assignments=new Map(catalog.assignments.map(x=>[x.id,x])),weekly=new Map(rules.map(x=>[x.assignment_id,x.weekly_periods]));
