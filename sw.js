@@ -83,6 +83,7 @@ const FILES=[
   "integration/attendance/lesson-entry.mjs",
   "integration/attendance/attendance-tools.mjs",
   "integration/attendance/record-editor.mjs",
+  "integration/attendance/warning-report.mjs",
   "student-affairs-rollover.js",
   "report-pdf-core.js",
   "report-pdf-renderer.js",
