@@ -1,5 +1,6 @@
 -- nippur_save_attendance: optional per-row "expected" = status the user saw ('' for no record).
 -- If another device changed it meanwhile, the whole batch is rolled back. Rows without the key behave as before.
+-- Applied to production on 2026-12-30 as migration nippur_attendance_conflict_check.
 -- Rollback: re-create the function without the "expected" block. No data or schema change.
 create or replace function public.nippur_save_attendance(p_rows jsonb)
 returns setof public.nippur_attendance language plpgsql set search_path to '' as $function$
