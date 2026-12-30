@@ -20,3 +20,14 @@ if(admin||shared){await button.click();await p.getByText("الحسابات (1)")
 assert.deepEqual(errors,[]);await p.close();}
 console.log(engine.name()+" accounts button on home passed");
 }finally{await browser.close();}}})().catch(e=>{console.error(e.message);process.exit(1)});
+
+// A teacher sees the mark register button, not the accounts one.
+process.on("beforeExit",async function teacher(){process.removeListener("beforeExit",teacher);
+const browser=await chromium.launch();try{const p=await browser.newPage({serviceWorkers:"block"});const errors=[];p.on("pageerror",e=>errors.push(e.message));
+await p.route("**/*",r=>r.request().url().startsWith(base)?r.continue():r.abort());
+await p.route(/\/cloud\.js(?:\?|$)/,r=>r.fulfill({contentType:"application/javascript",body:"window.NippurCloudAccount={summary:()=>({configured:true,signedIn:true}),open:()=>{},studentSession:async()=>{throw Error('حساب إدارة فعال مطلوب')},marksSession:async()=>({admin:false,request:async path=>path.includes('academic_years')?[{id:'y',name:'2026-2027'}]:[]})};"}));
+await p.goto(base+"index.html");const marks=p.locator("#homeMarks");await marks.waitFor();
+assert.equal(await p.locator("#homeAccounts").isVisible(),false);
+await marks.click();await p.getByText("لا توجد شعب أو مواد مسندة إليك.").waitFor();
+assert.deepEqual(errors,[]);console.log("chromium teacher mark register button passed");
+}catch(e){console.error(e.message);process.exitCode=1;}finally{await browser.close();}});
