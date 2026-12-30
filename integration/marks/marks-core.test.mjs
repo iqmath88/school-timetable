@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';
-import {mean,parseMark,averages,subjectResult,studentResult,resultText,DEFAULTS} from './marks-core.mjs';
+import {mean,parseMark,averages,orderSubjects,subjectResult,studentResult,resultText,DEFAULTS} from './marks-core.mjs';
 const base={m11:75,m12:80,mid:70,m21:65,m22:68};
 test('every average is a whole number, half rounds up',()=>{
   assert.equal(mean(75,80),78);assert.equal(mean(65,68),67);assert.equal(mean(1,null),null);assert.equal(mean(0,0),0);
@@ -41,4 +41,10 @@ test('failing more subjects than the limit fails the year, with no later round',
   assert.equal(studentResult(subjects,marks(4),{level:1,settings:{...DEFAULTS,retake_limit:4}}).state,'pass');
   // Already over the limit even while another subject is still unmarked.
   assert.equal(studentResult([...subjects,{id:'z',name:'z'}],marks(4),{level:1}).state,'fail');
+});
+test('subjects follow the usual order until the school arranges its own',()=>{
+  const s=['الرياضه','الاحياء','اللغة العربية','التربية الاسلامية','الرياضيات'].map(name=>({id:name,name}));
+  assert.deepEqual(orderSubjects(s).map(x=>x.name),['التربية الاسلامية','اللغة العربية','الرياضيات','الاحياء','الرياضه']);
+  assert.deepEqual(orderSubjects(s,['الرياضه','الاحياء']).map(x=>x.name),['الرياضه','الاحياء','التربية الاسلامية','اللغة العربية','الرياضيات']);
+  assert.deepEqual(studentResult(s,{},{level:1,settings:{...DEFAULTS,subject_order:['الرياضيات']}}).rows.map(r=>r.subject.name)[0],'الرياضيات');
 });
