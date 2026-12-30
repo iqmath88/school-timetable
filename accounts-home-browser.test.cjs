@@ -12,7 +12,7 @@ if(shared)await p.route(/student-affairs-masar-session\.js(?:\?|$)/,r=>r.fulfill
 await p.goto(base+"index.html");const button=p.locator("#homeAccounts");await button.waitFor({state:"attached"});
 await p.waitForFunction(()=>window.__nippurBoot?.phase==="ready");
 if(shared)await button.waitFor();
-assert.equal(await button.isVisible(),admin||shared);
+assert.equal(await button.isVisible(),admin||shared);assert.equal(await p.locator("#homeMarks").isVisible(),false);
 if(admin||shared){await button.click();await p.getByText("الحسابات (1)").waitFor();
   // A repaint keeps the same screen, and with it any password still shown.
   await p.evaluate(()=>{document.querySelector("[data-accounts]").dataset.kept="1";render();});
