@@ -129,13 +129,15 @@ function settingsPanel(data,ctx,settings,reload){
   const third=el('input',{type:'checkbox',checked:!!settings.third_round});
   const number=key=>el('input',{type:'number',min:50,max:100,value:settings[key]});
   const individual=number('individual_min'),average=number('general_average'),minimum=number('general_min');
+  const limit=el('input',{type:'number',min:0,max:12,value:settings.retake_limit});
   const excluded=new Set(settings.excluded_subjects||[]);
   const used=new Set(ctx.sections.flatMap(s=>s.subjects.map(x=>x.id)));
   const boxes=ctx.subjects.filter(s=>used.has(s.id)).map(s=>{const box=el('input',{type:'checkbox',checked:excluded.has(s.id),value:s.id});return el('label',{},box,' '+s.name);});
   const save=el('button',{type:'button',textContent:'حفظ إعدادات الدرجات',onclick:async()=>{
-    const next={third_round:third.checked,individual_min:Number(individual.value),general_average:Number(average.value),general_min:Number(minimum.value),
+    const next={third_round:third.checked,individual_min:Number(individual.value),general_average:Number(average.value),general_min:Number(minimum.value),retake_limit:limit.value===''?NaN:Number(limit.value),
       excluded_subjects:boxes.map(l=>l.querySelector('input')).filter(b=>b.checked).map(b=>b.value)};
     if([next.individual_min,next.general_average,next.general_min].some(v=>!Number.isInteger(v)||v<50||v>100)){status.textContent='حدود الإعفاء أعداد صحيحة من 50 إلى 100';return;}
+    if(!Number.isInteger(next.retake_limit)||next.retake_limit<0||next.retake_limit>12){status.textContent='أقصى عدد لمواد الإكمال من 0 إلى 12';return;}
     save.disabled=true;
     try{await data.saveSettings(next);Object.assign(settings,next);status.textContent='حُفظت الإعدادات';await reload();}
     catch(e){status.textContent='لم تُحفظ الإعدادات: '+e.message;}
@@ -144,5 +146,6 @@ function settingsPanel(data,ctx,settings,reload){
   return el('details',{},el('summary',{textContent:'إعدادات الدرجات والإعفاء'}),
     el('div',{className:'bar'},el('label',{},third,' تفعيل الدور الثالث')),
     el('div',{className:'bar'},el('label',{},'الإعفاء الفردي: سعي المادة ',individual),el('label',{},'الإعفاء العام: المعدل ',average),el('label',{},'وأقل مادة ',minimum)),
+    el('div',{className:'bar'},el('label',{},'أقصى عدد لمواد الإكمال (أكثر منه يعني راسباً) ',limit)),
     el('p',{textContent:'مواد لا تدخل في النتيجة ولا في الإعفاء العام:'}),el('div',{className:'bar'},...boxes),save,status);
 }

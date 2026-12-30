@@ -8,7 +8,7 @@ await p.evaluate(async()=>{
   const {mountMarks}=await import("/integration/marks/marks.mjs"),{createMarksData}=await import("/integration/marks/marks-data.mjs");
   const subjects=["الأحياء","الرياضيات","الفيزياء"].map((name,i)=>({id:"s"+i,name}));
   const store={};window.saved=[];window.conflict=false;
-  window.settings={id:1,third_round:false,individual_min:90,general_average:85,general_min:75,excluded_subjects:[]};
+  window.settings={id:1,third_round:false,individual_min:90,general_average:85,general_min:75,retake_limit:3,excluded_subjects:[]};
   const request=async(path,method="GET",data)=>{
     if(path.includes("rpc/nippur_save_marks")){if(window.conflict){window.conflict=false;throw Error("MARKS_CONFLICT");}window.saved.push(data);
       for(const r of data.p_rows)store[r.student_id+data.p_subject]={...r,subject_id:data.p_subject,revision:r.revision+1};return {saved:data.p_rows.length};}
@@ -35,8 +35,8 @@ let [sent]=await p.evaluate(()=>window.saved);assert.equal(sent.p_rows.length,1)
 assert.equal(await field("m11").inputValue(),"75");
 await p.evaluate(()=>window.conflict=true);await field("m12").fill("90");await p.getByRole("button",{name:"حفظ الدرجات"}).tap();await p.getByText("غيّر مستخدم آخر",{exact:false}).waitFor();
 assert.equal(await field("m12").inputValue(),"80");
-await p.getByText("إعدادات الدرجات والإعفاء").tap();await p.getByLabel("تفعيل الدور الثالث").check();await p.getByRole("button",{name:"حفظ إعدادات الدرجات"}).tap();await p.getByText("حُفظت الإعدادات").waitFor();
-await p.locator('[data-field="third_round"]').first().waitFor();
+await p.getByText("إعدادات الدرجات والإعفاء").tap();await p.getByLabel("تفعيل الدور الثالث").check();await p.getByLabel("أقصى عدد لمواد الإكمال",{exact:false}).fill("2");await p.getByRole("button",{name:"حفظ إعدادات الدرجات"}).tap();await p.getByText("حُفظت الإعدادات").waitFor();
+await p.locator('[data-field="third_round"]').first().waitFor();assert.equal(await p.evaluate(()=>window.settings.retake_limit),2);
 await p.getByText("بطاقات نتائج الطلبة").tap();
 for(const scope of ["section","stage"]){
   await p.getByLabel("نطاق التصدير").selectOption(scope);await p.getByRole("button",{name:"إنشاء بطاقات النتائج PDF"}).tap();await p.getByText("جاهزة: 2 بطاقة").waitFor();
