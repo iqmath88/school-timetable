@@ -25,9 +25,9 @@ const mock="window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async(
   assert.ok(await page.locator("[data-student-cloud]").isEnabled());assert.equal(retries,1);
   await page.locator("[data-student-cloud]").click();await page.getByText("تعذر تحميل الوحدة. حاول الدخول مجدداً أو افتح الصفحة المستقلة.",{exact:true}).waitFor();assert.equal(retries,2);
  }else{
-  await page.getByPlaceholder("بريد حساب الإدارة").waitFor();
+  await page.getByPlaceholder("اسم المستخدم أو البريد").waitFor();
   assert.equal(await page.locator(".student-workspace").count(),1);assert.equal(retries,1);
-  await page.getByPlaceholder("بريد حساب الإدارة").fill("test@example.invalid");
+  await page.getByPlaceholder("اسم المستخدم أو البريد").fill("test@example.invalid");
   await page.getByPlaceholder("كلمة المرور").fill("test-only-password");
   await page.locator(".student-workspace form").first().getByRole("button").click();
   await page.locator(".student-tabs").waitFor();

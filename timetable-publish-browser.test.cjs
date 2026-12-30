@@ -16,7 +16,7 @@ window.NippurMasarSession={get:()=>null,logout:()=>{},connect:async()=>({api})};
   await p.route("**/student-affairs-masar-session.js*",r=>r.fulfill({contentType:"application/javascript",body:mock}));
   await p.route("**/student-affairs-sections.js*",r=>r.fulfill({contentType:"application/javascript",body:""}));
   await p.goto(base+"student-affairs.html?tab=integration"+query);await p.locator("[data-student-cloud]").click();
-  await p.locator('input[type="email"]').fill("test@example.test");await p.locator('input[type="password"]').fill("test-only");await p.locator('input[type="password"]').press("Enter");
+  await p.getByPlaceholder("اسم المستخدم أو البريد").fill("test@example.test");await p.locator('input[type="password"]').fill("test-only");await p.locator('input[type="password"]').press("Enter");
   const title=p.getByText("مقارنة الجدول المحلي والسحابي",{exact:true});await title.waitFor({state:"attached"});
   await title.evaluate(el=>{for(let d=el.closest("details");d;d=d.parentElement.closest("details"))d.open=true;const panel=el.closest(".student-tab-panel");if(panel?.hidden){const i=[...panel.parentElement.querySelectorAll(":scope > .student-tab-panel")].indexOf(panel);document.querySelectorAll(".student-tabs button")[i].click();}});
   const press=name=>p.getByRole("button",{name,exact:true}).click();

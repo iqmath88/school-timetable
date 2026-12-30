@@ -8,6 +8,8 @@ async function connect(config,email,password){
  if(!key.startsWith("sb_publishable_")){let payload;try{payload=JSON.parse(atob(key.split(".")[1].replace(/-/g,"+").replace(/_/g,"/")));}catch{throw Error("مفتاح غير صالح");}if(payload.role!=="anon")throw Error("استخدم مفتاح anon فقط");}
  // A pending sign-in cannot reopen a session after logout or a newer sign-in.
  const attempt=++generation;
+ // A school-made account signs in with its username alone.
+ email=String(email??"").trim();if(email&&!email.includes("@"))email=email.toLowerCase()+"@masar.local";
  let token=null,role=null,expires=0,refreshToken=null,refreshing=null,closed=false,userId=null;
  function clear(){closed=true;token=null;refreshToken=null;role=null;expires=0;userId=null;}
  function assertOpen(){if(closed||attempt!==generation){clear();throw Error("انتهت الجلسة؛ سجل الدخول مجدداً");}}
