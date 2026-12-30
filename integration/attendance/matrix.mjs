@@ -24,7 +24,7 @@ export function mountMatrix(host,api,now=new Date()){
   const today=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
   const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n;};
   const btn=(text,fn)=>el('button',{type:'button',textContent:text,onclick:fn});
-  let students=[],shown=[],dates=[],server={daily:{},lessons:{}},store=createStore(localStorage,'nippur-draft-unbound'),history=[],picked=new Set(),last=null,brush='absent',view=0,saving=false,old=null;
+  let students=[],shown=[],dates=[],server={daily:{},lessons:{}},store=createStore(localStorage,'nippur-draft-unbound'),history=[],picked=new Set(),last=null,brush='absent',off=new Map(),view=0,saving=false,old=null;
   const section=el('select'),mode=el('select'),anchor=el('input',{type:'date',value:today,max:today}),search=el('input',{type:'search',placeholder:'بحث بالاسم أو المعرف'}),only=el('input',{type:'checkbox'});
   section.setAttribute('aria-label','شعبة الدفتر');mode.setAttribute('aria-label','نوع الدفتر');anchor.setAttribute('aria-label','تاريخ الدفتر');
   mode.append(new Option('أسبوعي','week'),new Option('شهري','month'));
@@ -32,7 +32,9 @@ export function mountMatrix(host,api,now=new Date()){
   const wrap=el('div');wrap.style.cssText='overflow:auto;max-height:65vh;border:1px solid #b8c8df';
   const say=t=>{status.textContent=t;};
   const saved=k=>server.daily[k]||'';
-  const roster=()=>new Set(students.flatMap(s=>[...s.member].map(d=>s.id+'|'+d)));
+  // A holiday cell is closed unless a record was saved there before the holiday was entered.
+  const closed=k=>off.has(k.split('|')[1])&&!saved(k);
+  const roster=()=>new Set(students.flatMap(s=>[...s.member].map(d=>s.id+'|'+d)).filter(k=>!closed(k)));
   // Only the cells on screen are edited or saved; the rest of the section's draft stays stored.
   const visible=()=>{const on=roster();return Object.fromEntries(Object.entries(store.all()).filter(([k])=>on.has(k)));};
   const value=(k,cells)=>cells[k]?cells[k].mark:saved(k);
@@ -55,9 +57,10 @@ export function mountMatrix(host,api,now=new Date()){
       // Membership is per day, so a moved student keeps the records made while in this section.
       const list=rosterFor(await api.managedStudents(),await api.sectionChanges(),sectionId,range).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
       const rows=index(range.length?await api.attendanceRange(range[0],range.at(-1)):[]);
+      const free=new Map((await api.holidays()).map(h=>[h.day,h.name]));
       // A slower, older request must not replace the view chosen after it.
       if(run!==view)return;
-      dates=range;students=list;server=rows;store=createStore(localStorage,draftKey(me,sectionId));
+      dates=range;students=list;server=rows;off=free;store=createStore(localStorage,draftKey(me,sectionId));
       const found=legacyDrafts(localStorage,sectionId);old=found.count?found:null;
       const cells=visible(),done=Object.keys(cells).filter(k=>state(cells[k],saved(k))==='saved');
       if(done.length)write(Object.fromEntries(done.map(k=>[k,null])));
@@ -71,9 +74,10 @@ export function mountMatrix(host,api,now=new Date()){
       nodes.push(el('strong',{textContent:'تعارض في '+bad.length+' خلايا: تغير المحفوظ بعد تعديلك، ولن يُحفظ شيء قبل أن تختار.'}),
         el('div',{},btn('أبقِ كل تعديلاتي',()=>resolve(bad,true)),btn('خذ كل المحفوظ',()=>resolve(bad,false))),
         ...bad.slice(0,30).map(k=>{const [id,d]=k.split('|');return el('div',{},names.get(id)+' — '+dayName(d)+': المحفوظ الآن «'+MARKS[saved(k)][2]+'»، وتعديلك «'+MARKS[cells[k].mark][2]+'» ',btn('أبقِ تعديلي',()=>resolve([k],true)),btn('خذ المحفوظ',()=>resolve([k],false)));}));}
-    const rest=dates.length?Object.keys(store.all()).filter(k=>!(k in cells)):[],stranded=rest.filter(k=>dates.includes(k.split('|')[1]));
+    const rest=dates.length?Object.keys(store.all()).filter(k=>!(k in cells)):[],holiday=rest.filter(k=>dates.includes(k.split('|')[1])&&closed(k)),stranded=rest.filter(k=>dates.includes(k.split('|')[1])&&!closed(k));
+    if(holiday.length)nodes.push(el('p',{textContent:'توجد '+holiday.length+' تعديلات غير محفوظة في أيام عطلة، ولن تُحفظ.'}),btn('حذف تعديلات العطلة',()=>change(Object.fromEntries(holiday.map(k=>[k,null])))));
     if(stranded.length)nodes.push(el('p',{textContent:'توجد '+stranded.length+' تعديلات غير محفوظة لطلبة ليسوا في هذه الشعبة بتلك الأيام، ولن تُحفظ.'}),btn('حذفها',()=>change(Object.fromEntries(stranded.map(k=>[k,null])))));
-    const hidden=rest.filter(k=>!stranded.includes(k)).map(k=>k.split('|')[1]).sort();
+    const hidden=rest.filter(k=>!stranded.includes(k)&&!holiday.includes(k)).map(k=>k.split('|')[1]).sort();
     if(hidden.length)nodes.push(el('p',{textContent:'لديك '+hidden.length+' تعديلات غير محفوظة خارج ما تراه، أولها بتاريخ '+hidden[0]+'.'}));
     if(old){const found=old;nodes.push(el('p',{textContent:'توجد مسودة من الإصدار السابق ('+found.count+' خلايا) لا يُعرف صاحبها.'}),
       el('div',{},btn('استعادتها للمراجعة',()=>{const have=store.all();old=null;change(Object.fromEntries(Object.entries(found.cells).filter(([k])=>!have[k])));found.remove();}),
@@ -85,14 +89,14 @@ export function mountMatrix(host,api,now=new Date()){
     const top=wrap.scrollTop,left=wrap.scrollLeft,table=el('table');table.style.cssText='border-collapse:separate;border-spacing:1px;width:auto';
     const head=table.createTHead().insertRow(),sticky='position:sticky;background:#fff;';
     const name=el('th',{textContent:'اسم الطالب'});name.style.cssText=sticky+'top:0;right:0;z-index:3';head.append(name);
-    for(const d of dates){const th=el('th',{},btn(dayName(d),()=>{picked=new Set(shown.filter(s=>s.member.has(d)).map(s=>s.id+'|'+d));render();}));paint(th.firstChild,PLAIN+'font-size:13px');th.style.cssText=sticky+'top:0;z-index:2';head.append(th);}
+    for(const d of dates){const th=el('th',{},btn(dayName(d)+(off.has(d)?' عطلة':''),()=>{picked=new Set(shown.filter(s=>s.member.has(d)).map(s=>s.id+'|'+d));render();}));paint(th.firstChild,PLAIN+'font-size:13px');th.style.cssText=sticky+'top:0;z-index:2';head.append(th);}
     for(const t of ['غياب','إجازة','غ د']){const th=el('th',{textContent:t});th.style.cssText=sticky+'top:0';head.append(th);}
     const body=table.createTBody();
     shown.forEach((s,r)=>{const row=body.insertRow(),th=el('th',{},btn(s.name+(s.partial?' (منقول)':''),()=>{picked=new Set([...s.member].map(d=>s.id+'|'+d));render();}));paint(th.firstChild,PLAIN+'text-align:right;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis');th.firstChild.title=s.name;th.style.cssText=sticky+'right:0;z-index:1;text-align:right';row.append(th);
       let a=0,x=0,l=0;dates.forEach((d,c)=>{if(!s.member.has(d)){const out=row.insertCell();out.textContent='·';out.title='لم يكن في هذه الشعبة';out.style.textAlign='center';return;}
         const k=s.id+'|'+d,m=value(k,cells),n=server.lessons[k]||0;a+=m==='absent';x+=m==='excused';l+=n;
-        const cell=btn(!m&&n?'غ د '+n:MARKS[m][0]+(n?' +'+n:''),e=>{if(e.shiftKey&&last){const [r0,c0]=last;picked=new Set();for(let i=Math.min(r,r0);i<=Math.max(r,r0);i++)for(let j=Math.min(c,c0);j<=Math.max(c,c0);j++)picked.add(shown[i].id+'|'+dates[j]);render();}else{last=[r,c];picked.clear();apply([k],brush);}focus(r,c);});
-        cell.disabled=d>today;cell.dataset.cell=r+','+c;cell.setAttribute('aria-label',s.name+' '+d+' '+MARKS[m][2]);
+        const cell=btn(!m&&n?'غ د '+n:!m&&!n&&off.has(d)?'ع':MARKS[m][0]+(n?' +'+n:''),e=>{if(e.shiftKey&&last){const [r0,c0]=last;picked=new Set();for(let i=Math.min(r,r0);i<=Math.max(r,r0);i++)for(let j=Math.min(c,c0);j<=Math.max(c,c0);j++)picked.add(shown[i].id+'|'+dates[j]);render();}else{last=[r,c];picked.clear();apply([k],brush);}focus(r,c);});
+        cell.disabled=d>today||closed(k);if(off.has(d))cell.title='عطلة: '+off.get(d);cell.dataset.cell=r+','+c;cell.setAttribute('aria-label',s.name+' '+d+' '+MARKS[m][2]);
         paint(cell,'box-shadow:none;transform:none;min-width:44px;min-height:44px;padding:4px;margin:0;color:#142b54;background:'+(!m&&n?'#ffe0b2':MARKS[m][1])+(picked.has(k)?';outline:3px solid #142b70':'')+(cells[k]?(state(cells[k],saved(k))==='conflict'?';border:3px solid #c1121f':';border:2px dashed #142b70'):''));
         cell.onkeydown=e=>{const move={ArrowUp:[-1,0],ArrowDown:[1,0],ArrowLeft:[0,1],ArrowRight:[0,-1]}[e.key],mark={'غ':'absent','م':'excused','ح':'present'}[e.key];
           if(move){e.preventDefault();focus(r+move[0],c+move[1]);}else if(mark){last=[r,c];apply([k],mark);focus(r,c);}};
@@ -106,6 +110,7 @@ export function mountMatrix(host,api,now=new Date()){
   const focus=(r,c)=>wrap.querySelector('[data-cell="'+r+','+c+'"]')?.focus({preventScroll:false});
   const confirmBox=el('input',{type:'checkbox'}),confirmLabel=el('label',{hidden:true},confirmBox,' أؤكد استبدال السجلات المحفوظة');
   const notices=el('div',{hidden:true});notices.dataset.notices='';notices.style.cssText='border:2px solid #c1121f;border-radius:10px;padding:8px;margin:6px 0;max-height:30vh;overflow:auto';
+  addEventListener('nippur-holidays-changed',()=>{if(host.isConnected)load();});
   const save=btn('حفظ التعديلات (0)',async()=>{
     const cells=visible(),keys=Object.keys(cells),run=view,target=store,from=dates[0],to=dates.at(-1);
     if(saving||!keys.length)return;

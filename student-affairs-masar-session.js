@@ -21,7 +21,7 @@ async function connect(config,email,password){
  const headers={apikey:key,"Content-Type":"application/json",...extra};if(token)headers.Authorization="Bearer "+token;
  const res=await fetch(url.origin+path,{method,headers,body:data===undefined?undefined:JSON.stringify(data),cache:"no-store"});assertOpen();
  if((res.status===401||res.status===403)&&token){clear();throw Error("انتهت صلاحية جلسة شؤون الطلبة؛ سجل الخروج ثم الدخول مجدداً");}
- if(!res.ok)throw Error("تعذر الاتصال ("+res.status+")");const value=res.status===204?null:await res.json();assertOpen();return {value};
+ if(!res.ok){const code=(await res.json().catch(()=>null))?.message;throw Error(code==="ATTENDANCE_CONFLICT"||code==="HOLIDAY_DATE"?code:"تعذر الاتصال ("+res.status+")");}const value=res.status===204?null:await res.json();assertOpen();return {value};
  }
  async function checkAdmin(){assertOpen();const profiles=(await req("/rest/v1/profiles?select=role,is_active&id=eq."+encodeURIComponent(userId))).value;
  if(!Array.isArray(profiles)||profiles.length!==1||profiles[0].role!=="admin"||profiles[0].is_active!==true){clear();throw Error("حساب إدارة فعال مطلوب");}}

@@ -3,7 +3,7 @@ const assert=require("node:assert/strict");
 const base="http://127.0.0.1:8765/";
 // The mock behaves like the database: the subject is fixed when the record is first inserted.
 const mock=`window.table={2:'رياضيات',3:'فيزياء'};window.records=[];window.batches=0;
-const api={timetableSince:async()=>'2026-11-26',academicYear:async()=>({id:'y',name:'2026-2027'}),listStudents:async()=>[{id:'s1',name:'علي',section_id:'A'}],managedStudents:async()=>[{id:'s1',name:'علي',section_id:'A',status:'active'}],sectionChanges:async()=>[],listSections:async()=>[{id:'A',label:'شعبة تجريبية'}],
+const api={holidays:async()=>JSON.parse(sessionStorage.holidays||'[]'),timetableSince:async()=>'2026-11-26',academicYear:async()=>({id:'y',name:'2026-2027'}),listStudents:async()=>[{id:'s1',name:'علي',section_id:'A'}],managedStudents:async()=>[{id:'s1',name:'علي',section_id:'A',status:'active'}],sectionChanges:async()=>[],listSections:async()=>[{id:'A',label:'شعبة تجريبية'}],
  cloudWorkingDays:async()=>[1,2,3,4,5].map(d=>({day_of_week:d,is_working_day:true,periods_count:7})),attendanceRange:async()=>window.records,identity:()=>({userId:'u',school:'t',year:'2026-2027'}),
  lessonsForDate:async()=>Object.entries(window.table).map(([p,name])=>({period_number:Number(p),teacher_assignments:{subjects:{name},teachers:{full_name:'مدرس '+name}}})),
  studentHistory:async()=>window.records,
