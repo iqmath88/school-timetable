@@ -1,6 +1,7 @@
 -- Holiday calendar. One row per holiday date. New attendance on such a date is refused; existing
 -- records stay and can still be corrected. Additive only.
 -- Rollback: drop trigger nippur_attendance_holiday on public.nippur_attendance; the table can stay.
+-- Applied to production on 2026-12-30 as migration nippur_holiday_calendar.
 create table public.nippur_holidays(
   day date primary key,
   name text not null check(length(btrim(name)) between 1 and 120),
