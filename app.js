@@ -462,7 +462,22 @@ function subjects(){
   $('#addSubject').onclick=()=>{let name=$('#subjectName').value.trim();if(!name)return;if(db.subjects.some(x=>x.name===name))return alert('المادة موجودة');db.subjects.push({id:uid('sub'),name,color:$('#subjectColor').value});save();subjects()};
   document.querySelectorAll('[data-edit-sub]').forEach(b=>b.onclick=()=>editSubject(b.dataset.editSub));
   document.querySelectorAll('[data-del-sub]').forEach(b=>b.onclick=()=>{if(db.assignments.some(a=>a.subjectId===b.dataset.delSub))return alert('لا يمكن حذف مادة مرتبطة بتكليف');db.subjects=db.subjects.filter(x=>x.id!==b.dataset.delSub);save();subjects()});
-document.querySelectorAll('[data-rule-sub]').forEach(b=>b.onclick=()=>editSubjectRule(b.dataset.ruleSub));}
+document.querySelectorAll('[data-rule-sub]').forEach(b=>b.onclick=()=>editSubjectRule(b.dataset.ruleSub));
+  offerSubjectRename();}
+function offerSubjectRename(){
+ const host=document.createElement('section');host.className='card';host.dataset.subjectNames='';document.getElementById('workspace').querySelector('table').before(host);
+ const session=window.NippurMasarSession?.get();
+ if(!session){host.textContent='لتغيير اسم مادة في كل التطبيق، سجّل دخول الإدارة من «شؤون الطلبة» ثم ارجع إلى هنا. زر «تعديل» أدناه يغيّر نسخة الجدول وحدها.';return;}
+ const renameLocal=(oldName,newName)=>{
+  const same=(a,b)=>String(a).normalize('NFC').trim().replace(/\s+/g,' ')===String(b).normalize('NFC').trim().replace(/\s+/g,' ');
+  const matches=db.subjects.filter(x=>same(x.name,oldName));
+  if(matches.length!==1||db.subjects.some(x=>x!==matches[0]&&same(x.name,newName)))return db.subjects.filter(x=>same(x.name,newName)).length===1?'already':'none';
+  matches[0].name=newName;if(save()===false){matches[0].name=oldName;return 'failed';}
+  const cell=document.querySelector(`[data-edit-sub="${CSS.escape(matches[0].id)}"]`)?.closest('tr')?.cells[0];if(cell)cell.textContent=newName;
+  return 'renamed';
+ };
+ import('./integration/subjects/rename.mjs').then(m=>m.mountSubjectNames(host,{api:session.api,renameLocal})).catch(()=>{host.textContent='تعذر تحميل شاشة أسماء المواد';});
+}
 let studentInitialTab=null;
 function studentHome(){
  const host=document.getElementById('workspace');
