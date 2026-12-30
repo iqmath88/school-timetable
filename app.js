@@ -197,7 +197,7 @@ function wireVault(){
  }catch(e){out.textContent='تعذرت الاستعادة: '+e.message;}finally{unlock();}};
 }
 
-const pages=[['school','لوحة التحكم'],['accounts','الحسابات'],['studentHome','شؤون الطلبة'],['teacherHome','نظرة عامة'],['timetableHome','نظرة عامة'],['reportHome','مركز التقارير'],['settingsHome','نظرة عامة'],['liveBoard','الدوام اليومي والشواغر'],['schoolSettings','إعدادات المدرسة'],['days','2. الأيام والحصص'],['sections','3. المراحل والشعب'],['subjects','4. المواد'],['teachers','5. المدرسون'],['loads','6. حصص المراحل'],['assignments','7. إدارة التكليفات'],['audit','8. تدقيق التكليفات'],['matrix','مصفوفة الحصص'],['constraints','9. قيود المدرسين'],['advanced','10. القيود المتقدمة'],['fixed','11. الحصص المثبتة'],['feasibility','12. فحص الجدوى'],['generator','13. توليد الجدول'],['workspaceTT','14. مساحة عمل الجدول'],['gapDiagnosis','15. تشخيص الفراغات'],['printSetup','16. التصميم والطباعة']];
+const pages=[['school','لوحة التحكم'],['accounts','الحسابات'],['marks','سجل الدرجات'],['studentHome','شؤون الطلبة'],['teacherHome','نظرة عامة'],['timetableHome','نظرة عامة'],['reportHome','مركز التقارير'],['settingsHome','نظرة عامة'],['liveBoard','الدوام اليومي والشواغر'],['schoolSettings','إعدادات المدرسة'],['days','2. الأيام والحصص'],['sections','3. المراحل والشعب'],['subjects','4. المواد'],['teachers','5. المدرسون'],['loads','6. حصص المراحل'],['assignments','7. إدارة التكليفات'],['audit','8. تدقيق التكليفات'],['matrix','مصفوفة الحصص'],['constraints','9. قيود المدرسين'],['advanced','10. القيود المتقدمة'],['fixed','11. الحصص المثبتة'],['feasibility','12. فحص الجدوى'],['generator','13. توليد الجدول'],['workspaceTT','14. مساحة عمل الجدول'],['gapDiagnosis','15. تشخيص الفراغات'],['printSetup','16. التصميم والطباعة']];
 const navigationGroups=[
  ['لوحة التحكم',['school']],
  ['شؤون الطلبة',['studentHome']],
@@ -234,7 +234,7 @@ function nav(){
 
 function completeness(){let c=[!!db.school.name,db.days.some(d=>d.active&&d.periods>0),db.sections.length,db.subjects.length,db.teachers.length,db.assignments.length];return Math.round(c.filter(Boolean).length/c.length*100)}
 function renderSummary(){if(!$('#summary'))return;let configured=db.teachers.filter(t=>db.teacherRules[t.id]).length;$('#summary').innerHTML=`<div class="cards"><div class="stat">اكتمال البيانات<b>${completeness()}%</b></div><div class="stat">الشعب<b>${db.sections.length}</b></div><div class="stat">المواد<b>${db.subjects.length}</b></div><div class="stat">المدرسون<b>${db.teachers.length}</b></div><div class="stat">قيود مضبوطة<b>${configured}</b></div><div class="stat">حصص مثبتة<b>${db.fixedLessons.length}</b></div></div><div class="progress" style="margin-top:12px"><i style="width:${completeness()}%"></i></div>`}
-function render(){if(page!=='studentHome'){const old=document.querySelector('#workspace .student-workspace');if(old&&old.open&&typeof old.close==='function')old.close();}nav();renderSummary();document.body.classList.toggle('dashboard-page',page==='school');(({school,accounts:accountsHome,studentHome,teacherHome,timetableHome,reportHome,settingsHome,liveBoard,schoolSettings,days,sections,subjects,teachers,loads,assignments,audit,matrix,constraints,advanced,fixed,feasibility,generator,workspaceTT,gapDiagnosis,printSetup})[page]||(window.masarPages&&window.masarPages[page])||school)();if(['teacherHome','teachers','assignments','timetableHome'].includes(page))centralReadOnly(page)}
+function render(){if(page!=='studentHome'){const old=document.querySelector('#workspace .student-workspace');if(old&&old.open&&typeof old.close==='function')old.close();}nav();renderSummary();document.body.classList.toggle('dashboard-page',page==='school');(({school,accounts:accountsHome,marks:marksHome,studentHome,teacherHome,timetableHome,reportHome,settingsHome,liveBoard,schoolSettings,days,sections,subjects,teachers,loads,assignments,audit,matrix,constraints,advanced,fixed,feasibility,generator,workspaceTT,gapDiagnosis,printSetup})[page]||(window.masarPages&&window.masarPages[page])||school)();if(['teacherHome','teachers','assignments','timetableHome'].includes(page))centralReadOnly(page)}
 function centralReadOnly(pageName){
  const session=window.NippurMasarSession?.get();
  const host=document.getElementById('workspace');if(!host)return;
@@ -310,7 +310,7 @@ function school(){
  <div class="home-progress glass-surface"><div class="home-progress-head"><b>تغطية الحصص</b><span>${assigned?Math.min(100,Math.round(placed/assigned*100)):0}%</span></div><div class="home-track"><i style="width:${assigned?Math.min(100,placed/assigned*100):0}%"></i></div><p>${assigned===0?'أدخل تكليفات المدرسين أولاً.':missing?'متبقي '+missing+' حصة غير مجدولة.':extra?'هناك '+extra+' حصة إضافية مقارنة بالتكليفات.':'اكتمل عدد الحصص. يجب تشغيل المدقق المستقل للتأكد من سلامة القيود.'}</p></div>
  <section class="home-audit glass-surface" aria-label="سلامة الجدول"><div class="home-audit-heading"><div><h3>سلامة الجدول <span class="home-audit-tag ${auditClass}">${esc(auditText)}</span></h3><p>${esc(auditDetail)}</p></div><button type="button" id="homeAuditButton" ${placed?'':'disabled'}>فحص سلامة الجدول</button></div><div class="home-audit-facts"><span>اكتمال التوزيع: <strong>${assigned?Math.round(100*placed/assigned):0}%</strong></span><span>نتيجة التدقيق: <strong>${auditCurrent?(auditCurrent.passed?'ناجح':'غير ناجح'):'غير متاحة'}</strong></span></div></section>
  <div class="home-section-head"><div><h3>الوصول السريع</h3><p>اختر العملية المطلوبة للانتقال إلى أدواتها مباشرة</p></div></div>
- <div class="home-actions">${actions.map(a=>`<button type="button" class="home-action glass-surface" data-home-page="${a[0]}"><span class="home-action-icon" aria-hidden="true">${a[1]}</span><span class="home-action-text"><strong>${a[2]}</strong><small>${a[3]}</small></span><span class="home-action-arrow" aria-hidden="true">←</span></button>`).join('')}<button type="button" id="homeAccounts" class="home-action glass-surface" style="display:none"><span class="home-action-icon" aria-hidden="true">⚿</span><span class="home-action-text"><strong>الحسابات</strong><small>أسماء المستخدمين وكلمات المرور</small></span><span class="home-action-arrow" aria-hidden="true">←</span></button></div>
+ <div class="home-actions">${actions.map(a=>`<button type="button" class="home-action glass-surface" data-home-page="${a[0]}"><span class="home-action-icon" aria-hidden="true">${a[1]}</span><span class="home-action-text"><strong>${a[2]}</strong><small>${a[3]}</small></span><span class="home-action-arrow" aria-hidden="true">←</span></button>`).join('')}<button type="button" id="homeMarks" class="home-action glass-surface" style="display:none"><span class="home-action-icon" aria-hidden="true">✎</span><span class="home-action-text"><strong>سجل الدرجات</strong><small>الإدخال وبطاقات النتائج</small></span><span class="home-action-arrow" aria-hidden="true">←</span></button><button type="button" id="homeAccounts" class="home-action glass-surface" style="display:none"><span class="home-action-icon" aria-hidden="true">⚿</span><span class="home-action-text"><strong>الحسابات</strong><small>أسماء المستخدمين وكلمات المرور</small></span><span class="home-action-arrow" aria-hidden="true">←</span></button></div>
  <div class="home-note"><span aria-hidden="true">ⓘ</span><p><strong>معلومة مهمة:</strong> اكتمال عدد الحصص لا يعني اجتياز جميع القيود. افتح «مساحة عمل الجدول» ثم شغّل «تدقيق الجدول وتصدير الشهادة» للتحقق المستقل.</p></div>
  </div>`;
  const countEl=document.getElementById('homeStudentCount'),stateEl=document.getElementById('homeStudentState'),statsEl=document.getElementById('homeAttendanceStats'),connectEl=document.getElementById('homeStudentConnect'),logoutEl=document.getElementById('homeStudentLogout');
@@ -344,6 +344,7 @@ function school(){
   progress.hidden=false;hero.textContent='الجدول المركزي: '+lessons.length+' حصة';
  }).catch(()=>{if(central.isConnected)central.textContent='تعذر استرجاع المؤشرات المركزية؛ تحقق من الاتصال والجلسة.';});
  offerAccounts(document.getElementById('homeAccounts'));
+ offerMarks(document.getElementById('homeMarks'));
  const homeAuditButton=document.getElementById('homeAuditButton');if(homeAuditButton)homeAuditButton.onclick=runHomeAudit;
  document.querySelectorAll('[data-home-page]').forEach(b=>b.onclick=()=>{if(b.dataset.homePage==='studentAffairs'){page='studentHome';render();return;}page=b.dataset.homePage;render();window.scrollTo({top:0,behavior:'smooth'})});
 }
@@ -359,6 +360,31 @@ function offerAccounts(button){
  (async()=>{await window.NippurStudentLoader?.ensure();const shared=await window.NippurCloudAccount.studentSession();
   if(!shared||!button.isConnected)return;show();button.onclick=()=>{window.NippurMasarSession.adoptShared(shared);open();};
  })().catch(()=>{/* not an administrator: the button stays hidden */});
+}
+/* Who may open the mark register: an administrator, or a teacher for their own classes. */
+let marksAccess=null;
+async function findMarksAccess(){
+ const admin=window.NippurMasarSession?.get();
+ if(admin)return {key:admin,admin:true,request:(...a)=>admin.api.marksRequest(...a)};
+ if(!window.NippurCloudAccount?.summary?.().signedIn)return null;
+ const cloud=await window.NippurCloudAccount.marksSession?.();
+ return cloud?{key:'cloud',...cloud}:null;
+}
+function offerMarks(button){
+ const booted=()=>['ready','degraded'].includes(window.__nippurBoot?.phase);
+ if(window.__nippurBoot&&!booted()){window.addEventListener('nippur:boot',function again(){if(!booted())return;window.removeEventListener('nippur:boot',again);const later=document.getElementById('homeMarks');if(later)offerMarks(later);});return;}
+ findMarksAccess().then(access=>{if(!access||!button.isConnected)return;marksAccess=access;button.style.display='';button.onclick=()=>{page='marks';render();window.scrollTo({top:0,behavior:'smooth'})};}).catch(()=>{/* no access: the button stays hidden */});
+}
+function marksHome(){
+ const host=document.getElementById('workspace'),session=window.NippurMasarSession?.get();
+ const access=session?{key:session,admin:true,request:(...a)=>session.api.marksRequest(...a)}:marksAccess?.key==='cloud'&&window.NippurCloudAccount?.summary?.().signedIn?marksAccess:null;
+ // A repaint must not wipe marks that are typed but not yet saved.
+ const shown=host.querySelector('[data-marks]');if(shown&&access&&shown.accessKey===access.key)return;
+ host.innerHTML='<h2>سجل الدرجات</h2>';
+ if(!access){host.insertAdjacentHTML('beforeend','<p>سجّل الدخول أولاً.</p>');return;}
+ const box=document.createElement('div');box.dataset.marks='';box.accessKey=access.key;host.append(box);
+ let principal='';try{principal=JSON.parse(localStorage.getItem('nippur-school-identity-v1')||'null')?.principal||'';}catch(_){}
+ Promise.all([import('./integration/marks/marks.mjs'),import('./integration/marks/marks-data.mjs')]).then(([screen,data])=>screen.mountMarks(box,data.createMarksData(access.request),{admin:access.admin,school:db.school.name||'',principal})).catch(()=>{box.textContent='تعذر تحميل سجل الدرجات';});
 }
 function accountsHome(){
  const host=document.getElementById('workspace'),session=window.NippurMasarSession?.get();
