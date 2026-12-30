@@ -32,3 +32,13 @@ test('general exemption needs the average and every subject',()=>{
   r=studentResult(subjects,{a:all(100),b:all(74)},{level:1,settings});assert.equal(r.general,false);assert.equal(r.state,'incomplete');
   assert.equal(studentResult(subjects,{a:all(89)},{level:1,settings}).general,false);
 });
+test('failing more subjects than the limit fails the year, with no later round',()=>{
+  const weak={m11:40,m12:40,mid:40,m21:40,m22:40,final_exam:30,second_round:90},good={m11:70,m12:70,mid:70,m21:70,m22:70,final_exam:70};
+  const subjects=['a','b','c','d','e'].map(id=>({id,name:id}));
+  const marks=n=>Object.fromEntries(subjects.map((s,i)=>[s.id,i<n?weak:good]));
+  let r=studentResult(subjects,marks(3),{level:1});assert.equal(r.barred,false);assert.equal(r.state,'pass');
+  r=studentResult(subjects,marks(4),{level:1});assert.equal(r.barred,true);assert.equal(r.state,'fail');assert.deepEqual(r.failed,['a','b','c','d']);assert.equal(r.rows[0].final,35);
+  assert.equal(studentResult(subjects,marks(4),{level:1,settings:{...DEFAULTS,retake_limit:4}}).state,'pass');
+  // Already over the limit even while another subject is still unmarked.
+  assert.equal(studentResult([...subjects,{id:'z',name:'z'}],marks(4),{level:1}).state,'fail');
+});
