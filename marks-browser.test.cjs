@@ -8,7 +8,7 @@ await p.evaluate(async()=>{
   const {mountMarks}=await import("/integration/marks/marks.mjs"),{createMarksData}=await import("/integration/marks/marks-data.mjs");
   const subjects=["الأحياء","الرياضيات","الفيزياء"].map((name,i)=>({id:"s"+i,name}));
   const store={};window.saved=[];window.conflict=false;
-  const base={third_round:false,individual_min:90,general_average:85,general_min:75,retake_limit:3,excluded_subjects:[]};window.settings={1:{id:1,...base},5:{id:5,...base}};
+  const base={third_round:false,individual_min:90,general_average:85,general_min:75,retake_limit:3,excluded_subjects:[],subject_order:[]};window.settings={1:{id:1,...base},5:{id:5,...base}};
   const request=async(path,method="GET",data)=>{
     if(path.includes("rpc/nippur_save_marks")){if(window.conflict){window.conflict=false;throw Error("MARKS_CONFLICT");}window.saved.push(data);
       for(const r of data.p_rows)store[r.student_id+data.p_subject]={...r,subject_id:data.p_subject,revision:r.revision+1};return {saved:data.p_rows.length};}
@@ -38,8 +38,10 @@ assert.equal(await field("m12").inputValue(),"80");
 await p.getByText("إعدادات الدرجات والإعفاء").tap();await p.getByLabel("تفعيل الدور الثالث").check();await p.getByLabel("أقصى عدد لمواد الإكمال",{exact:false}).fill("2");await p.getByRole("button",{name:"حفظ إعدادات هذه المرحلة"}).tap();await p.getByText("حُفظت إعدادات الأول المتوسط").waitFor();
 await p.locator('[data-field="third_round"]').first().waitFor();assert.deepEqual(await p.evaluate(()=>[window.settings[1].retake_limit,window.settings[1].third_round,window.settings[5].retake_limit,window.settings[5].third_round]),[2,true,3,false]);
 // Each stage lists its own subjects and keeps its own rules.
-const subjectBoxes=async()=>(await p.locator("details label:has(input[value])").allTextContents()).map(t=>t.trim());
-assert.deepEqual(await subjectBoxes(),["الأحياء","الرياضيات"]);
+const subjectBoxes=()=>p.locator("[data-subject]").allTextContents();
+assert.deepEqual(await subjectBoxes(),["الرياضيات","الأحياء"]);
+await p.getByRole("button",{name:"تقديم الأحياء"}).tap();await p.getByRole("button",{name:"حفظ إعدادات هذه المرحلة"}).tap();await p.getByText("حُفظت إعدادات الأول المتوسط").waitFor();
+assert.deepEqual(await p.evaluate(()=>window.settings[1].subject_order),["s0","s1"]);assert.deepEqual(await p.getByLabel("المادة",{exact:true}).locator("option").allTextContents(),["الأحياء","الرياضيات"]);
 await p.getByLabel("مرحلة الإعدادات").selectOption("5");assert.deepEqual(await subjectBoxes(),["الرياضيات","الفيزياء"]);
 assert.equal(await p.getByLabel("تفعيل الدور الثالث").isChecked(),false);
 await p.getByLabel("مرحلة الإعدادات").selectOption("1");

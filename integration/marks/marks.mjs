@@ -1,5 +1,5 @@
 // The mark register screen: entry by section and subject, result cards and rules.
-import {FIELDS,DEFAULTS,parseMark,subjectResult,exemptionLevel} from './marks-core.mjs';
+import {FIELDS,DEFAULTS,parseMark,subjectResult,exemptionLevel,orderSubjects} from './marks-core.mjs';
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n;};
 const LABELS={m11:'ف1 ش1',m12:'ف1 ش2',mid:'نصف السنة',m21:'ف2 ش1',m22:'ف2 ش2',final_exam:'الامتحان النهائي',second_round:'الدور الثاني',third_round:'الدور الثالث'};
 const COLUMNS=['m11','m12','term1','mid','m21','m22','term2','annual','final_exam','final','second_round','third_round','state'];
@@ -28,6 +28,7 @@ export async function mountMarks(host,data,{admin=false,school='',principal=''}=
   const fill=(select,items)=>select.replaceChildren(...items.map(i=>new Option(i.label||i.name,i.id)));
   fill(sectionSelect,ctx.sections);
   const section=()=>ctx.sections.find(s=>s.id===sectionSelect.value);
+  const subjectsOf=s=>orderSubjects(s.subjects,settingsFor(s.level).subject_order);
 
   async function load(){
     const s=section(),subjectId=subjectSelect.value,settings=settingsFor(s.level);shownSection=s.id;shownSubject=subjectId;
@@ -66,8 +67,8 @@ export async function mountMarks(host,data,{admin=false,school='',principal=''}=
     }catch(e){status.textContent='تعذر تحميل الدرجات: '+(MESSAGE[e.message]||e.message);}
   }
   function choose(sectionChanged){
-    if(dirty()&&!confirm('توجد درجات غير محفوظة. تركها؟')){sectionSelect.value=shownSection;fill(subjectSelect,section().subjects);subjectSelect.value=shownSubject;return;}
-    if(sectionChanged)fill(subjectSelect,section().subjects);
+    if(dirty()&&!confirm('توجد درجات غير محفوظة. تركها؟')){sectionSelect.value=shownSection;fill(subjectSelect,subjectsOf(section()));subjectSelect.value=shownSubject;return;}
+    if(sectionChanged)fill(subjectSelect,subjectsOf(section()));
     load();
   }
   sectionSelect.onchange=()=>{choose(true);rules?.show(section().level);};subjectSelect.onchange=()=>choose(false);
@@ -84,8 +85,9 @@ export async function mountMarks(host,data,{admin=false,school='',principal=''}=
   addEventListener('beforeunload',e=>{if(host.isConnected&&dirty())e.preventDefault();});
 
   host.append(el('div',{className:'bar'},sectionSelect,subjectSelect,save),wrap);
-  if(admin){rules=settingsPanel(data,ctx,settingsFor,load);host.append(cardsPanel(data,ctx,settingsFor,{school,principal,section}),rules.element);}
-  fill(subjectSelect,section().subjects);
+  if(admin){// A new order shows at once; the chosen subject stays chosen.
+    rules=settingsPanel(data,ctx,settingsFor,async()=>{const chosen=subjectSelect.value;fill(subjectSelect,subjectsOf(section()));subjectSelect.value=chosen;await load();});host.append(cardsPanel(data,ctx,settingsFor,{school,principal,section}),rules.element);}
+  fill(subjectSelect,subjectsOf(section()));
   await load();
 }
 
@@ -135,10 +137,18 @@ function settingsPanel(data,ctx,settingsFor,reload){
     const individual=number('individual_min',50,100),average=number('general_average',50,100),minimum=number('general_min',50,100),limit=number('retake_limit',0,12);
     const excluded=new Set(settings.excluded_subjects||[]);
     const taught=new Set(ctx.sections.filter(s=>s.level===Number(level)).flatMap(s=>s.subjects.map(x=>x.id)));
-    const boxes=ctx.subjects.filter(s=>taught.has(s.id)).map(s=>{const box=el('input',{type:'checkbox',checked:excluded.has(s.id),value:s.id});return el('label',{},box,' '+s.name);});
+    // One row per subject: its place on the result card, and whether it counts.
+    const list=el('ol'),move=(row,step)=>{const other=step<0?row.previousElementSibling:row.nextElementSibling;if(other)step<0?other.before(row):other.after(row);};
+    list.style.cssText='padding-inline-start:28px;max-width:560px';
+    list.append(...orderSubjects(ctx.subjects.filter(s=>taught.has(s.id)),settings.subject_order).map(s=>{
+      const row=el('li'),box=el('input',{type:'checkbox',checked:excluded.has(s.id),value:s.id}),name=el('span',{textContent:s.name});name.dataset.subject=s.id;name.style.cssText='flex:1;min-width:9em';
+      const up=el('button',{type:'button',textContent:'▲',onclick:()=>move(row,-1)}),down=el('button',{type:'button',textContent:'▼',onclick:()=>move(row,1)});
+      up.setAttribute('aria-label','تقديم '+s.name);down.setAttribute('aria-label','تأخير '+s.name);
+      const line=el('div',{className:'bar'},name,up,down,el('label',{},box,' لا تدخل في النتيجة'));line.style.margin='3px 0';row.append(line);return row;}));
     const save=el('button',{type:'button',textContent:'حفظ إعدادات هذه المرحلة',onclick:async()=>{
       const next={third_round:third.checked,individual_min:Number(individual.value),general_average:Number(average.value),general_min:Number(minimum.value),retake_limit:limit.value===''?NaN:Number(limit.value),
-        excluded_subjects:boxes.map(l=>l.querySelector('input')).filter(b=>b.checked).map(b=>b.value)};
+        excluded_subjects:[...list.querySelectorAll('input:checked')].map(b=>b.value),
+        subject_order:[...list.querySelectorAll('[data-subject]')].map(n=>n.dataset.subject)};
       if([next.individual_min,next.general_average,next.general_min].some(v=>!Number.isInteger(v)||v<50||v>100)){status.textContent='حدود الإعفاء أعداد صحيحة من 50 إلى 100';return;}
       if(!Number.isInteger(next.retake_limit)||next.retake_limit<0||next.retake_limit>12){status.textContent='أقصى عدد لمواد الإكمال من 0 إلى 12';return;}
       save.disabled=true;
@@ -151,7 +161,7 @@ function settingsPanel(data,ctx,settingsFor,reload){
       exempting?el('div',{className:'bar'},el('label',{},'الإعفاء الفردي: سعي المادة ',individual),el('label',{},'الإعفاء العام: المعدل ',average),el('label',{},'وأقل مادة ',minimum))
         :el('p',{textContent:'مرحلة منتهية: لا إعفاء فيها.'}),
       el('div',{className:'bar'},el('label',{},'أقصى عدد لمواد الإكمال (أكثر منه يعني راسباً) ',limit)),
-      el('p',{textContent:'مواد هذه المرحلة التي لا تدخل في النتيجة ولا في الإعفاء العام:'}),el('div',{className:'bar'},...boxes),save);
+      el('p',{textContent:'ترتيب المواد في النتيجة. علّم المادة التي لا تدخل في النتيجة ولا في الإعفاء العام، ثم احفظ.'}),list,save);
   }
   stage.onchange=()=>show(stage.value);
   show(ctx.sections[0].level);

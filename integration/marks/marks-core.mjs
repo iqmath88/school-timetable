@@ -1,7 +1,15 @@
 // Calculation rules of the mark register. Marks are whole numbers; every average rounds half up.
 export const FIELDS=['m11','m12','mid','m21','m22','final_exam','second_round','third_round'];
 export const PASS=50;
-export const DEFAULTS={third_round:false,individual_min:90,general_average:85,general_min:75,retake_limit:3,excluded_subjects:[]};
+export const DEFAULTS={third_round:false,individual_min:90,general_average:85,general_min:75,retake_limit:3,excluded_subjects:[],subject_order:[]};
+// The usual order on an Iraqi result sheet, used until the school arranges its own.
+const USUAL=['الاسلامية','العربية','الانكليزية','الرياضيات','الاجتماعيات','الفيزياء','الكيمياء','الاحياء','الحاسوب','جرائم','الاخلاقية','الفنية','الرياضه'];
+const plain=name=>String(name).replace(/[أإآ]/g,'ا').replace(/ة/g,'ه');
+const usualRank=name=>{const n=plain(name),i=USUAL.findIndex(word=>n.includes(plain(word)));return i<0?USUAL.length:i;};
+export function orderSubjects(subjects,order=[]){
+  const chosen=new Map((order||[]).map((id,i)=>[id,i])),rank=s=>chosen.has(s.id)?chosen.get(s.id):chosen.size+usualRank(s.name);
+  return [...subjects].sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name,'ar'));
+}
 // Stages that end with a ministerial exam have no exemption.
 export const exemptionLevel=level=>[1,2,4,5].includes(Number(level));
 const has=v=>v!==null&&v!==undefined&&v!=='';
@@ -37,7 +45,7 @@ export function generalExemption(subjects,marksBySubject,{level,settings=DEFAULT
   return annual.reduce((a,b)=>a+b,0)/annual.length>=settings.general_average&&Math.min(...annual)>=settings.general_min;
 }
 export function studentResult(subjects,marksBySubject,{level,settings=DEFAULTS}){
-  const counted=subjects.filter(s=>!(settings.excluded_subjects||[]).includes(s.id));
+  const counted=orderSubjects(subjects,settings.subject_order).filter(s=>!(settings.excluded_subjects||[]).includes(s.id));
   const general=generalExemption(counted,marksBySubject,{level,settings});
   const build=barred=>counted.map(s=>({subject:s,marks:marksBySubject[s.id]||{},...subjectResult(marksBySubject[s.id],{level,settings,general,barred})}));
   // Counted on the first round only, so marks of a later round cannot lift the bar.
