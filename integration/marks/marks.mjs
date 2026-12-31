@@ -6,10 +6,10 @@ const COLUMNS=['m11','m12','term1','mid','m21','m22','term2','annual','final_exa
 const COMPUTED={term1:'معدل ف1',term2:'معدل ف2',annual:'السعي',final:'النهائية',state:'الحالة'};
 const STATE={pass:'ناجح',retake:'مكمل',fail:'راسب',incomplete:''};
 const MESSAGE={MARKS_CONFLICT:'غيّر مستخدم آخر بعض هذه الدرجات. حُدّث الجدول؛ أعد إدخال تعديلك.',MARKS_FORBIDDEN:'ليست لديك صلاحية على هذه الشعبة والمادة.'};
-const CSS=`.marks table{border-collapse:collapse;background:var(--card,#fff);color:inherit}.marks th,.marks td{border:1px solid #8886;padding:3px 4px;text-align:center;white-space:nowrap}
-.marks .name{position:sticky;right:0;background:#eef1fb;color:#142b70;text-align:right;max-width:40vw;overflow:hidden;text-overflow:ellipsis;z-index:1}
-.marks input[inputmode]{width:3.6em;min-height:40px;text-align:center;font-size:16px;padding:2px}.marks td[data-calc]{font-weight:700;background:#8882}
-.marks input[aria-invalid=true]{outline:3px solid #c53030}.marks .wrap{overflow:auto;max-height:70vh}.marks [data-changed] input{background:#fff3bf;color:#3b2a00}
+const CSS=`.marks table{border-collapse:collapse;table-layout:auto!important;width:max-content;min-width:100%;background:var(--card,#fff);color:inherit}.marks th,.marks td{border:1px solid #8886;padding:3px 4px;text-align:center;white-space:nowrap}
+.marks .name{position:sticky;right:0;background:#eef1fb;color:#142b70;text-align:right;white-space:nowrap;z-index:1}
+.marks input[inputmode]{width:3.6em;min-height:40px;text-align:center;font-size:16px;padding:2px;border:1px solid #7d8bb5!important;border-radius:8px;background:#fff;color:#111}.marks td[data-calc]{font-weight:700;background:#8882}
+.marks th:not(.name){white-space:normal!important;min-width:4.2em;line-height:1.3}.marks input[aria-invalid=true]{outline:3px solid #c53030}.marks .wrap{overflow:auto;max-height:70vh}.marks [data-changed] input{background:#fff3bf;color:#3b2a00}
 .marks .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.marks select,.marks button{min-height:42px}`;
 
 export async function mountMarks(host,data,{admin=false,school='',principal=''}={}){

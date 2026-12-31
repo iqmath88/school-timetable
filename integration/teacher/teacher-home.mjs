@@ -6,9 +6,12 @@ import {createMarksData} from '../marks/marks-data.mjs';
 const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const el=(tag,props={},...children)=>{const node=Object.assign(document.createElement(tag),props);node.append(...children);return node;};
 const CSS=`.teacher-home{position:fixed;inset:0;z-index:9000;overflow:auto;background:#f4f6fb;color:#1b2340;padding:16px}
-.teacher-home header,.teacher-home nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-.teacher-home header h2{margin:0;flex:1}.teacher-home button{min-height:40px;padding:6px 16px;border-radius:10px;border:1px solid #aab6d6;background:#fff;color:#0f2a75;font:inherit}
-.teacher-home button[aria-pressed="true"]{background:#0f2a75;color:#fff}
+.teacher-home .top,.teacher-home nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.teacher-home .top h2{margin:0;flex:1}.teacher-home button{min-height:40px;padding:6px 16px;border-radius:10px;border:1px solid #aab6d6;background:#fff;color:#0f2a75;font:inherit}
+.teacher-home nav button[aria-pressed="true"]{background:#0f2a75!important;color:#fff!important}
+.teacher-home nav button[aria-pressed="false"]{background:#fff!important;color:#0f2a75!important;border:2px solid #0f2a75!important}
+/* The backup reminder is about this device's school file, which a teacher does not keep. */
+body:has(.teacher-home) .backup-reminder{display:none!important}
 .teacher-home .week{overflow-x:auto}.teacher-home .week table{border-collapse:collapse;width:100%;min-width:640px;background:#fff}
 .teacher-home .week th,.teacher-home .week td{border:1px solid #c9d2ea;padding:8px;text-align:center}.teacher-home .week small{display:block;color:#555}`;
 
@@ -39,7 +42,7 @@ export function mountTeacherHome(host,{request,logout}){
   const tabs=[['حصصي',lessons],['درجات طلبتي',marks]].map(([text,panel])=>{const b=el('button',{type:'button',textContent:text});b.setAttribute('aria-pressed',String(!panel.hidden));
     b.onclick=()=>{for(const [other,p] of tabs){const on=other===b;p.hidden=!on;other.setAttribute('aria-pressed',String(on));}
       if(panel===marks&&!marks.childElementCount){const box=el('div');marks.append(box);mountMarks(box,createMarksData(request));}};return [b,panel];});
-  host.replaceChildren(el('style',{textContent:CSS}),el('header',{},title,el('button',{type:'button',textContent:'تسجيل الخروج',onclick:()=>{if(confirm('تسجيل الخروج؟'))logout();}})),
+  host.replaceChildren(el('style',{textContent:CSS}),el('div',{className:'top'},title,el('button',{type:'button',textContent:'تسجيل الخروج',onclick:()=>{if(confirm('تسجيل الخروج؟'))logout();}})),
     el('nav',{},...tabs.map(t=>t[0])),lessons,marks);
   lessons.append(status);status.textContent='جارٍ تحميل حصصك…';
   return loadLessons(request).then(data=>{
