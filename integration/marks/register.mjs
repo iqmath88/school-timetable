@@ -2,7 +2,6 @@
 import {subjectResult} from './marks-core.mjs';
 import {pdfCore,loadLogo} from './cards.mjs';
 const W=841.89,H=595.28,SCALE=2.2,INK='#0f2a75',GOLD='#b08a2e',PER_PAGE=22;
-const STATE={pass:'ناجح',retake:'مكمل',fail:'راسب',incomplete:''};
 
 // The columns follow the subject: a third month only where the teacher set one, later rounds only when used.
 export function registerTable({students,marks,level,settings,rules={}}){
@@ -10,9 +9,9 @@ export function registerTable({students,marks,level,settings,rules={}}){
   const second=results.some(x=>x.m.second_round!=null),third=results.some(x=>x.m.third_round!=null);
   const columns=[['ت',22],['اسم الطالب',150],['ف1 ش1',34],['ف1 ش2',34],...(rules[1]?[['ف1 ش3',34]]:[]),['معدل ف1',36,'calc'],['نصف السنة',34],
     ['ف2 ش1',34],['ف2 ش2',34],...(rules[2]?[['ف2 ش3',34]]:[]),['معدل ف2',36,'calc'],['السعي السنوي',36,'calc'],['الامتحان النهائي',40],['الدرجة النهائية',40,'final'],
-    ...(second?[['الدور الثاني',36]]:[]),...(third?[['الدور الثالث',36]]:[]),['النتيجة',38]];
+    ...(second?[['الدور الثاني',36]]:[]),...(third?[['الدور الثالث',36]]:[])];
   const rows=results.map(({student,m,r},i)=>[i+1,student.full_name,m.m11,m.m12,...(rules[1]?[m.m13]:[]),r.term1,m.mid,m.m21,m.m22,...(rules[2]?[m.m23]:[]),r.term2,r.annual,
-    r.exempt?'معفو':m.final_exam,r.final,...(second?[m.second_round]:[]),...(third?[m.third_round]:[]),r.exempt?'معفو':STATE[r.state]]);
+    r.exempt?'معفو':m.final_exam,r.final,...(second?[m.second_round]:[]),...(third?[m.third_round]:[])]);
   return {columns,rows};
 }
 
@@ -35,7 +34,7 @@ export function drawPage(c,{columns,rows},{school,year,section,subject,teacher,p
   y+=head;
   rows.forEach((values,i)=>{let right=W-28;values.forEach((v,j)=>{const [,width,kind]=columns[j],w=width*k;right-=w;
     cell(right,y,w,rowH,kind==='final'?'#f7edcb':kind==='calc'?'#eef1fb':i%2?'#fafbfe':'#fff');
-    const low=v==='راسب'||v==='مكمل'||(j>1&&typeof v==='number'&&v<50);
+    const low=j>1&&typeof v==='number'&&v<50;
     text(v??'',j===1?right+w-5:right+w/2,y+rowH/2,{size:10,bold:kind==='final',align:j===1?'right':'center',color:low?'#b42318':'#111',max:w-6});});y+=rowH;});
   if(logo){c.save();c.globalAlpha=.07;fit(W/2,H/2+20,280);c.restore();}
   // Signatures at the foot of every page.
