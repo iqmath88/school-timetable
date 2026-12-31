@@ -33,7 +33,11 @@ await p.goto(base+"index.html");const screen=p.locator(".teacher-home");await sc
 await screen.getByText("عدد الحصص في الأسبوع: 1 (للعرض فقط)").waitFor();
 assert.equal(await screen.locator(".week td").nth(1).textContent(),"الرياضياتالأول المتوسط — أ");
 assert.equal(await screen.locator(".week input,.week select").count(),0);
+await p.evaluate(()=>document.body.insertAdjacentHTML("beforeend",'<div class="backup-reminder">x</div>'));
+assert.equal(await p.locator(".backup-reminder").last().isVisible(),false);
 await screen.getByRole("button",{name:"درجات طلبتي"}).click();await screen.getByText("طالب تجريبي").waitFor();
+const name=screen.locator("td.name").first();assert.equal(await name.evaluate(n=>n.scrollWidth<=n.clientWidth+1),true);
+assert.notEqual(await screen.locator("td input").first().evaluate(n=>getComputedStyle(n).borderTopWidth),"0px");
 await screen.getByRole("button",{name:"تسجيل الخروج"}).click();await screen.waitFor({state:"detached"});
 assert.deepEqual(errors,[]);console.log("chromium teacher screen passed");
 }catch(e){console.error(e.message);process.exitCode=1;}finally{await browser.close();}});
