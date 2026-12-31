@@ -92,6 +92,7 @@ function makeContext(width,height){
    /* ActualText: النص المنطقي الصحيح للنسخ والبحث (الحروف مرسومة بترتيب بصري من اليمين لليسار) */
    ops.push(t+' ET');
   },
+  watermark(img,x,y,w,h){ops.push('q /WM gs');this.drawImage(img,x,y,w,h);ops.push('Q')},
   drawImage(img,x,y,w,h){const name='Im'+images.length;images.push({img,name});ops.push(`q ${N(w)} 0 0 ${N(-h)} ${N(x)} ${N(y+h)} cm /${name} Do Q`)}
  };
  return ctx;
@@ -143,7 +144,7 @@ async function build(pages,meta){
   const content=enc.encode(`q ${N(s)} 0 0 ${N(-s)} ${N(tx)} ${N(ty)} cm\n`+ctx.ops.join('\n')+'\nQ');
   const z=await deflate(content),cobj=add(),pobj=add();kids.push(pobj);
   set(cobj,[`<< /Length ${(z||content).length}${z?' /Filter /FlateDecode':''} >>\nstream\n`,z||content,'\nendstream']);
-  set(pobj,[`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${N(w)} ${N(h)}] /Resources << /Font ${fontDict}${xo.length?' /XObject << '+xo.join(' ')+' >>':''} >> /Contents ${cobj} 0 R >>`]);
+  set(pobj,[`<< /Type /Page /Parent ${pagesObj} 0 R /MediaBox [0 0 ${N(w)} ${N(h)}] /Resources << /ExtGState << /WM << /ca 0.08 /BM /Multiply >> >> /Font ${fontDict}${xo.length?' /XObject << '+xo.join(' ')+' >>':''} >> /Contents ${cobj} 0 R >>`]);
  }
  set(pagesObj,[`<< /Type /Pages /Kids [${kids.map(k=>k+' 0 R').join(' ')}] /Count ${kids.length} >>`]);
  set(catalog,[`<< /Type /Catalog /Pages ${pagesObj} 0 R /ViewerPreferences << /Direction /R2L >> >>`]);

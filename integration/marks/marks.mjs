@@ -1,9 +1,9 @@
 // The mark register screen: entry by section and subject, result cards and rules.
 import {FIELDS,DEFAULTS,parseMark,subjectResult,exemptionLevel,orderSubjects} from './marks-core.mjs';
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n;};
-const LABELS={m11:'ف1 ش1',m12:'ف1 ش2',mid:'نصف السنة',m21:'ف2 ش1',m22:'ف2 ش2',final_exam:'الامتحان النهائي',second_round:'الدور الثاني',third_round:'الدور الثالث'};
-const LONG={m11:'الفصل 1 — الشهر 1',m12:'الفصل 1 — الشهر 2',m21:'الفصل 2 — الشهر 1',m22:'الفصل 2 — الشهر 2'};
-const COLUMNS=['m11','m12','term1','mid','m21','m22','term2','annual','final_exam','final','second_round','third_round','state'];
+const LABELS={decision:'درجات القرار',m13:'ف1 ش3',m23:'ف2 ش3',m11:'ف1 ش1',m12:'ف1 ش2',mid:'نصف السنة',m21:'ف2 ش1',m22:'ف2 ش2',final_exam:'الامتحان النهائي',second_round:'الدور الثاني',third_round:'الدور الثالث'};
+const LONG={m13:'الفصل 1 — الشهر 3',m23:'الفصل 2 — الشهر 3',m11:'الفصل 1 — الشهر 1',m12:'الفصل 1 — الشهر 2',m21:'الفصل 2 — الشهر 1',m22:'الفصل 2 — الشهر 2'};
+const COLUMNS=['m11','m12','m13','term1','mid','m21','m22','m23','term2','annual','final_exam','final','second_round','third_round','decision','state'];
 const COMPUTED={term1:'معدل ف1',term2:'معدل ف2',annual:'السعي',final:'النهائية',state:'الحالة'};
 const STATE={pass:'ناجح',retake:'مكمل',fail:'راسب',incomplete:''};
 const MESSAGE={MARKS_CONFLICT:'غيّر مستخدم آخر بعض هذه الدرجات. حُدّث الجدول؛ أعد إدخال تعديلك.',MARKS_FORBIDDEN:'ليست لديك صلاحية على هذه الشعبة والمادة.'};
@@ -12,7 +12,7 @@ const CSS=`.marks table{border-collapse:collapse;table-layout:auto!important;wid
 .marks input[inputmode]{width:3.6em;min-height:40px;text-align:center;font-size:16px;padding:2px;border:1px solid #7d8bb5!important;border-radius:8px;background:#fff;color:#111}.marks td[data-calc]{font-weight:700;background:#8882}
 .marks th:not(.name){white-space:normal!important;min-width:4.2em;line-height:1.3}.marks input[aria-invalid=true]{outline:3px solid #c53030}.marks .wrap{overflow:auto;max-height:70vh}.marks [data-changed] input{background:#fff3bf;color:#3b2a00}
 .marks .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.marks select,.marks button{min-height:42px}
-.marks .pick{display:none}
+.marks .pick{display:none}.marks .months{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.marks .months label{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.marks .months select{font-size:16px;max-width:100%}
 /* On a phone: one exam at a time, a name beside its box, and the save button stays in reach. */
 @media(max-width:700px){
 .marks .pick{display:block}.marks .off{display:none}
@@ -24,12 +24,24 @@ const CSS=`.marks table{border-collapse:collapse;table-layout:auto!important;wid
 .marks .wrap:not([data-all]) tr>[data-col]{width:82px;min-width:0;padding:4px}.marks .wrap:not([data-all]) input[inputmode]{display:block;width:100%!important;min-width:0!important;box-sizing:border-box;margin:0;min-height:44px;font-size:18px}
 }`;
 
-export async function mountMarks(host,data,{admin=false,school='',principal=''}={}){
+export async function mountMarks(host,data,{admin=false,school='',principal='',logo=''}={}){
   host.classList.add('marks');
   const status=el('p');status.setAttribute('role','status');
   const sectionSelect=el('select'),subjectSelect=el('select'),wrap=el('div',{className:'wrap'});
   sectionSelect.setAttribute('aria-label','الشعبة');subjectSelect.setAttribute('aria-label','المادة');
   const save=el('button',{type:'button',textContent:'حفظ الدرجات',disabled:true});
+  // The teacher of a subject decides, per term, whether it has a third month and how it counts.
+  const METHODS=[['two','شهران'],['all3','ثلاثة أشهر: المجموع ÷ 3'],['best2','ثلاثة أشهر: أعلى شهرين ÷ 2']];
+  const months=el('div',{className:'months'}),method=[1,2].map(term=>{const select=el('select');select.append(...METHODS.map(([v,t])=>new Option(t,v)));
+    select.setAttribute('aria-label','أشهر الفصل '+term);months.append(el('label',{},term===1?'الفصل الأول:':'الفصل الثاني:',select));
+    select.onchange=async()=>{const s=section(),subjectId=subjectSelect.value,value=select.value,current=s.rules[subjectId]?.[term]||'two';
+      if(dirty()){select.value=current;status.textContent='احفظ الدرجات أولاً ثم غيّر عدد الأشهر.';return;}
+      select.disabled=true;
+      try{await data.saveRule(s.id,subjectId,term,value);const own=s.rules[subjectId]||={};if(value==='two')delete own[term];else own[term]=value;
+        await load();status.textContent='حُفظ. '+(value==='two'?'الفصل بشهرين.':'أضيف عمود الشهر الثالث.');}
+      catch(e){select.value=current;status.textContent='لم يتغير: '+(MESSAGE[e.message]||e.message);}
+      finally{select.disabled=false;}
+    };return select;});
   const pick=el('select',{className:'pick'});pick.setAttribute('aria-label','الامتحان المعروض');
   // Wide screens show every column; a narrow one hides all but the chosen exam.
   const narrow=()=>{const all=pick.value==='all';wrap.toggleAttribute('data-all',all);
@@ -50,10 +62,11 @@ export async function mountMarks(host,data,{admin=false,school='',principal=''}=
   async function load(){
     const s=section(),subjectId=subjectSelect.value,settings=settingsFor(s.level);shownSection=s.id;shownSubject=subjectId;
     rows=[];wrap.replaceChildren();save.disabled=true;status.textContent='جارٍ التحميل…';
+    const own=s.rules[subjectId]||{};method.forEach((select,i)=>select.value=own[i+1]||'two');
     try{
       const students=await data.students(s.id),marks=await data.marks(ctx.year.id,students.map(x=>x.id),subjectId);
       if(shownSection!==s.id||shownSubject!==subjectId)return;
-      const columns=COLUMNS.filter(c=>c!=='third_round'||settings.third_round);
+      const columns=COLUMNS.filter(c=>(c!=='third_round'||settings.third_round)&&(c!=='decision'||admin)&&(c!=='m13'||own[1])&&(c!=='m23'||own[2]));
       const body=el('tbody'),chosen=pick.value,exams=columns.filter(c=>!(c in COMPUTED));
       pick.replaceChildren(...exams.map(c=>new Option(LONG[c]||LABELS[c],c)),new Option('كل الأعمدة','all'));
       pick.value=exams.includes(chosen)||chosen==='all'?chosen:exams[0];
@@ -64,7 +77,7 @@ export async function mountMarks(host,data,{admin=false,school='',principal=''}=
         const row={id:student.id,stored,read,changed:()=>FIELDS.some(f=>!Object.is(read()[f],stored[f]??null)),
           invalid:()=>Object.values(read()).some(Number.isNaN)};
         const paint=()=>{
-          const m=read(),r=subjectResult(Object.fromEntries(Object.entries(m).map(([k,v])=>[k,Number.isNaN(v)?null:v])),{level:s.level,settings});
+          const m=read(),r=subjectResult(Object.fromEntries(Object.entries(m).map(([k,v])=>[k,Number.isNaN(v)?null:v])),{level:s.level,settings,rules:own});
           for(const k of Object.keys(COMPUTED))if(cells[k])cells[k].textContent=k==='state'?(r.exempt?'معفو':STATE[r.state]):r[k]??'';
           for(const f in inputs)inputs[f].setAttribute('aria-invalid',Number.isNaN(m[f]));
           tr.toggleAttribute('data-changed',row.changed());
@@ -104,14 +117,14 @@ export async function mountMarks(host,data,{admin=false,school='',principal=''}=
   };
   addEventListener('beforeunload',e=>{if(host.isConnected&&dirty())e.preventDefault();});
 
-  host.append(el('div',{className:'bar entry'},sectionSelect,subjectSelect,pick,save),wrap);
+  host.append(el('div',{className:'bar entry'},sectionSelect,subjectSelect,pick,save),months,wrap);
   if(admin){// A new order shows at once; the chosen subject stays chosen.
-    rules=settingsPanel(data,ctx,settingsFor,async()=>{const chosen=subjectSelect.value;fill(subjectSelect,subjectsOf(section()));subjectSelect.value=chosen;await load();});host.append(cardsPanel(data,ctx,settingsFor,{school,principal,section}),rules.element);}
+    rules=settingsPanel(data,ctx,settingsFor,async()=>{const chosen=subjectSelect.value;fill(subjectSelect,subjectsOf(section()));subjectSelect.value=chosen;await load();});host.append(cardsPanel(data,ctx,settingsFor,{school,principal,section,logo}),rules.element);}
   fill(subjectSelect,subjectsOf(section()));
   await load();
 }
 
-function cardsPanel(data,ctx,settingsFor,{school,principal,section}){
+function cardsPanel(data,ctx,settingsFor,{school,principal,section,logo:ownLogo}){
   const scope=el('select'),student=el('select',{hidden:true}),status=el('p'),link=el('a',{hidden:true,textContent:'حفظ ملف البطاقات'});
   status.setAttribute('role','status');scope.setAttribute('aria-label','نطاق التصدير');student.setAttribute('aria-label','الطالب');
   scope.append(new Option('الشعبة المختارة','section'),new Option('طالب واحد من الشعبة المختارة','student'),new Option('المرحلة كلها','stage'));
@@ -132,7 +145,9 @@ function cardsPanel(data,ctx,settingsFor,{school,principal,section}){
       }
       if(!cards.length)throw Error('لا يوجد طلبة');
       const {renderCards}=await import('./cards.mjs');
-      const blob=await renderCards(cards,{settings:settingsFor(s.level),year:ctx.year.name,school:schoolInput.value.trim(),principal:principalInput.value.trim(),progress:n=>{status.textContent='جارٍ رسم البطاقة '+n+' من '+cards.length;}});
+      // The school's central logo; this device's own copy when there is none or it cannot be read.
+      const central=await data.logo?.().catch(()=>'')||'';
+      const blob=await renderCards(cards,{settings:settingsFor(s.level),year:ctx.year.name,school:schoolInput.value.trim(),principal:principalInput.value.trim(),logo:central||ownLogo,progress:n=>{status.textContent='جارٍ رسم البطاقة '+n+' من '+cards.length;}});
       if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);
       link.href=url;link.download='نتائج-'+(scope.value==='stage'?s.stage:scope.value==='student'?cards[0].student.full_name:s.label).replace(/[^\p{L}\p{N}]+/gu,'-')+'.pdf';link.hidden=false;
       status.textContent='جاهزة: '+cards.length+' بطاقة';

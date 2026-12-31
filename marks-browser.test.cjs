@@ -7,12 +7,16 @@ await p.evaluate(async()=>{
   document.body.innerHTML="";document.documentElement.dir="rtl";
   const {mountMarks}=await import("/integration/marks/marks.mjs"),{createMarksData}=await import("/integration/marks/marks-data.mjs");
   const subjects=["الأحياء","الرياضيات","الفيزياء"].map((name,i)=>({id:"s"+i,name}));
-  const store={};window.saved=[];window.conflict=false;
+  const store={};window.saved=[];window.conflict=false;window.rules={};
+  window.logo=(()=>{const c=document.createElement("canvas");c.width=c.height=300;const g=c.getContext("2d");g.fillStyle="#0f766e";g.beginPath();g.arc(150,150,140,0,7);g.fill();g.fillStyle="#fff";g.font="bold 60px Arial";g.textAlign="center";g.fillText("شعار",150,170);return c.toDataURL("image/png");})();
   const base={third_round:false,individual_min:90,general_average:85,general_min:75,retake_limit:3,excluded_subjects:[],subject_order:[]};window.settings={1:{id:1,...base},5:{id:5,...base}};
   const request=async(path,method="GET",data)=>{
     if(path.includes("rpc/nippur_save_marks")){if(window.conflict){window.conflict=false;throw Error("MARKS_CONFLICT");}window.saved.push(data);
       for(const r of data.p_rows)store[r.student_id+data.p_subject]={...r,subject_id:data.p_subject,revision:r.revision+1};return {saved:data.p_rows.length};}
     if(method==="PATCH"){Object.assign(window.settings[/id=eq\.(\d)/.exec(path)[1]],data);return null;}
+    if(path.includes("rpc/nippur_set_term_rule")){const k=data.p_section+data.p_subject+data.p_term;if(data.p_method==="two")delete window.rules[k];else window.rules[k]={section_id:data.p_section,subject_id:data.p_subject,term:data.p_term,method:data.p_method};return null;}
+    if(path.includes("nippur_term_rules"))return Object.values(window.rules);
+    if(path.includes("nippur_identity"))return [{logo:window.logo}];
     if(path.includes("academic_years"))return [{id:"y",name:"2026-2027"}];
     if(path.includes("sections"))return [{id:"c1",name:"أ",academic_year_id:"y",grades:{name:"الأول المتوسط",level:1}},{id:"c5",name:"أ",academic_year_id:"y",grades:{name:"الخامس العلمي",level:5}}];
     if(path.includes("teacher_assignments"))return [...subjects.slice(0,2).map(s=>({section_id:"c1",subject_id:s.id})),...subjects.slice(1).map(s=>({section_id:"c5",subject_id:s.id}))];
@@ -35,6 +39,15 @@ let [sent]=await p.evaluate(()=>window.saved);assert.equal(sent.p_rows.length,1)
 assert.equal(await field("m11").inputValue(),"75");
 await p.evaluate(()=>window.conflict=true);await field("m12").fill("90");await p.getByRole("button",{name:"حفظ الدرجات"}).tap();await p.getByText("غيّر مستخدم آخر",{exact:false}).waitFor();
 assert.equal(await field("m12").inputValue(),"80");
+// A third month, counted two ways, and decision marks entered by the administration.
+await p.getByLabel("أشهر الفصل 1").selectOption("all3");await p.getByText("أضيف عمود الشهر الثالث",{exact:false}).waitFor();
+assert.equal(await calc("term1").textContent(),"");await field("m13").fill("96");assert.equal(await calc("term1").textContent(),"84");
+await p.getByRole("button",{name:"حفظ الدرجات"}).tap();await p.getByText("حُفظت درجات 1 طالباً").waitFor();
+await p.getByLabel("أشهر الفصل 1").selectOption("best2");await p.getByText("أضيف عمود",{exact:false}).waitFor();assert.equal(await calc("term1").textContent(),"88");
+await field("final_exam").fill("15");assert.equal(await calc("state").textContent(),"مكمل");await field("decision").fill("5");assert.equal(await calc("final").textContent(),"50");assert.equal(await calc("state").textContent(),"ناجح");
+await field("final_exam").fill("10");await field("decision").fill("");await field("second_round").fill("60");
+await p.getByRole("button",{name:"حفظ الدرجات"}).tap();await p.getByText("حُفظت درجات 1 طالباً").waitFor();
+assert.equal(await p.evaluate(()=>window.saved.at(-1).p_rows[0].m13),96);
 await p.getByText("إعدادات الدرجات والإعفاء").tap();await p.getByLabel("تفعيل الدور الثالث").check();await p.getByLabel("أقصى عدد لمواد الإكمال",{exact:false}).fill("2");await p.getByRole("button",{name:"حفظ إعدادات هذه المرحلة"}).tap();await p.getByText("حُفظت إعدادات الأول المتوسط").waitFor();
 await p.locator('[data-field="third_round"]').first().waitFor();assert.deepEqual(await p.evaluate(()=>[window.settings[1].retake_limit,window.settings[1].third_round,window.settings[5].retake_limit,window.settings[5].third_round]),[2,true,3,false]);
 // Each stage lists its own subjects and keeps its own rules.

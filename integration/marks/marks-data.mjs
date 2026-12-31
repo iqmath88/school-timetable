@@ -9,10 +9,12 @@ export function createMarksData(request){
       all('/rest/v1/subjects?select=id,name&order=name,id'),
       all('/rest/v1/teacher_assignments?select=section_id,subject_id&status=eq.active&order=id'),
       request('/rest/v1/nippur_marks_settings?select=*&order=id')]);
+    const ruleRows=await all('/rest/v1/nippur_term_rules?select=section_id,subject_id,term,method&order=section_id,subject_id,term'),rules={};
+    for(const r of ruleRows||[])((rules[r.section_id]||={})[r.subject_id]||={})[r.term]=r.method;
     if(years?.length!==1)throw Error('يجب أن يكون في القاعدة عام دراسي فعال واحد');
     const year=years[0],names=new Map(subjects.map(s=>[s.id,s.name])),taught=new Map();
     for(const a of assignments){if(!taught.has(a.section_id))taught.set(a.section_id,new Set());taught.get(a.section_id).add(a.subject_id);}
-    const list=sections.filter(s=>s.academic_year_id===year.id&&taught.has(s.id)).map(s=>({id:s.id,stage:s.grades.name,level:s.grades.level,name:s.name,label:s.grades.name+' — '+s.name,
+    const list=sections.filter(s=>s.academic_year_id===year.id&&taught.has(s.id)).map(s=>({id:s.id,stage:s.grades.name,level:s.grades.level,name:s.name,label:s.grades.name+' — '+s.name,rules:rules[s.id]||{},
       subjects:[...taught.get(s.id)].filter(id=>names.has(id)).map(id=>({id,name:names.get(id)})).sort((a,b)=>a.name.localeCompare(b.name,'ar'))}))
       .sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name,'ar'));
     // Settings are kept per stage; the row id is the stage level.
@@ -30,5 +32,7 @@ export function createMarksData(request){
   }
   const save=(sectionId,subjectId,rows)=>request('/rest/v1/rpc/nippur_save_marks','POST',{p_section:sectionId,p_subject:subjectId,p_rows:rows});
   const saveSettings=(level,patch)=>request('/rest/v1/nippur_marks_settings?id=eq.'+Number(level),'PATCH',{...patch,updated_at:new Date().toISOString()});
-  return {context,students,marks,save,saveSettings};
+  const saveRule=(sectionId,subjectId,term,method)=>request('/rest/v1/rpc/nippur_set_term_rule','POST',{p_section:sectionId,p_subject:subjectId,p_term:term,p_method:method});
+  const logo=async()=>(await request('/rest/v1/nippur_identity?select=logo&id=eq.1'))?.[0]?.logo||'';
+  return {context,students,marks,save,saveSettings,saveRule,logo};
 }
