@@ -1,5 +1,5 @@
 // Calculation rules of the mark register. Marks are whole numbers; every average rounds half up.
-export const FIELDS=['m11','m12','mid','m21','m22','final_exam','second_round','third_round'];
+export const FIELDS=['m11','m12','m13','mid','m21','m22','m23','final_exam','second_round','third_round','decision'];
 export const PASS=50;
 export const DEFAULTS={third_round:false,individual_min:90,general_average:85,general_min:75,retake_limit:3,excluded_subjects:[],subject_order:[]};
 // The usual order on an Iraqi result sheet, used until the school arranges its own.
@@ -19,37 +19,50 @@ export function parseMark(text){
   const s=String(text??'').trim().replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d));
   if(!s)return null;return /^\d{1,3}$/.test(s)&&Number(s)<=100?Number(s):NaN;
 }
-export function averages(m={}){
-  const term1=mean(m.m11,m.m12),term2=mean(m.m21,m.m22);
+// A term is two months, unless its teacher added a third: all three, or the best two of those sat.
+function termMean(m,term,method){
+  const months=[m['m'+term+'1'],m['m'+term+'2']];
+  if(method!=='all3'&&method!=='best2')return mean(...months);
+  months.push(m['m'+term+'3']);
+  if(method==='all3')return mean(...months);
+  const sat=months.filter(has).map(Number).sort((a,b)=>b-a);
+  return sat.length<2?null:mean(sat[0],sat[1]);
+}
+export function averages(m={},rules={}){
+  const term1=termMean(m,1,rules?.[1]),term2=termMean(m,2,rules?.[2]);
   return {term1,term2,annual:mean(term1,m.mid,term2)};
 }
 // general: the student already holds the general exemption.
 // barred: failed in too many subjects to sit the later rounds.
-export function subjectResult(m={},{level,settings=DEFAULTS,general=false,barred=false}={}){
-  const a=averages(m),out={...a,exempt:false,final:null,state:'incomplete',round:1};
+// Decision marks are added to the grade of whichever round the student has reached.
+export function subjectResult(m={},{level,settings=DEFAULTS,general=false,barred=false,rules={}}={}){
+  const a=averages(m,rules),out={...a,exempt:false,first:null,final:null,decision:0,state:'incomplete',round:1};
   if(a.annual===null)return out;
   if(exemptionLevel(level)&&(general||a.annual>=settings.individual_min))return {...out,exempt:true,final:a.annual,state:'pass'};
   const first=mean(a.annual,m.final_exam);if(first===null)return out;
-  let final=first,round=1;
-  if(barred&&final<PASS)return {...out,final,round,state:'fail'};
-  if(final<PASS&&has(m.second_round)){final=mean(a.annual,m.second_round);round=2;}
-  if(final<PASS&&round===2&&settings.third_round&&has(m.third_round)){final=mean(a.annual,m.third_round);round=3;}
+  const added=has(m.decision)?Number(m.decision):0,boost=v=>Math.min(100,v+added);
+  let raw=first,round=1;
+  const done=state=>({...out,first,final:boost(raw),decision:boost(raw)-raw,round,state});
+  if(barred&&boost(raw)<PASS)return done('fail');
+  if(boost(raw)<PASS&&has(m.second_round)){raw=mean(a.annual,m.second_round);round=2;}
+  if(boost(raw)<PASS&&round===2&&settings.third_round&&has(m.third_round)){raw=mean(a.annual,m.third_round);round=3;}
   const last=settings.third_round?3:2;
-  return {...out,final,round,state:final>=PASS?'pass':round<last?'retake':'fail'};
+  return done(boost(raw)>=PASS?'pass':round<last?'retake':'fail');
 }
 // The general exemption looks at every counted subject, so all of them must have an annual mark.
-export function generalExemption(subjects,marksBySubject,{level,settings=DEFAULTS}){
+export function generalExemption(subjects,marksBySubject,{level,settings=DEFAULTS,rules={}}){
   if(!exemptionLevel(level)||!subjects.length)return false;
-  const annual=subjects.map(s=>averages(marksBySubject[s.id]).annual);
+  const annual=subjects.map(s=>averages(marksBySubject[s.id],rules?.[s.id]).annual);
   if(annual.some(v=>v===null))return false;
   return annual.reduce((a,b)=>a+b,0)/annual.length>=settings.general_average&&Math.min(...annual)>=settings.general_min;
 }
-export function studentResult(subjects,marksBySubject,{level,settings=DEFAULTS}){
+// rules: {subjectId:{1:method,2:method}} for the student's section.
+export function studentResult(subjects,marksBySubject,{level,settings=DEFAULTS,rules={}}){
   const counted=orderSubjects(subjects,settings.subject_order).filter(s=>!(settings.excluded_subjects||[]).includes(s.id));
-  const general=generalExemption(counted,marksBySubject,{level,settings});
-  const build=barred=>counted.map(s=>({subject:s,marks:marksBySubject[s.id]||{},...subjectResult(marksBySubject[s.id],{level,settings,general,barred})}));
+  const general=generalExemption(counted,marksBySubject,{level,settings,rules});
+  const build=barred=>counted.map(s=>({subject:s,marks:marksBySubject[s.id]||{},...subjectResult(marksBySubject[s.id],{level,settings,general,barred,rules:rules?.[s.id]})}));
   // Counted on the first round only, so marks of a later round cannot lift the bar.
-  const firstFails=counted.filter(s=>{const r=subjectResult({...marksBySubject[s.id],second_round:null,third_round:null},{level,settings,general});return r.final!==null&&r.final<PASS;});
+  const firstFails=counted.filter(s=>{const r=subjectResult({...marksBySubject[s.id],second_round:null,third_round:null},{level,settings,general,rules:rules?.[s.id]});return r.final!==null&&r.final<PASS;});
   const barred=firstFails.length>(settings.retake_limit??DEFAULTS.retake_limit);
   const rows=build(barred);
   const names=state=>rows.filter(r=>r.state===state).map(r=>r.subject.name);

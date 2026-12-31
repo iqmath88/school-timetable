@@ -243,6 +243,7 @@ window.open=function(){const w=OPEN.apply(this,arguments);
    h=h.replace(/window\.onload=\(\)=>setTimeout\(\(\)=>window\.print\(\),(\d+)\)/,(m,n)=>'window.onload=()=>{var go=function(){setTimeout(function(){'+(fit?'try{masarFit()}catch(e){}':'')+'window.print()},'+n+')};try{document.fonts.ready.then(go)}catch(e){go()}}');
    if(fit)h=h.replace('<script>','<script>'+FIT+';',1);
    if(/<\/head>/i.test(h))h=h.replace(/<\/head>/i,m=>pageMarginCSS(h)+m);else h=h.replace('<body>',pageMarginCSS(h)+'<body>');
+   const mark=window.NippurLogo&&window.NippurLogo.printCss();if(mark)h+='<style>'+mark+'</style>';
   }return dw(h)}}}catch(e){}
  return w};
 const wrap=(n)=>{const o=window[n];if(typeof o!=='function')return;window[n]=function(){return o.apply(this,arguments)+CSS}};
