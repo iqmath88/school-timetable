@@ -14,7 +14,7 @@ export function mountHolidays(host,api){
   from.setAttribute('aria-label','بداية العطلة');to.setAttribute('aria-label','نهاية العطلة');name.setAttribute('aria-label','اسم العطلة');
   const list=el('div'),message=el('p');message.setAttribute('role','status');
   const say=t=>{message.textContent=t;};
-  const label=d=>new Intl.DateTimeFormat('ar-IQ',{weekday:'long',day:'numeric',month:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z'));
+  const label=d=>new Intl.DateTimeFormat('ar-IQ-u-nu-latn',{weekday:'long',day:'numeric',month:'numeric',year:'numeric',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z'));
   async function show(){const all=await api.holidays();
     list.replaceChildren(...(all.length?all.map(h=>el('div',{},label(h.day)+' — '+h.name+' ',el('button',{type:'button',textContent:'حذف',onclick:async()=>{
       if(!confirm('حذف عطلة '+h.day+' ('+h.name+')؟'))return;

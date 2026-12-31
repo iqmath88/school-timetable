@@ -16,7 +16,7 @@ export function mountRecordEditor(host,api){
   let students=null,labels=new Map(),records=[],shown=0,mode='',generation=0;
   const byId=id=>students.find(s=>s.id===id);
   const who=id=>{const s=byId(id);return s?s.name+' — '+(labels.get(s.section_id)||''):id;};
-  const day=d=>new Intl.DateTimeFormat('ar-IQ',{weekday:'long',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z'));
+  const day=d=>new Intl.DateTimeFormat('ar-IQ-u-nu-latn',{weekday:'long',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z'));
   function controls(r){
     const date=el('input',{type:'date',value:r.attendance_date||''}),period=el('select'),status=el('select');
     period.append(option(0,'يوم كامل'));

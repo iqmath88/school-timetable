@@ -65,7 +65,7 @@ async function refresh(){
   <div class="actions"><button id="stPersist" class="secondary">طلب تخزين دائم</button><button id="stSave">💾 حفظ نسخة في الملفات</button></div>
   <h4>ملف مشروع على جهازك</h4>
   ${canPick?`<p class="muted">اختر ملفاً مرة واحدة فيُحدَّث تلقائياً بعد كل تعديل (كروم/إيدج على الكمبيوتر).</p>
-  <div class="notice">${fileState==='ok'?'مرتبط ✓ — آخر كتابة: '+(lastWrite?lastWrite.toLocaleTimeString('ar-IQ'):'—'):fileState==='need'?'مرتبط لكن يحتاج إذنك لمتابعة الحفظ.':'غير مرتبط.'}</div>
+  <div class="notice">${fileState==='ok'?'مرتبط ✓ — آخر كتابة: '+(lastWrite?lastWrite.toLocaleTimeString('ar-IQ-u-nu-latn'):'—'):fileState==='need'?'مرتبط لكن يحتاج إذنك لمتابعة الحفظ.':'غير مرتبط.'}</div>
   <div class="actions">${fileState==='none'?'<button id="stLink">ربط ملف المشروع</button>':fileState==='need'?'<button id="stResume">متابعة الحفظ في الملف</button>':'<button id="stNow" class="secondary">حفظ الآن</button>'}${fileState!=='none'?'<button id="stUnlink" class="secondary">إلغاء الربط</button>':''}</div>`:`<p class="muted">هذا المتصفح لا يدعم الكتابة التلقائية في ملف (مثل سفاري على الآيباد). استخدم «حفظ نسخة في الملفات» بعد التعديلات المهمة.</p>`}`;
   const $=s=>panel.querySelector(s);
   $('#stSave').onclick=saveCopy;

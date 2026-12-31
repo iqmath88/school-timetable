@@ -83,7 +83,7 @@ export function mountMatrix(host,api,now=new Date()){
       render();say(Object.keys(visible()).length?'استعيدت مسودة غير محفوظة':'تم التحميل');
     }catch(e){if(run===view)say('تعذر التحميل، ومسودتك باقية على الجهاز: '+e.message);}
   }
-  const dayName=d=>new Intl.DateTimeFormat('ar-IQ',{weekday:'short',day:'numeric',month:'numeric',timeZone:'UTC'}).format(utc(d));
+  const dayName=d=>new Intl.DateTimeFormat('ar-IQ-u-nu-latn',{weekday:'short',day:'numeric',month:'numeric',timeZone:'UTC'}).format(utc(d));
   function renderNotices(cells){
     const bad=conflicts(cells),nodes=[];
     if(bad.length){const names=new Map(students.map(s=>[s.id,s.name]));
