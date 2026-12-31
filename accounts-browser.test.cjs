@@ -27,5 +27,13 @@ await p.getByLabel("الاسم الكامل").fill("معاون تجريبي");aw
 await p.getByText("لم يُنشأ الحساب: اسم المستخدم مستخدم مسبقاً").waitFor();assert.equal(await card.isVisible(),false);
 await p.getByRole("button",{name:"كلمة مرور جديدة"}).tap();await card.waitFor();
 const last=await p.evaluate(()=>window.sent.at(-1));assert.equal(last.action,"reset_password");assert.equal(last.user_id,"u1");
+// Hand-out sheet: only the unlinked teacher by default, with a downloadable PDF.
+const before=await p.evaluate(()=>window.sent.length);
+await p.getByRole("button",{name:"إصدار ورقة المدرسين"}).tap();
+const link=p.getByRole("link",{name:"تنزيل ورقة التوزيع PDF (1)"});await link.waitFor();
+const made=await p.evaluate(n=>window.sent.slice(n),before);assert.equal(made.length,1);assert.equal(made[0].teacher_id,"t1");
+assert.equal(await link.evaluate(async a=>(await (await fetch(a.href)).text()).slice(0,5)),"%PDF-");
+assert.ok(!(await p.content()).includes(made[0].password));
+await p.getByRole("button",{name:"حفظتها، أخفِها"}).tap();assert.equal(await link.count(),0);
 assert.deepEqual(errors,[]);console.log(engine.name()+" accounts screen passed");
 }finally{await browser.close();}}})().catch(e=>{console.error(e.message);process.exit(1)});
