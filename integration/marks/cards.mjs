@@ -48,24 +48,24 @@ export function drawCard(c,{student,section,marks},{settings,year,school,princip
   box(32,150,W-64,30,'#eef1fb',INK);
   text('اسم الطالب: '+student.full_name,W-44,165,{size:14,bold:true,color:INK,align:'right',max:390});
   text('رقم الطالب: '+(student.student_code||'—'),130,165,{size:10.5,align:'right',max:95});
-  const total=columns.reduce((n,x)=>n+x[1],0),k=(W-64)/total,head=44;
-  let y=192;const rowH=Math.min(26,(640-y-head)/Math.max(1,rows.length)),top=y;
-  const header=(label,x,w,height)=>{const words=label.split(' '),lines=[];c.font='bold 9px Arial';
+  const total=columns.reduce((n,x)=>n+x[1],0),k=(W-64)/total,head=54;
+  const signY=H-104,resultH=52,under=12+(decisions.length?18:0)+resultH+28;
+  let y=192;const rowH=Math.min(56,(signY-under-y-head)/Math.max(1,rows.length)),grow=Math.min(1,Math.max(0,(rowH-24)/22)),top=y;
+  const header=(label,x,w,height)=>{const words=label.split(' '),lines=[];c.font='bold 10px Arial';
     for(const word of words){const last=lines.at(-1);if(last&&c.measureText(last+' '+word).width<=w-5)lines[lines.length-1]=last+' '+word;else lines.push(word);}
-    lines.forEach((line,i)=>text(line,x+w/2,y+height/2+(i-(lines.length-1)/2)*11,{size:9,bold:true,color:'#fff',max:w-3}));};
+    lines.forEach((line,i)=>text(line,x+w/2,y+height/2+(i-(lines.length-1)/2)*12.5,{size:10,bold:true,color:'#fff',max:w-3}));};
   let x=W-32;for(const [label,width] of columns){const w=width*k;x-=w;box(x,y,w,head,INK,'#c9b477');header(label,x,w,head);}
   y+=head;
   rows.forEach((values,i)=>{let right=W-32;values.forEach((v,j)=>{const [,width,kind]=columns[j],w=width*k;right-=w;
     box(right,y,w,rowH,kind==='final'?'#f5e9c4':kind==='calc'?'#f4f6fc':j===0?'#eef1fb':i%2?'#fafbfe':'#fff');
     const number=parseInt(v,10),low=v==='راسب'||v==='مكمل'||(j>0&&number<PASS);
-    text(v??'',right+w/2,y+rowH/2,{size:j===0?11:11.5,bold:j===0||kind==='final',color:low?'#b42318':j===0?INK:'#111',max:w-4});});y+=rowH;});
+    text(v??'',right+w/2,y+rowH/2,{size:Math.min(rowH*.55,j===0?11+2*grow:11.5+3.5*grow),bold:j===0||kind==='final',color:low?'#b42318':j===0?INK:'#111',max:w-4});});y+=rowH;});
   c.strokeStyle=INK;c.lineWidth=1.6;c.strokeRect(32,top,W-64,y-top);
-  if(logo){c.save();c.globalAlpha=.08;fit(logo,W/2,430,330);c.restore();}
+  if(logo){c.save();c.globalAlpha=.08;fit(logo,W/2,(top+y)/2,360);c.restore();}
   y+=12;
   if(decisions.length){text('(*) بضمنها درجات القرار: '+decisions.join('، '),W-34,y+4,{size:9.5,color:'#555',align:'right',max:W-70});y+=16;}
   const tone=result.state==='pass'?['#e8f5ec','#13713a']:result.state==='incomplete'?['#f3f4f6','#374151']:['#fdecea','#b42318'];
-  box(32,y,W-64,38,tone[0],tone[1]);text('النتيجة: '+resultText(result),W/2,y+19,{size:15,bold:true,color:tone[1],max:W-90});
-  const signY=H-112;
+  box(32,y,W-64,resultH,tone[0],tone[1]);text('النتيجة: '+resultText(result),W/2,y+resultH/2,{size:18,bold:true,color:tone[1],max:W-90});
   for(const [i,[role,name]] of [['مرشد الصف',''],['ولي أمر الطالب',''],['مدير المدرسة',principal]].entries()){
     const at=W-32-(W-64)*(i+.5)/3;text(role,at,signY,{size:12,bold:true,color:INK});if(name)text(name,at,signY+18,{size:11,max:170});text('التوقيع: ..................',at,signY+46,{size:10,color:'#555'});}
   return result;
