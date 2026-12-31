@@ -11,6 +11,8 @@ const CSS=`.marks table{border-collapse:collapse;table-layout:auto!important;wid
 .marks .name{position:sticky;right:0;background:#eef1fb;color:#142b70;text-align:right;white-space:nowrap;z-index:1}
 .marks input[inputmode]{width:3.6em;min-height:40px;text-align:center;font-size:16px;padding:2px;border:1px solid #7d8bb5!important;border-radius:8px;background:#fff;color:#111}.marks td[data-calc]{font-weight:700;background:#8882}
 .marks th:not(.name){white-space:normal!important;min-width:4.2em;line-height:1.3}.marks input[aria-invalid=true]{outline:3px solid #c53030}.marks .wrap{overflow:auto;max-height:70vh}.marks [data-changed] input{background:#fff3bf;color:#3b2a00}
+.marks .tools{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start;margin:8px 0}.marks .tools>details{margin:0;padding:0;border:0;background:none;box-shadow:none}.marks .tools>details[open]{flex-basis:100%}
+.marks .tools>details>summary{display:inline-flex;align-items:center;gap:6px;min-height:42px;box-sizing:border-box;margin:0;padding:8px 16px;border:2px solid #7d8bb5;border-radius:12px;font-weight:700;cursor:pointer}
 .marks .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.marks select,.marks button{min-height:42px}
 .marks .pick{display:none}.marks .months{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.marks .months label{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.marks .months select{font-size:16px;max-width:100%}
 /* On a phone: one exam at a time, a name beside its box, and the save button stays in reach. */
@@ -136,9 +138,11 @@ export async function mountMarks(host,data,{admin=false,school='',principal='',l
     finally{print.disabled=false;}
   }});
   for(const select of [sectionSelect,subjectSelect])select.addEventListener('change',()=>{printLink.hidden=true;printStatus.textContent='';});
-  host.append(el('div',{className:'bar entry'},sectionSelect,subjectSelect,pick,save),months,el('div',{className:'bar'},print,printLink,printStatus),wrap);
+  // Everything that prints or configures sits above the names, within reach.
+  const tools=el('div',{className:'tools'},print,printLink,printStatus);
+  host.append(el('div',{className:'bar entry'},sectionSelect,subjectSelect,pick,save),months,tools,wrap);
   if(admin){// A new order shows at once; the chosen subject stays chosen.
-    rules=settingsPanel(data,ctx,settingsFor,async()=>{const chosen=subjectSelect.value;fill(subjectSelect,subjectsOf(section()));subjectSelect.value=chosen;await load();});host.append(cardsPanel(data,ctx,settingsFor,{school,principal,section,logo}),rules.element);}
+    rules=settingsPanel(data,ctx,settingsFor,async()=>{const chosen=subjectSelect.value;fill(subjectSelect,subjectsOf(section()));subjectSelect.value=chosen;await load();});tools.append(cardsPanel(data,ctx,settingsFor,{school,principal,section,logo}),rules.element);}
   fill(subjectSelect,subjectsOf(section()));
   await load();
 }
