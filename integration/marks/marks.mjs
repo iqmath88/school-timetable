@@ -2,6 +2,7 @@
 import {FIELDS,DEFAULTS,parseMark,subjectResult,exemptionLevel,orderSubjects} from './marks-core.mjs';
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n;};
 const LABELS={m11:'ف1 ش1',m12:'ف1 ش2',mid:'نصف السنة',m21:'ف2 ش1',m22:'ف2 ش2',final_exam:'الامتحان النهائي',second_round:'الدور الثاني',third_round:'الدور الثالث'};
+const LONG={m11:'الفصل 1 — الشهر 1',m12:'الفصل 1 — الشهر 2',m21:'الفصل 2 — الشهر 1',m22:'الفصل 2 — الشهر 2'};
 const COLUMNS=['m11','m12','term1','mid','m21','m22','term2','annual','final_exam','final','second_round','third_round','state'];
 const COMPUTED={term1:'معدل ف1',term2:'معدل ف2',annual:'السعي',final:'النهائية',state:'الحالة'};
 const STATE={pass:'ناجح',retake:'مكمل',fail:'راسب',incomplete:''};
@@ -10,7 +11,18 @@ const CSS=`.marks table{border-collapse:collapse;table-layout:auto!important;wid
 .marks .name{position:sticky;right:0;background:#eef1fb;color:#142b70;text-align:right;white-space:nowrap;z-index:1}
 .marks input[inputmode]{width:3.6em;min-height:40px;text-align:center;font-size:16px;padding:2px;border:1px solid #7d8bb5!important;border-radius:8px;background:#fff;color:#111}.marks td[data-calc]{font-weight:700;background:#8882}
 .marks th:not(.name){white-space:normal!important;min-width:4.2em;line-height:1.3}.marks input[aria-invalid=true]{outline:3px solid #c53030}.marks .wrap{overflow:auto;max-height:70vh}.marks [data-changed] input{background:#fff3bf;color:#3b2a00}
-.marks .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.marks select,.marks button{min-height:42px}`;
+.marks .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.marks select,.marks button{min-height:42px}
+.marks .pick{display:none}
+/* On a phone: one exam at a time, a name beside its box, and the save button stays in reach. */
+@media(max-width:700px){
+.marks .pick{display:block}.marks .off{display:none}
+.marks .entry{position:sticky;top:0;z-index:3;background:#f4f6ff;color:#14214d;padding:8px;margin:0 0 8px;border-radius:12px;box-shadow:0 6px 14px #0f2a7522}
+.marks .entry select{flex:1 1 45%;min-width:0;font-size:16px}.marks .entry select:first-child{flex-basis:100%}.marks .entry button{flex:1 1 45%}
+.marks .wrap{overflow:visible;max-height:none}.marks .wrap[data-all]{overflow:auto}
+.marks .wrap:not([data-all]) table{width:100%;min-width:0;table-layout:fixed!important}
+.marks .wrap:not([data-all]) tr>:first-child{width:2.4em}.marks .wrap:not([data-all]) .name{position:static;white-space:normal;line-height:1.5;padding:4px 8px}
+.marks .wrap:not([data-all]) tr>[data-col]{width:82px;min-width:0;padding:4px}.marks .wrap:not([data-all]) input[inputmode]{display:block;width:100%!important;min-width:0!important;box-sizing:border-box;margin:0;min-height:44px;font-size:18px}
+}`;
 
 export async function mountMarks(host,data,{admin=false,school='',principal=''}={}){
   host.classList.add('marks');
@@ -18,6 +30,11 @@ export async function mountMarks(host,data,{admin=false,school='',principal=''}=
   const sectionSelect=el('select'),subjectSelect=el('select'),wrap=el('div',{className:'wrap'});
   sectionSelect.setAttribute('aria-label','الشعبة');subjectSelect.setAttribute('aria-label','المادة');
   const save=el('button',{type:'button',textContent:'حفظ الدرجات',disabled:true});
+  const pick=el('select',{className:'pick'});pick.setAttribute('aria-label','الامتحان المعروض');
+  // Wide screens show every column; a narrow one hides all but the chosen exam.
+  const narrow=()=>{const all=pick.value==='all';wrap.toggleAttribute('data-all',all);
+    for(const cell of wrap.querySelectorAll('[data-col]'))cell.classList.toggle('off',!all&&cell.dataset.col!==pick.value);};
+  pick.onchange=narrow;
   host.replaceChildren(el('style',{textContent:CSS}),status);
   status.textContent='جارٍ التحميل…';
   let ctx,rules,rows=[],busy=false,shownSection='',shownSubject='';
@@ -37,7 +54,9 @@ export async function mountMarks(host,data,{admin=false,school='',principal=''}=
       const students=await data.students(s.id),marks=await data.marks(ctx.year.id,students.map(x=>x.id),subjectId);
       if(shownSection!==s.id||shownSubject!==subjectId)return;
       const columns=COLUMNS.filter(c=>c!=='third_round'||settings.third_round);
-      const body=el('tbody');
+      const body=el('tbody'),chosen=pick.value,exams=columns.filter(c=>!(c in COMPUTED));
+      pick.replaceChildren(...exams.map(c=>new Option(LONG[c]||LABELS[c],c)),new Option('كل الأعمدة','all'));
+      pick.value=exams.includes(chosen)||chosen==='all'?chosen:exams[0];
       students.forEach((student,index)=>{
         const stored=marks[student.id]?.[subjectId]||{},inputs={},cells={},tr=el('tr');
         tr.append(el('td',{textContent:index+1}),el('td',{className:'name',textContent:student.full_name}));
@@ -51,7 +70,7 @@ export async function mountMarks(host,data,{admin=false,school='',principal=''}=
           tr.toggleAttribute('data-changed',row.changed());
         };
         for(const c of columns){
-          const td=el('td');tr.append(td);
+          const td=el('td');td.dataset.col=c;tr.append(td);
           if(c in COMPUTED){td.dataset.calc=c;cells[c]=td;continue;}
           const input=el('input',{type:'text',inputMode:'numeric',maxLength:3,value:stored[c]??'',autocomplete:'off'});
           input.dataset.field=c;input.setAttribute('aria-label',LABELS[c]+' — '+student.full_name);
@@ -62,7 +81,8 @@ export async function mountMarks(host,data,{admin=false,school='',principal=''}=
         }
         rows.push(row);body.append(tr);paint();
       });
-      wrap.replaceChildren(el('table',{},el('thead',{},el('tr',{},...['ت','اسم الطالب',...columns.map(c=>COMPUTED[c]||LABELS[c])].map((t,i)=>el('th',{textContent:t,className:i===1?'name':''})))),body));
+      wrap.replaceChildren(el('table',{},el('thead',{},el('tr',{},...['ت','اسم الطالب',...columns.map(c=>COMPUTED[c]||LABELS[c])].map((t,i)=>{const th=el('th',{textContent:t,className:i===1?'name':''});if(i>1)th.dataset.col=columns[i-2];return th;}))),body));
+      narrow();
       status.textContent=students.length?students.length+' طالباً':'لا يوجد طلبة في هذه الشعبة.';
     }catch(e){status.textContent='تعذر تحميل الدرجات: '+(MESSAGE[e.message]||e.message);}
   }
@@ -84,7 +104,7 @@ export async function mountMarks(host,data,{admin=false,school='',principal=''}=
   };
   addEventListener('beforeunload',e=>{if(host.isConnected&&dirty())e.preventDefault();});
 
-  host.append(el('div',{className:'bar'},sectionSelect,subjectSelect,save),wrap);
+  host.append(el('div',{className:'bar entry'},sectionSelect,subjectSelect,pick,save),wrap);
   if(admin){// A new order shows at once; the chosen subject stays chosen.
     rules=settingsPanel(data,ctx,settingsFor,async()=>{const chosen=subjectSelect.value;fill(subjectSelect,subjectsOf(section()));subjectSelect.value=chosen;await load();});host.append(cardsPanel(data,ctx,settingsFor,{school,principal,section}),rules.element);}
   fill(subjectSelect,subjectsOf(section()));

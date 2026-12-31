@@ -24,6 +24,22 @@ const CSS=`.teacher-home{position:fixed;inset:0;z-index:9000;overflow:auto;paddi
 .teacher-home .week tr[data-today] td{background:#fff3d0b3!important;border-color:#d9a93f!important}
 .teacher-home .lesson{display:block;border-radius:12px;padding:8px 4px;color:#fff;font-weight:700;background:linear-gradient(145deg,var(--a),var(--b));border:1px solid #ffffff80;box-shadow:0 8px 16px color-mix(in srgb,var(--b) 35%,transparent),inset 0 1px 0 #ffffff66}
 .teacher-home .lesson small{display:block;color:#fff!important;font-weight:500;font-size:.85em;margin-top:2px}
+/* One day at a time on a phone */
+.teacher-home .daily{display:none}
+@media(max-width:700px){
+.teacher-home{padding:8px}.teacher-home .panel{padding:10px}
+.teacher-home .top{padding:10px 12px;margin-bottom:8px;border-radius:18px}.teacher-home .top h2{flex:1 0 100%;font-size:1.3rem}
+.teacher-home .top button{flex:1;padding:4px 8px;font-size:.9rem}
+.teacher-home nav{margin-bottom:8px;flex-wrap:nowrap}.teacher-home nav button{flex:1;padding:6px}
+.teacher-home .week{display:none}.teacher-home .daily{display:block}
+.teacher-home .days{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.teacher-home .days button{flex:1 1 28%;padding:4px;background:#ffffffa8!important;color:#0f2a75!important;border:1px solid #c9d3f5!important}
+.teacher-home .days button[aria-pressed="true"]{background:linear-gradient(135deg,#0f2a75,#1e3fa3)!important;color:#fff!important;border-color:#d9a93f!important}
+.teacher-home .daily ol{list-style:none;margin:0;padding:0}
+.teacher-home .daily li{display:flex;align-items:center;gap:10px;min-height:56px;padding:4px 0;border-bottom:1px solid #0f2a7518}
+.teacher-home .daily li>b{width:4.6em;flex:none;color:#0f2a75}.teacher-home .daily li>.lesson,.teacher-home .daily li>.free{flex:1;text-align:center}
+.teacher-home .daily .free{color:#6b7391}
+}
 /* Password change */
 .teacher-home .password{max-width:420px;margin-bottom:14px}.teacher-home .password[hidden]{display:none}
 .teacher-home .password label{display:block;margin-bottom:8px}.teacher-home .password input{display:block;width:100%;min-height:44px;border:1px solid #7d8bb5!important;border-radius:10px;background:#fff;color:#111;font-size:16px;padding:4px 10px}
@@ -55,7 +71,14 @@ function weekTable({days,slots}){
   const head=el('tr',{},el('th',{textContent:'اليوم'}),...Array.from({length:periods},(_,i)=>el('th',{textContent:'الحصة '+(i+1)})));
   const rows=days.map(d=>{const row=el('tr',{},el('th',{textContent:DAYS[d.day_of_week-1]||''}),...Array.from({length:periods},(_,i)=>
     el('td',{},...(slots[d.day_of_week+'-'+(i+1)]||[]).map(lesson))));if(d.day_of_week===today)row.dataset.today='';return row;});
-  return el('div',{className:'week'},el('table',{},el('thead',{},head),el('tbody',{},...rows)));
+  // On a phone the week table does not fit, so the same lessons show one day at a time.
+  const list=el('ol'),chips=el('div',{className:'days'});
+  const show=day=>{for(const chip of chips.children)chip.setAttribute('aria-pressed',String(Number(chip.dataset.day)===day.day_of_week));
+    list.replaceChildren(...Array.from({length:day.periods_count},(_,i)=>{const own=slots[day.day_of_week+'-'+(i+1)]||[];
+      return el('li',{},el('b',{textContent:'الحصة '+(i+1)}),...(own.length?own.map(lesson):[el('span',{className:'free',textContent:'فراغ'})]));}));};
+  chips.append(...days.map(d=>{const chip=el('button',{type:'button',textContent:DAYS[d.day_of_week-1]||'',onclick:()=>show(d)});chip.dataset.day=d.day_of_week;return chip;}));
+  if(days.length)show(days.find(d=>d.day_of_week===today)||days[0]);
+  return el('div',{},el('div',{className:'week'},el('table',{},el('thead',{},head),el('tbody',{},...rows))),el('div',{className:'daily'},chips,list));
 }
 
 function passwordForm(change){
