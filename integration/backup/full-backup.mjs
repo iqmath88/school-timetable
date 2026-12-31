@@ -50,7 +50,7 @@ export function mountFullBackup(host,api,reminder){
   const status=el('p'),last=el('p'),link=el('a',{hidden:true,textContent:'حفظ ملف النسخة'});status.setAttribute('role','status');
   link.style.cssText='min-height:44px;line-height:22px;padding:10px 16px;margin:6px 0;border:2px solid #142b70;border-radius:10px;font-weight:700';
   const show=()=>{const at=localStorage.getItem(LAST_KEY),late=overdue(at);
-    last.textContent=at?'آخر نسخة كاملة حُفظت من هذا الجهاز: '+new Date(at).toLocaleDateString('ar-IQ'):'لم تُحفظ نسخة كاملة من هذا الجهاز بعد.';
+    last.textContent=at?'آخر نسخة كاملة حُفظت من هذا الجهاز: '+new Date(at).toLocaleDateString('ar-IQ-u-nu-latn'):'لم تُحفظ نسخة كاملة من هذا الجهاز بعد.';
     if(reminder){reminder.hidden=!late;}};
   let url=null,made=null;
   const button=el('button',{type:'button',textContent:'تنزيل نسخة كاملة',onclick:async()=>{

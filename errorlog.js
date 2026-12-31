@@ -24,7 +24,7 @@ function panel(){
  const H=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const d=document.createElement('div');d.id='errLogPanel';d.className='panel';
  d.innerHTML='<h3>سجل الأخطاء</h3><p class="muted">يُحفظ على جهازك فقط. عند حدوث مشكلة صدّره وأرسله لي لأعرف السبب بدقة.</p>'+
-  (a.length?'<div class="notice warning">'+a.length+' سجل — آخرها: '+H(new Date(a[0].t).toLocaleString('ar-IQ'))+'</div><div style="max-height:220px;overflow:auto;font-size:13px;line-height:1.7">'+a.slice(0,20).map(x=>'<div><b>'+H(x.k)+'</b> '+(x.n>1?'×'+x.n+' ':'')+H(x.m)+' <small class="muted">'+H(x.w)+'</small></div>').join('')+'</div>':'<div class="notice">لا توجد أخطاء مسجّلة ✓</div>')+
+  (a.length?'<div class="notice warning">'+a.length+' سجل — آخرها: '+H(new Date(a[0].t).toLocaleString('ar-IQ-u-nu-latn'))+'</div><div style="max-height:220px;overflow:auto;font-size:13px;line-height:1.7">'+a.slice(0,20).map(x=>'<div><b>'+H(x.k)+'</b> '+(x.n>1?'×'+x.n+' ':'')+H(x.m)+' <small class="muted">'+H(x.w)+'</small></div>').join('')+'</div>':'<div class="notice">لا توجد أخطاء مسجّلة ✓</div>')+
   '<div class="actions"><button id="elExport" class="secondary">تصدير السجل</button><button id="elClear" class="secondary">مسح السجل</button></div>';
  ws.appendChild(d);
  d.querySelector('#elExport').onclick=()=>{const b=new Blob([window.MasarLog.exportText()],{type:'application/json'}),u=URL.createObjectURL(b),l=document.createElement('a');l.href=u;l.download='nippur-error-log.json';document.body.appendChild(l);l.click();setTimeout(()=>{l.remove();URL.revokeObjectURL(u)},500)};

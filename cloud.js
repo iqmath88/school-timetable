@@ -28,7 +28,7 @@ function setStatus(s,m=''){status=s;statusMsg=m;
  const L={off:'☁ الحساب والمدارس',ok:'☁ متزامن ✓',busy:'☁ جارٍ المزامنة…',dirty:'☁ بانتظار الرفع',offline:'☁ غير متصل',conflict:'⚠ تعارض — اضغط للحل',err:'⚠ تعذرت المزامنة',login:'☁ سجّل الدخول',ro:'☁ قراءة فقط ✓'};
  openBtn.textContent=L[s]||L.off;openBtn.dataset.sync=s;openBtn.title=m||'';
  if(!shell.hidden&&shell.dataset.screen==='main')paintStatus()}
-function paintStatus(){const e=shell.querySelector('#syncLine');if(!e)return;const T={ok:'متزامن مع السحابة',busy:'جارٍ المزامنة…',dirty:'توجد تعديلات ستُرفع خلال لحظات',offline:'غير متصل — سترفع التعديلات عند عودة الاتصال',conflict:'تعارض: تغيّر الجدول من جهاز آخر',err:'تعذرت المزامنة',ro:'حسابك للقراءة فقط: تصلك التحديثات ولا ترفع',off:'غير مرتبط'};e.textContent=(T[status]||'')+(statusMsg?' — '+statusMsg:'')+(sync.last?' · آخر مزامنة '+new Date(sync.last).toLocaleTimeString('ar-IQ'):'')}
+function paintStatus(){const e=shell.querySelector('#syncLine');if(!e)return;const T={ok:'متزامن مع السحابة',busy:'جارٍ المزامنة…',dirty:'توجد تعديلات ستُرفع خلال لحظات',offline:'غير متصل — سترفع التعديلات عند عودة الاتصال',conflict:'تعارض: تغيّر الجدول من جهاز آخر',err:'تعذرت المزامنة',ro:'حسابك للقراءة فقط: تصلك التحديثات ولا ترفع',off:'غير مرتبط'};e.textContent=(T[status]||'')+(statusMsg?' — '+statusMsg:'')+(sync.last?' · آخر مزامنة '+new Date(sync.last).toLocaleTimeString('ar-IQ-u-nu-latn'):'')}
 
 async function req(path,method='GET',data,auth=true,extra={}){
  const headers={'apikey':key,'Content-Type':'application/json',...extra};if(auth&&session?.access_token)headers.Authorization='Bearer '+session.access_token;
@@ -108,7 +108,7 @@ async function linkSchool(id){
 function unlink(){sync={school:null,rev:null,hash:null,auto:true,last:0,name:'',role:''};conflict=null;saveSync();setStatus(session?'off':'login')}
 
 /* ---------- السجل السحابي ---------- */
-const fmtT=t=>t?new Date(t).toLocaleString('ar-IQ'):'—';
+const fmtT=t=>t?new Date(t).toLocaleString('ar-IQ-u-nu-latn'):'—';
 async function loadHistory(){
  /* الأفضل: دالة السجل (مع الكاتب والملخص)؛ وإن لم تُركَّب ترقية 0.9.35 نرجع للاستعلام القديم */
  try{const r=await authed('/rest/v1/rpc/list_masar_history','POST',{p_school_id:sync.school});if(Array.isArray(r.value))return {rows:r.value,rich:true}}
