@@ -24,6 +24,10 @@ const CSS=`.teacher-home{position:fixed;inset:0;z-index:9000;overflow:auto;paddi
 .teacher-home .week tr[data-today] td{background:#fff3d0b3!important;border-color:#d9a93f!important}
 .teacher-home .lesson{display:block;border-radius:12px;padding:8px 4px;color:#fff;font-weight:700;background:linear-gradient(145deg,var(--a),var(--b));border:1px solid #ffffff80;box-shadow:0 8px 16px color-mix(in srgb,var(--b) 35%,transparent),inset 0 1px 0 #ffffff66}
 .teacher-home .lesson small{display:block;color:#fff!important;font-weight:500;font-size:.85em;margin-top:2px}
+/* Password change */
+.teacher-home .password{max-width:420px;margin-bottom:14px}.teacher-home .password[hidden]{display:none}
+.teacher-home .password label{display:block;margin-bottom:8px}.teacher-home .password input{display:block;width:100%;min-height:44px;border:1px solid #7d8bb5!important;border-radius:10px;background:#fff;color:#111;font-size:16px;padding:4px 10px}
+.teacher-home .password>button{background:#0f2a75!important;color:#fff!important}
 /* The backup reminder is about this device's school file, which a teacher does not keep. */
 body:has(.teacher-home) .backup-reminder{display:none!important}`;
 // One colour per class, dark enough for white text.
@@ -54,13 +58,29 @@ function weekTable({days,slots}){
   return el('div',{className:'week'},el('table',{},el('thead',{},head),el('tbody',{},...rows)));
 }
 
-export function mountTeacherHome(host,{request,logout}){
+function passwordForm(change){
+  const field=(label,autocomplete)=>{const input=el('input',{type:'password',autocomplete,maxLength:72,dir:'ltr'});input.setAttribute('aria-label',label);return [el('label',{},el('span',{textContent:label}),input),input];};
+  const [a,now]=field('كلمة المرور الحالية','current-password'),[b,next]=field('الكلمة الجديدة (10 أحرف أو أكثر)','new-password'),[c,again]=field('أعد كتابة الجديدة','new-password');
+  const status=el('p');status.setAttribute('role','status');
+  const save=el('button',{type:'button',textContent:'حفظ كلمة المرور',onclick:async()=>{
+    if(!now.value||!next.value){status.textContent='املأ الحقول';return;}
+    if(next.value!==again.value){status.textContent='الكلمتان الجديدتان غير متطابقتين';return;}
+    save.disabled=true;status.textContent='جارٍ التغيير…';
+    try{await change(now.value,next.value);now.value=next.value=again.value='';status.textContent='تغيرت كلمة المرور. استخدم الجديدة من الآن.';}
+    catch(e){status.textContent='لم تتغير: '+e.message;}
+    finally{save.disabled=false;}
+  }});
+  return el('section',{className:'glass panel password',hidden:true},a,b,c,save,status);
+}
+
+export function mountTeacherHome(host,{request,logout,changePassword}){
   const title=el('h2',{textContent:'صفحة المدرس'}),lessons=el('section',{className:'glass panel'}),marks=el('section',{className:'glass panel',hidden:true}),status=el('p');status.setAttribute('role','status');
   const tabs=[['حصصي',lessons],['درجات طلبتي',marks]].map(([text,panel])=>{const b=el('button',{type:'button',textContent:text});b.setAttribute('aria-pressed',String(!panel.hidden));
     b.onclick=()=>{for(const [other,p] of tabs){const on=other===b;p.hidden=!on;other.setAttribute('aria-pressed',String(on));}
       if(panel===marks&&!marks.childElementCount){const box=el('div');marks.append(box);mountMarks(box,createMarksData(request));}};return [b,panel];});
-  host.replaceChildren(el('style',{textContent:CSS}),el('div',{className:'glass top'},title,el('button',{type:'button',textContent:'تسجيل الخروج',onclick:()=>{if(confirm('تسجيل الخروج؟'))logout();}})),
-    el('nav',{},...tabs.map(t=>t[0])),lessons,marks);
+  const password=passwordForm(changePassword);
+  host.replaceChildren(el('style',{textContent:CSS}),el('div',{className:'glass top'},title,el('button',{type:'button',textContent:'تغيير كلمة المرور',onclick:()=>{password.hidden=!password.hidden;if(!password.hidden)password.scrollIntoView({block:'nearest'});}}),el('button',{type:'button',textContent:'تسجيل الخروج',onclick:()=>{if(confirm('تسجيل الخروج؟'))logout();}})),
+    password,el('nav',{},...tabs.map(t=>t[0])),lessons,marks);
   lessons.append(status);status.textContent='جارٍ تحميل حصصك…';
   return loadLessons(request).then(data=>{
     if(data.name)title.textContent=data.name;
@@ -80,7 +100,7 @@ export function watchTeacher(){
     if(shown)return;
     const host=el('div',{className:'teacher-home',dir:'rtl'});document.body.append(host);
     const panel=document.getElementById('masar-cloud-panel');if(panel)panel.hidden=true;
-    await mountTeacherHome(host,{request:access.request,logout:async()=>{await account.logout();}});
+    await mountTeacherHome(host,{request:access.request,logout:async()=>{await account.logout();},changePassword:(a,b)=>account.changePassword(a,b)});
   }
   window.addEventListener('nippur:account',check);
   return check();
