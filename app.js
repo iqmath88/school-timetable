@@ -51,6 +51,7 @@ function downloadJsonData(data,filename){
  a.href=url;a.download=filename;document.body.appendChild(a);a.click();a.remove();
  setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
+function openBackupScreen(){return import('./integration/backup/header-backup.mjs').then(m=>m.openBackup({deviceOnly:exportSafeBackup})).catch(()=>exportSafeBackup())}
 function exportSafeBackup(){
  const stamp=new Date().toISOString().replace(/[:.]/g,'-');
  downloadJsonData(db,'masar-backup-'+stamp+'.json');
@@ -68,7 +69,7 @@ function backupReminder(){
  const n=document.createElement('div');n.id='masar-backup-reminder';n.className='backup-reminder';
  n.setAttribute('role','status');n.innerHTML='<div><strong>حماية بيانات المدرسة</strong><p>مرّ وقت على آخر تصدير احتياطي، أو لم يُصدّر ملف بعد. احتفظ بنسخة خارج المتصفح.</p></div><div class="backup-reminder-actions"><button type="button" id="backupReminderExport">تصدير نسخة الآن</button><button type="button" class="secondary" id="backupReminderLater">تذكيري غداً</button></div>';
  document.body.appendChild(n);
- n.querySelector('#backupReminderExport').onclick=()=>{exportSafeBackup();n.remove()};
+ n.querySelector('#backupReminderExport').onclick=()=>{openBackupScreen();n.remove()};
  n.querySelector('#backupReminderLater').onclick=()=>{try{MStore.setItem(BACKUP_SNOOZE_KEY,new Date().toISOString())}catch(e){}n.remove()};
 }
 async function requestPersistentStorage(){
@@ -173,7 +174,7 @@ function backupProtectionUI(){
  return `<section class="backup-protection glass-surface"><h3>حماية بيانات المدرسة</h3><p>يُحفظ العمل في هذا المتصفح. حذف بيانات Safari أو تبديل الجهاز قد يفقد النسخة المحلية؛ احفظ ملف JSON خارج الجهاز بانتظام.</p><p><strong>آخر تصدير بدأ من التطبيق:</strong> ${last?esc(new Date(last).toLocaleString('ar-IQ-u-nu-latn')):'لا يوجد تصدير مسجل'}</p><p class="backup-disclaimer">التاريخ يعني بدء تنزيل الملف، وليس تأكيد حفظه في «الملفات» أو iCloud.</p><div class="actions"><button type="button" id="backupNow">تصدير نسخة مؤرخة</button><button type="button" class="secondary" id="storagePersist">طلب تخزين دائم</button></div><p id="storageProtectionStatus" role="status"></p><details id="vaultPanel"><summary>نسخ مشفرة والتحقق من الاستعادة</summary><p>نسخة مساحة عمل الجداول الحالية فقط، لا تشمل سجلات الطلبة السحابية أو حسابات الدخول. احتفظ بعبارة المرور في مكان آمن؛ لا يمكن استعادتها.</p><label for="vaultPass">عبارة المرور (12 حرفاً على الأقل)</label><input id="vaultPass" type="password" autocomplete="new-password" minlength="12" maxlength="200"><label for="vaultConfirm">تأكيد عبارة المرور للتصدير</label><input id="vaultConfirm" type="password" autocomplete="new-password" maxlength="200"><div class="actions"><button type="button" id="vaultExport">تنزيل نسخة مشفرة</button></div><label for="vaultFile">ملف النسخة المشفرة للتحقق</label><input id="vaultFile" type="file" accept=".json,application/json"><div class="actions"><button type="button" id="vaultVerify">تحقق من النسخة</button><button type="button" class="secondary" id="vaultRestore" disabled>استعادة محلية بعد التحقق</button></div><p id="vaultStatus" role="status" aria-live="polite"></p></details></section>`;
 }
 function wireBackupProtection(){
- const b=document.getElementById('backupNow');if(b)b.onclick=exportSafeBackup;
+ const b=document.getElementById('backupNow');if(b)b.onclick=()=>openBackupScreen();
  const p=document.getElementById('storagePersist');if(p)p.onclick=requestPersistentStorage;
  showStorageProtection();wireVault();
 }
@@ -2409,7 +2410,7 @@ function appInstalled(){try{return navigator.standalone===true||matchMedia('(dis
 function touchDevice(){return (()=>{try{return navigator.standalone===true||matchMedia('(display-mode: standalone)').matches||/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}catch(e){return false}})()}
 async function pdfBusy(btn,fn){const t=btn.textContent;btn.disabled=true;btn.textContent='جارٍ تجهيز PDF…';try{const r=await fn();if(r==='shared')alert('تمت المشاركة. اختر «طباعة» أو «حفظ في الملفات» من القائمة.');else if(r==='downloaded'&&touchDevice())alert('تم تنزيل ملف PDF. تجده في «التنزيلات» (سهم التنزيل أعلى Safari) أو في تطبيق الملفات.')}catch(e){alert('تعذر إنشاء PDF: '+(e&&e.message||e))}finally{btn.disabled=false;btn.textContent=t}}
 
-$('#exportBtn').onclick=exportSafeBackup;
+$('#exportBtn').onclick=()=>openBackupScreen();
 // A real, associated file input/label is required for reliable iPad Safari picking.
 const backupInput=document.getElementById('importFile');
 backupInput.addEventListener('change',async function(){
