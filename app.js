@@ -400,7 +400,7 @@ function accountsHome(){
 /* The school logo for every printed output: head and faint watermark. */
 window.NippurLogo={data:()=>db.printSettings?.logo||'',
  printCss(){const logo=this.data();return /^data:image\/(png|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(logo)?'body::after{content:"";position:fixed;inset:0;background:url('+logo+') center/55% no-repeat;opacity:.08;pointer-events:none;z-index:2147483647;-webkit-print-color-adjust:exact;print-color-adjust:exact}':''}};
-const logoStore={get:()=>db.printSettings?.logo||'',set:data=>{db.printSettings.logo=data;save()}};
+const logoStore={school:()=>db.school.name||'',get:()=>db.printSettings?.logo||'',set:data=>{db.printSettings.logo=data;save()}};
 function syncSchoolLogo(){return import('./integration/identity/logo.mjs').then(m=>m.syncLogo(logoStore)).catch(()=>{})}
 window.addEventListener('nippur:account',syncSchoolLogo);
 setTimeout(syncSchoolLogo,3000);

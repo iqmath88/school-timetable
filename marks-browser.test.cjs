@@ -16,10 +16,10 @@ await p.evaluate(async()=>{
     if(method==="PATCH"){Object.assign(window.settings[/id=eq\.(\d)/.exec(path)[1]],data);return null;}
     if(path.includes("rpc/nippur_set_term_rule")){const k=data.p_section+data.p_subject+data.p_term;if(data.p_method==="two")delete window.rules[k];else window.rules[k]={section_id:data.p_section,subject_id:data.p_subject,term:data.p_term,method:data.p_method};return null;}
     if(path.includes("nippur_term_rules"))return Object.values(window.rules);
-    if(path.includes("nippur_identity"))return [{logo:window.logo}];
+    if(path.includes("nippur_identity"))return [{logo:window.logo,school:"ثانوية تجريبية",principal:"مدير تجريبي"}];
     if(path.includes("academic_years"))return [{id:"y",name:"2026-2027"}];
     if(path.includes("sections"))return [{id:"c1",name:"أ",academic_year_id:"y",grades:{name:"الأول المتوسط",level:1}},{id:"c5",name:"أ",academic_year_id:"y",grades:{name:"الخامس العلمي",level:5}}];
-    if(path.includes("teacher_assignments"))return [...subjects.slice(0,2).map(s=>({section_id:"c1",subject_id:s.id})),...subjects.slice(1).map(s=>({section_id:"c5",subject_id:s.id}))];
+    if(path.includes("teacher_assignments"))return [...subjects.slice(0,2).map(s=>({section_id:"c1",subject_id:s.id,teachers:{full_name:"مدرس تجريبي"}})),...subjects.slice(1).map(s=>({section_id:"c5",subject_id:s.id}))];
     if(path.includes("nippur_marks_settings"))return Object.values(window.settings);
     if(path.includes("subjects"))return subjects;
     if(path.includes("students"))return [{id:"a",full_name:"طالب تجريبي أول",student_code:"T1"},{id:"b",full_name:"طالب تجريبي ثان",student_code:"T2"}];
@@ -48,6 +48,11 @@ await field("final_exam").fill("15");assert.equal(await calc("state").textConten
 await field("final_exam").fill("10");await field("decision").fill("");await field("second_round").fill("60");
 await p.getByRole("button",{name:"حفظ الدرجات"}).tap();await p.getByText("حُفظت درجات 1 طالباً").waitFor();
 assert.equal(await p.evaluate(()=>window.saved.at(-1).p_rows[0].m13),96);
+// The subject's register prints with the teacher and the principal at its foot.
+await p.getByRole("button",{name:"طباعة سجل الدرجات PDF"}).tap();await p.getByText("السجل جاهز").waitFor();
+const register=await p.getByRole("link",{name:"حفظ ملف السجل"}).evaluate(async a=>Array.from(new Uint8Array(await (await fetch(a.href)).arrayBuffer())));
+assert.equal(Buffer.from(register.slice(0,8)).toString(),"%PDF-1.4");
+if(process.env.PREVIEW)fs.writeFileSync(process.env.PREVIEW+"/register.pdf",Buffer.from(register));
 await p.getByText("إعدادات الدرجات والإعفاء").tap();await p.getByLabel("تفعيل الدور الثالث").check();await p.getByLabel("أقصى عدد لمواد الإكمال",{exact:false}).fill("2");await p.getByRole("button",{name:"حفظ إعدادات هذه المرحلة"}).tap();await p.getByText("حُفظت إعدادات الأول المتوسط").waitFor();
 await p.locator('[data-field="third_round"]').first().waitFor();assert.deepEqual(await p.evaluate(()=>[window.settings[1].retake_limit,window.settings[1].third_round,window.settings[5].retake_limit,window.settings[5].third_round]),[2,true,3,false]);
 // Each stage lists its own subjects and keeps its own rules.

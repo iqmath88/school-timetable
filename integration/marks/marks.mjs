@@ -117,7 +117,26 @@ export async function mountMarks(host,data,{admin=false,school='',principal='',l
   };
   addEventListener('beforeunload',e=>{if(host.isConnected&&dirty())e.preventDefault();});
 
-  host.append(el('div',{className:'bar entry'},sectionSelect,subjectSelect,pick,save),months,wrap);
+  // The chosen subject's register on paper, from what is saved.
+  const printStatus=el('span'),printLink=el('a',{hidden:true,textContent:'حفظ ملف السجل'});let printUrl=null;
+  printStatus.setAttribute('role','status');printLink.style.cssText='padding:8px 14px;border:2px solid #142b70;border-radius:10px;font-weight:700';
+  const print=el('button',{type:'button',textContent:'طباعة سجل الدرجات PDF',onclick:async()=>{
+    if(dirty()){printStatus.textContent='احفظ الدرجات أولاً ثم اطبع.';return;}
+    const s=section(),subjectId=subjectSelect.value,name=s.subjects.find(x=>x.id===subjectId)?.name||'';
+    print.disabled=true;printLink.hidden=true;printStatus.textContent='جارٍ إعداد السجل…';
+    try{
+      const students=await data.students(s.id);if(!students.length)throw Error('لا يوجد طلبة');
+      const all=await data.marks(ctx.year.id,students.map(x=>x.id),subjectId),identity=await data.identity?.().catch(()=>null)||{};
+      const {renderRegister}=await import('./register.mjs');
+      const blob=await renderRegister({students,marks:Object.fromEntries(students.map(x=>[x.id,all[x.id]?.[subjectId]||{}])),level:s.level,settings:settingsFor(s.level),rules:s.rules[subjectId]||{},
+        school:identity.school||school,year:ctx.year.name,section:s.label,subject:name,teacher:(s.teachers[subjectId]||[]).join('، '),principal:identity.principal||principal,logo:identity.logo||logo});
+      if(printUrl)URL.revokeObjectURL(printUrl);printUrl=URL.createObjectURL(blob);
+      printLink.href=printUrl;printLink.download='سجل-'+(name+'-'+s.label).replace(/[^\p{L}\p{N}]+/gu,'-')+'.pdf';printLink.hidden=false;printStatus.textContent='السجل جاهز';
+    }catch(e){printStatus.textContent='تعذر إعداد السجل: '+e.message;}
+    finally{print.disabled=false;}
+  }});
+  for(const select of [sectionSelect,subjectSelect])select.addEventListener('change',()=>{printLink.hidden=true;printStatus.textContent='';});
+  host.append(el('div',{className:'bar entry'},sectionSelect,subjectSelect,pick,save),months,el('div',{className:'bar'},print,printLink,printStatus),wrap);
   if(admin){// A new order shows at once; the chosen subject stays chosen.
     rules=settingsPanel(data,ctx,settingsFor,async()=>{const chosen=subjectSelect.value;fill(subjectSelect,subjectsOf(section()));subjectSelect.value=chosen;await load();});host.append(cardsPanel(data,ctx,settingsFor,{school,principal,section,logo}),rules.element);}
   fill(subjectSelect,subjectsOf(section()));
@@ -146,7 +165,7 @@ function cardsPanel(data,ctx,settingsFor,{school,principal,section,logo:ownLogo}
       if(!cards.length)throw Error('لا يوجد طلبة');
       const {renderCards}=await import('./cards.mjs');
       // The school's central logo; this device's own copy when there is none or it cannot be read.
-      const central=await data.logo?.().catch(()=>'')||'';
+      const central=(await data.identity?.().catch(()=>null))?.logo||'';
       const blob=await renderCards(cards,{settings:settingsFor(s.level),year:ctx.year.name,school:schoolInput.value.trim(),principal:principalInput.value.trim(),logo:central||ownLogo,progress:n=>{status.textContent='جارٍ رسم البطاقة '+n+' من '+cards.length;}});
       if(url)URL.revokeObjectURL(url);url=URL.createObjectURL(blob);
       link.href=url;link.download='نتائج-'+(scope.value==='stage'?s.stage:scope.value==='student'?cards[0].student.full_name:s.label).replace(/[^\p{L}\p{N}]+/gu,'-')+'.pdf';link.hidden=false;
