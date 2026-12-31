@@ -5,15 +5,29 @@ import {createMarksData} from '../marks/marks-data.mjs';
 
 const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const el=(tag,props={},...children)=>{const node=Object.assign(document.createElement(tag),props);node.append(...children);return node;};
-const CSS=`.teacher-home{position:fixed;inset:0;z-index:9000;overflow:auto;background:#f4f6fb;color:#1b2340;padding:16px}
-.teacher-home .top,.teacher-home nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
-.teacher-home .top h2{margin:0;flex:1}.teacher-home button{min-height:40px;padding:6px 16px;border-radius:10px;border:1px solid #aab6d6;background:#fff;color:#0f2a75;font:inherit}
-.teacher-home nav button[aria-pressed="true"]{background:#0f2a75!important;color:#fff!important}
-.teacher-home nav button[aria-pressed="false"]{background:#fff!important;color:#0f2a75!important;border:2px solid #0f2a75!important}
+const CSS=`.teacher-home{position:fixed;inset:0;z-index:9000;overflow:auto;padding:16px;color:#14214d;
+ background:radial-gradient(60vw 50vh at 100% 0,#7c9cff66,transparent 70%),radial-gradient(55vw 50vh at 0 35%,#2fd0c255,transparent 70%),radial-gradient(60vw 55vh at 70% 100%,#e9b94966,transparent 70%),linear-gradient(160deg,#eef2ff,#f7f4ee) fixed}
+.teacher-home .glass{background:linear-gradient(135deg,#ffffffb8,#ffffff6b)!important;backdrop-filter:blur(18px) saturate(160%)!important;-webkit-backdrop-filter:blur(18px) saturate(160%)!important;border:1px solid #fff!important;border-radius:22px;box-shadow:0 12px 34px #0f2a7522,inset 0 1px 0 #fff}
+.teacher-home .top,.teacher-home nav{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.teacher-home .top{padding:16px 20px;background:linear-gradient(120deg,#0f2a75ee,#1e3fa3d9 60%,#0f766ecc)!important;border-bottom:4px solid #d9a93f!important}
+.teacher-home .top h2{margin:0;flex:1;color:#fff!important;font-family:"El Messiri",sans-serif;font-size:1.7rem}
+.teacher-home button{min-height:44px;padding:6px 20px;border-radius:14px;font:inherit}
+.teacher-home .top button{background:#ffffff2b!important;color:#fff!important;border:1px solid #ffffff8c!important}
+.teacher-home nav button[aria-pressed="true"]{background:linear-gradient(135deg,#0f2a75,#1e3fa3)!important;color:#fff!important;border:1px solid #d9a93f!important;box-shadow:0 8px 18px #0f2a7540}
+.teacher-home nav button[aria-pressed="false"]{background:#ffffffa8!important;color:#0f2a75!important;border:1px solid #fff!important;box-shadow:0 4px 12px #0f2a7518}
+.teacher-home .panel{padding:14px}.teacher-home .panel>p{margin:2px 6px 10px;font-weight:700}
+.teacher-home .week{overflow-x:auto}
+.teacher-home .week table{border-collapse:separate;border-spacing:6px;width:100%;min-width:700px;table-layout:fixed;background:transparent!important}
+.teacher-home .week th{background:linear-gradient(135deg,#0f2a75,#1e3fa3)!important;color:#fff!important;border:0;border-radius:12px;padding:10px 4px;text-align:center!important;vertical-align:middle;font-family:"El Messiri",sans-serif}
+.teacher-home .week td{background:#ffffff70!important;border:1px solid #ffffffd9!important;border-radius:14px;padding:4px;height:72px;text-align:center;vertical-align:middle}
+.teacher-home .week tr[data-today] th{background:linear-gradient(135deg,#a9740f,#d9a93f)!important}
+.teacher-home .week tr[data-today] td{background:#fff3d0b3!important;border-color:#d9a93f!important}
+.teacher-home .lesson{display:block;border-radius:12px;padding:8px 4px;color:#fff;font-weight:700;background:linear-gradient(145deg,var(--a),var(--b));border:1px solid #ffffff80;box-shadow:0 8px 16px color-mix(in srgb,var(--b) 35%,transparent),inset 0 1px 0 #ffffff66}
+.teacher-home .lesson small{display:block;color:#fff!important;font-weight:500;font-size:.85em;margin-top:2px}
 /* The backup reminder is about this device's school file, which a teacher does not keep. */
-body:has(.teacher-home) .backup-reminder{display:none!important}
-.teacher-home .week{overflow-x:auto}.teacher-home .week table{border-collapse:collapse;width:100%;min-width:640px;background:#fff}
-.teacher-home .week th,.teacher-home .week td{border:1px solid #c9d2ea;padding:8px;text-align:center}.teacher-home .week small{display:block;color:#555}`;
+body:has(.teacher-home) .backup-reminder{display:none!important}`;
+// One colour per class, dark enough for white text.
+const COLOURS=[['#1e3fa3','#4361c9'],['#0f766e','#13847b'],['#8a3ffc','#6d28d9'],['#b4531a','#93400f'],['#b4235a','#8f1946'],['#0b6e99','#075577']];
 
 export async function loadLessons(request){
   const [teachers,assignments,lessons,sections,subjects,days]=await Promise.all([
@@ -30,19 +44,22 @@ export async function loadLessons(request){
 }
 
 function weekTable({days,slots}){
-  const periods=Math.max(0,...days.map(d=>d.periods_count));
+  const periods=Math.max(0,...days.map(d=>d.periods_count)),classes=[...new Set(Object.values(slots).flat().map(x=>x.section+'|'+x.subject))].sort();
+  const lesson=x=>{const node=el('div',{className:'lesson'},x.subject,el('small',{textContent:x.section})),[a,b]=COLOURS[classes.indexOf(x.section+'|'+x.subject)%COLOURS.length];
+    node.style.setProperty('--a',a);node.style.setProperty('--b',b);return node;};
+  const today=new Date(Date.now()+3*3600000).getUTCDay()+1; // Baghdad
   const head=el('tr',{},el('th',{textContent:'اليوم'}),...Array.from({length:periods},(_,i)=>el('th',{textContent:'الحصة '+(i+1)})));
-  const rows=days.map(d=>el('tr',{},el('th',{textContent:DAYS[d.day_of_week-1]||''}),...Array.from({length:periods},(_,i)=>
-    el('td',{},...(slots[d.day_of_week+'-'+(i+1)]||[]).map(x=>el('div',{},x.subject,el('small',{textContent:x.section})))))));
+  const rows=days.map(d=>{const row=el('tr',{},el('th',{textContent:DAYS[d.day_of_week-1]||''}),...Array.from({length:periods},(_,i)=>
+    el('td',{},...(slots[d.day_of_week+'-'+(i+1)]||[]).map(lesson))));if(d.day_of_week===today)row.dataset.today='';return row;});
   return el('div',{className:'week'},el('table',{},el('thead',{},head),el('tbody',{},...rows)));
 }
 
 export function mountTeacherHome(host,{request,logout}){
-  const title=el('h2',{textContent:'صفحة المدرس'}),lessons=el('section'),marks=el('section',{hidden:true}),status=el('p');status.setAttribute('role','status');
+  const title=el('h2',{textContent:'صفحة المدرس'}),lessons=el('section',{className:'glass panel'}),marks=el('section',{className:'glass panel',hidden:true}),status=el('p');status.setAttribute('role','status');
   const tabs=[['حصصي',lessons],['درجات طلبتي',marks]].map(([text,panel])=>{const b=el('button',{type:'button',textContent:text});b.setAttribute('aria-pressed',String(!panel.hidden));
     b.onclick=()=>{for(const [other,p] of tabs){const on=other===b;p.hidden=!on;other.setAttribute('aria-pressed',String(on));}
       if(panel===marks&&!marks.childElementCount){const box=el('div');marks.append(box);mountMarks(box,createMarksData(request));}};return [b,panel];});
-  host.replaceChildren(el('style',{textContent:CSS}),el('div',{className:'top'},title,el('button',{type:'button',textContent:'تسجيل الخروج',onclick:()=>{if(confirm('تسجيل الخروج؟'))logout();}})),
+  host.replaceChildren(el('style',{textContent:CSS}),el('div',{className:'glass top'},title,el('button',{type:'button',textContent:'تسجيل الخروج',onclick:()=>{if(confirm('تسجيل الخروج؟'))logout();}})),
     el('nav',{},...tabs.map(t=>t[0])),lessons,marks);
   lessons.append(status);status.textContent='جارٍ تحميل حصصك…';
   return loadLessons(request).then(data=>{
