@@ -50,6 +50,39 @@ export function mountAccounts(host,api){
     catch(e){status.textContent='لم تتغير كلمة المرور: '+e.message;}
     finally{busy=false;}
   }
+  // Hand-out sheet. Old passwords cannot be read back, so existing accounts get new ones.
+  const sheet=el('div'),sheetOut=el('div'),withOld=el('input',{type:'checkbox'}),withNew=el('input',{type:'checkbox',checked:true});
+  let free=[];
+  const make=el('button',{type:'button',textContent:'إصدار ورقة المدرسين',onclick:async()=>{
+    if(busy)return;const renewList=withOld.checked?accounts.filter(a=>a.role==='teacher'&&a.username&&a.is_active):[],createList=withNew.checked?[...free]:[];
+    if(!renewList.length&&!createList.length){status.textContent='لا توجد حسابات ضمن هذا الاختيار';return;}
+    if(!confirm('سيُنشأ '+createList.length+' حساباً جديداً، وتتغير كلمة مرور '+renewList.length+' حساباً (تتوقف القديمة). المتابعة؟'))return;
+    busy=true;make.disabled=true;create.disabled=true;sheetOut.replaceChildren();
+    const slips=[],failed=[],taken=accounts.map(a=>a.username),total=createList.length+renewList.length;
+    const step=async(name,username,body)=>{status.textContent='جارٍ الإصدار '+(slips.length+failed.length+1)+' من '+total+'…';
+      try{await send(body);slips.push({name,username,password:body.password});}catch(e){failed.push(name+': '+e.message);}};
+    for(const t of createList){const username=nextUsername('t',taken);taken.push(username);await step(t.full_name,username,{username,password:makePassword(),role:'teacher',full_name:t.full_name,teacher_id:t.id});}
+    for(const a of renewList)await step(a.full_name,a.username,{action:'reset_password',user_id:a.id,password:makePassword()});
+    status.textContent='جاهز: '+slips.length+' من '+total+(failed.length?' — تعذر: '+failed.join('، '):'');
+    if(slips.length)await offer(slips);
+    await load();busy=false;make.disabled=false;create.disabled=false;
+  }});
+  async function offer(slips){
+    const done=el('button',{type:'button',textContent:'حفظتها، أخفِها',onclick:()=>{if(!confirm('لن تظهر كلمات المرور مرة ثانية. إخفاء؟'))return;URL.revokeObjectURL(link?.href);sheetOut.replaceChildren();}});
+    let link=null;
+    try{const {slipsPdf}=await import('./slips.mjs'),blob=new Blob([await slipsPdf(slips)],{type:'application/pdf'});
+      link=el('a',{href:URL.createObjectURL(blob),download:'nippur-accounts.pdf',target:'_blank',textContent:'تنزيل ورقة التوزيع PDF ('+slips.length+')'});
+      link.style.cssText='display:inline-block;padding:10px 16px;border-radius:10px;background:#0f2a75;color:#fff';
+      sheetOut.replaceChildren(el('p',{textContent:'نزّل الملف واطبعه وقصّه، ثم احذفه من الجهاز.'}),link,done);
+    }catch(e){ // The passwords are already in force: never lose them.
+      sheetOut.replaceChildren(el('p',{textContent:'تعذر إنشاء PDF ('+e.message+'). انسخ البيانات الآن:'}),el('pre',{textContent:slips.map(s=>s.name+' | '+s.username+' | '+s.password).join('\n'),dir:'rtl'}),done);
+    }
+  }
+  const choice=(box,text)=>{const l=el('label',{},box,' '+text);l.style.cssText='display:block;min-height:36px';return l;};
+  const newText=el('span'),oldText=el('span');
+  sheet.append(el('h4',{textContent:'ورقة توزيع الحسابات'}),choice(withNew,'إنشاء حساب لكل مدرس بلا حساب '),choice(withOld,'كلمة مرور جديدة للمدرسين الذين لهم حساب '),make,sheetOut);
+  sheet.children[1].append(newText);sheet.children[2].append(oldText);
+  sheet.dataset.sheet='';
   async function load(){
     try{const data=await api.accounts();accounts=data.profiles;loaded=true;
       teacher.replaceChildren(new Option('اختر المدرس',''),...data.teachers.map(t=>new Option(t.full_name,t.id)));
@@ -57,11 +90,12 @@ export function mountAccounts(host,api){
         const row=el('div',{},el('span',{textContent:a.full_name+' — '+(a.role==='admin'?'إدارة':'مدرس')+' — '+(a.username||'يدخل ببريده')+(a.is_active?'':' — معطل')}));
         if(a.username)row.append(el('button',{type:'button',textContent:'كلمة مرور جديدة',onclick:()=>renew(a)}));
         row.style.cssText='display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;border-bottom:1px solid #8884;min-height:48px';return row;}));
+      free=data.teachers;newText.textContent='('+free.length+')';oldText.textContent='('+accounts.filter(a=>a.role==='teacher'&&a.username&&a.is_active).length+')';
       suggest();
     }catch(e){status.textContent='تعذر تحميل الحسابات: '+e.message;}
   }
   host.append(el('summary',{textContent:'حسابات المستخدمين'}),
     el('p',{textContent:'يُنشأ اسم مستخدم وكلمة مرور تلقائياً. الدخول باسم المستخدم وحده.'}),
-    el('div',{},kind,teacher,name,el('label',{},' اسم المستخدم: ',user),create),status,card,list);
+    el('div',{},kind,teacher,name,el('label',{},' اسم المستخدم: ',user),create),status,card,sheet,list);
   host.addEventListener('toggle',()=>{if(host.open&&!loaded)load();});
 }

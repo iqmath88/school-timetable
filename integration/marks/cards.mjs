@@ -1,7 +1,7 @@
 // Result cards: one A4 landscape page per student, drawn on a canvas so Arabic prints as shown.
 import {studentResult,resultText} from './marks-core.mjs';
 const W=841.89,H=595.28,SCALE=2,INK='#142b70',GOLD='#b08a2e';
-async function pdfCore(){
+export async function pdfCore(){
   if(!globalThis.NippurPdfCore)await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=new URL('../../report-pdf-core.js',import.meta.url).href;s.onload=resolve;s.onerror=()=>reject(Error('تعذر تحميل محرك PDF'));document.head.append(s);});
   return globalThis.NippurPdfCore;
 }
