@@ -2440,3 +2440,8 @@ setTimeout(backupReminder,900);
 window.MASAR_CLOUD_BRIDGE={exportData:()=>structuredClone(db),importData:(data)=>{const incoming=migrate(structuredClone(data));if(!Array.isArray(incoming.sections)||!Array.isArray(incoming.assignments)||!Array.isArray(incoming.timetable))throw Error('بيانات غير مكتملة');if(!preserveTimetable('استيراد مدرسة من السحابة'))throw Error('أُلغي حفظ نسخة الأمان');db=incoming;if(!save())throw Error('فشل الحفظ المحلي');render();},refresh:()=>render()};
 
 window.addEventListener('storage',ev=>{if(ev.key===KEY&&ev.newValue){try{db=migrate(JSON.parse(ev.newValue));render()}catch(err){console.warn('Masar sync failed',err)}}});
+
+// A teacher account gets its own screen; everyone else is unaffected.
+(()=>{const start=()=>import('./integration/teacher/teacher-home.mjs').then(m=>m.watchTeacher()).catch(()=>{});
+ const ready=()=>!window.__nippurBoot||['ready','degraded'].includes(window.__nippurBoot.phase);
+ if(ready())start();else window.addEventListener('nippur:boot',function again(){if(!ready())return;window.removeEventListener('nippur:boot',again);start();});})();
