@@ -1,6 +1,7 @@
 // One file holding every school table the administrator can read, plus what only this device holds.
 // Either everything is read or no file is made.
 export const TABLES=[
+  ['schools','id'],['school_members','school_id,user_id'],['school_states','school_id'],
   ['academic_years','id'],['grades','id'],['sections','id'],['subjects','id'],['teachers','id'],['students','id'],
   ['profiles','id'],['teacher_assignments','id'],['assignment_timetable_rules','assignment_id'],
   ['teacher_availability','teacher_id,day_of_week,period_number'],['timetable_day_settings','id'],['timetable','id'],

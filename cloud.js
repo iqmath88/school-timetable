@@ -8,6 +8,11 @@ const cfg0=window.MASAR_CLOUD_CONFIG||{},cfgS=rd('masar-cloud-cfg')||{};
 const base=String(cfg0.url||cfgS.url||'').replace(/\/$/,''),key=String(cfg0.anonKey||cfgS.anonKey||'');
 const configured=/^https:\/\/[^/]+\.supabase\.co$/.test(base)&&key.length>20;
 const SK='masar-cloud-session-v1',YK='masar-sync-state';
+/* قاعدة المدرسة: الحسابات تُدار من «الحسابات»، فلا تسجيل ذاتي ولا إنشاء مدارس من هنا. */
+const SCHOOL=base==='https://uyzytmghqaidaeowdqiw.supabase.co';
+/* جلسة محفوظة من مشروع آخر لا تصلح هنا: تُزال مع ربطها فيظهر الدخول من جديد. */
+const issuer=t=>{try{return String(JSON.parse(atob(String(t).split('.')[1].replace(/-/g,'+').replace(/_/g,'/'))).iss||'')}catch{return ''}};
+{const iss=issuer(rd(SK)?.access_token);if(configured&&iss&&!iss.startsWith(base+'/')){wr(SK,null);wr(YK,null)}}
 let session=rd(SK),sync=rd(YK)||{school:null,rev:null,hash:null,auto:true,last:0,name:'',role:''};
 let schools=[],status='off',statusMsg='',conflict=null,pushing=false,pulling=false,timer=null,applying=false,historyOK=true;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -178,10 +183,11 @@ function draw(){
   shell.querySelector('#cfgSave').onclick=()=>{const u=shell.querySelector('#cfgUrl').value.trim().replace(/\/$/,''),k=shell.querySelector('#cfgKey').value.trim();if(!/^https:\/\/[^/]+\.supabase\.co$/.test(u)||k.length<20){msg('الرابط أو المفتاح غير صحيح',true);return}if(/service_role|sb_secret/i.test(k)){msg('هذا مفتاح سري! لا تضعه في المتصفح. استخدم المفتاح العام.',true);return}wr('masar-cloud-cfg',{url:u,anonKey:k});location.reload()};return}
  if(!session?.access_token){shell.innerHTML=`<div class="cloud-card"><h2>نيبور — حساب المدرسة</h2><p>حساب لكل مستخدم وبيانات مستقلة لكل مدرسة. التسجيل يتطلب بريداً إلكترونياً.</p><label>اسم المستخدم أو البريد<input id="cloudEmail" type="text" autocomplete="username" autocapitalize="off"></label><label>كلمة المرور<input id="cloudPass" type="password" autocomplete="current-password" minlength="8"></label><div class="actions"><button id="cloudLogin">دخول</button><button id="cloudSignup">إنشاء حساب</button><button id="cloudReset" class="secondary">استعادة كلمة المرور</button><button id="cloudClose" class="secondary">متابعة محلياً</button></div><p id="cloudMsg" role="status"></p></div>`;
   const email=()=>{const v=shell.querySelector('#cloudEmail').value.trim();return !v||v.includes('@')?v:v.toLowerCase()+'@masar.local'},password=()=>shell.querySelector('#cloudPass').value;
+  if(SCHOOL){shell.querySelector('p').textContent='ادخل بحسابك في المدرسة. الحسابات تنشئها الإدارة.';shell.querySelector('#cloudSignup').remove();shell.querySelector('#cloudReset').remove()}
   shell.querySelector('#cloudClose').onclick=close;
   shell.querySelector('#cloudLogin').onclick=async()=>{try{const r=await req('/auth/v1/token?grant_type=password','POST',{email:email(),password:password()},false);session=r.value;persist();await list();setStatus(sync.school?'busy':'off');draw();startLoop()}catch(e){msg(e.message,true)}};
-  shell.querySelector('#cloudSignup').onclick=async()=>{try{if(password().length<8)throw Error('كلمة المرور 8 أحرف على الأقل');await req('/auth/v1/signup?redirect_to='+back(),'POST',{email:email(),password:password()},false);msg('تم إرسال طلب إنشاء الحساب. تحقق من البريد الإلكتروني لتأكيده ثم سجّل الدخول.')}catch(e){msg(e.message,true)}};
-  shell.querySelector('#cloudReset').onclick=async()=>{try{await req('/auth/v1/recover?redirect_to='+back(),'POST',{email:email()},false);msg('إذا كان البريد مسجلاً فستصلك رسالة استعادة كلمة المرور.')}catch(e){msg(e.message,true)}};return}
+  if(!SCHOOL)shell.querySelector('#cloudSignup').onclick=async()=>{try{if(password().length<8)throw Error('كلمة المرور 8 أحرف على الأقل');await req('/auth/v1/signup?redirect_to='+back(),'POST',{email:email(),password:password()},false);msg('تم إرسال طلب إنشاء الحساب. تحقق من البريد الإلكتروني لتأكيده ثم سجّل الدخول.')}catch(e){msg(e.message,true)}};
+  if(!SCHOOL)shell.querySelector('#cloudReset').onclick=async()=>{try{await req('/auth/v1/recover?redirect_to='+back(),'POST',{email:email()},false);msg('إذا كان البريد مسجلاً فستصلك رسالة استعادة كلمة المرور.')}catch(e){msg(e.message,true)}};return}
  const linked=!!sync.school;
  shell.innerHTML=`<div class="cloud-card"><h2>☁ حساب نيبور</h2><p>الحساب: ${esc(session.user?.email||'—')}</p>
  ${linked?`<div class="notice"><b>${esc(sync.name||'المدرسة')}</b> (${esc(ROLE_AR[sync.role]||'مدرس')})<br><span id="syncLine"></span></div>
@@ -194,8 +200,10 @@ function draw(){
  <details class="acct-mgmt" style="margin:10px 0"><summary style="cursor:pointer">إدارة الحساب والخصوصية</summary><div class="actions" style="margin-top:8px"><a class="secondary" href="privacy.html" target="_blank" rel="noopener" style="padding:8px 12px">سياسة الخصوصية</a>${linked&&sync.role==='owner'?'<button id="delSchool" class="danger">حذف المدرسة السحابية</button>':''}<button id="delAccount" class="danger">حذف حسابي</button></div><p class="muted">الحذف نهائي. تبقى بيانات هذا الجهاز المحلية كما هي.</p></details>
  <div class="actions"><button id="cloudLogout" class="secondary">خروج</button><button id="cloudClose" class="secondary">إغلاق</button></div><p id="cloudMsg" role="status"></p></div>`;
  const $=s=>shell.querySelector(s);$('#cloudClose').onclick=close;
+ if(SCHOOL){for(const s of ['#memBtn','#delSchool','#delAccount','#cloudCreate'])$(s)?.remove();$('#cloudNewSchool')?.closest('label').remove();
+  if(!linked){if(schools.length===1)$('#cloudSchools').value=schools[0].id;else if(!schools.length){for(const s of ['#cloudSchools','#linkBtn'])$(s).closest(s==='#linkBtn'?'.actions':'label').remove();shell.querySelector('.warning').textContent='تم الدخول. مزامنة الجدول لحسابات الإدارة فقط.'}}}
  const gone=async m=>{session=null;persist();window.NippurMasarSession?.logout();unlink();stopLoop();setStatus('login');draw();toast(m)};
- $('#delAccount').onclick=async()=>{
+ if($('#delAccount'))$('#delAccount').onclick=async()=>{
   if(!(await masarConfirm('حذف حسابك نهائياً؟ سيُحذف حسابك وعضويتك، وكذلك أي مدرسة سحابية أنت وحدك فيها. لا يمكن التراجع. بيانات هذا الجهاز المحلية تبقى.')))return;
   const em=String(session.user?.email||'');const t=await masarPrompt('للتأكيد اكتب بريدك الإلكتروني بالضبط:\n'+em,'');if(t===null)return;
   if(String(t).trim().toLowerCase()!==em.toLowerCase()){msg('البريد المكتوب لا يطابق بريد الحساب. لم يُحذف شيء.',true);return}
@@ -215,10 +223,10 @@ function draw(){
   if($('#histBtn'))$('#histBtn').onclick=showHistory;
   if($('#memBtn'))$('#memBtn').onclick=showMembers;
   $('#unlinkBtn').onclick=async ()=>{if((await masarConfirm('فك الربط؟ تبقى بياناتك على هذا الجهاز كما هي، وتتوقف المزامنة.'))){unlink();draw()}}}
- else{
+ else if($('#linkBtn')){
   $('#linkBtn').onclick=async()=>{const id=$('#cloudSchools').value;if(!id){msg('اختر مدرسة أولاً',true);return}await linkSchool(id);startLoop();draw()};
   $('#cloudRefresh').onclick=async()=>{try{await list();draw();msg('تم تحديث المدارس')}catch(e){msg(e.message,true)}};
-  $('#cloudCreate').onclick=async()=>{try{const name=$('#cloudNewSchool').value.trim();if(name.length<2)throw Error('أدخل اسم مدرسة صحيحاً');await authed('/rest/v1/rpc/create_masar_school','POST',{school_name:name});await list();draw();msg('تم إنشاء المدرسة. اخترها ثم اربط الجهاز.')}catch(e){msg(e.message,true)}}}}
+  if($('#cloudCreate'))$('#cloudCreate').onclick=async()=>{try{const name=$('#cloudNewSchool').value.trim();if(name.length<2)throw Error('أدخل اسم مدرسة صحيحاً');await authed('/rest/v1/rpc/create_masar_school','POST',{school_name:name});await list();draw();msg('تم إنشاء المدرسة. اخترها ثم اربط الجهاز.')}catch(e){msg(e.message,true)}}}}
 
 /* ---------- الحلقة ---------- */
 let loop=null;
