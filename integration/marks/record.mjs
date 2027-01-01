@@ -1,15 +1,18 @@
 // The shape of the teacher's own record, shared by the entry screen and the printed sheet.
-import {usesFixedRecord,usesEnglishRecord,englishParts,FIXED_PARTS,MONTHS,monthMark,dailyMean,averages,parseMark} from './marks-core.mjs';
+import {usesFixedRecord,usesEnglishRecord,englishParts,usesArabicRecord,ARABIC_PARTS,FIXED_PARTS,MONTHS,monthMark,dailyMean,averages,parseMark} from './marks-core.mjs';
 const ORDINAL={1:'الأول',2:'الثاني',3:'الثالث'};
 export const monthTitle=month=>'الفصل '+ORDINAL[month[1]]+' — الشهر '+ORDINAL[month[2]];
 export function recordConfig(subjectName,layout,level){
-  if(usesEnglishRecord(subjectName,level))return {fixed:false,english:true,method:'sum',parts:englishParts(level)};
+  // sheet: a layout taken from the school's paper, which the teacher does not change.
+  if(usesEnglishRecord(subjectName,level))return {fixed:false,sheet:'english',method:'sum',parts:englishParts(level)};
+  if(usesArabicRecord(subjectName,level))return {fixed:false,sheet:'arabic',method:'sum',parts:ARABIC_PARTS};
   const fixed=usesFixedRecord(subjectName);
   return fixed?{fixed,parts:FIXED_PARTS}:{fixed,method:layout?.method,parts:layout?.parts||[]};
 }
 // Columns in paper order. Each is a part of a month, a stored mark, or something computed.
 export function recordColumns(cfg,rules={}){
-  if(cfg.english)return englishColumns(cfg,rules);
+  if(cfg.sheet==='english')return englishColumns(cfg,rules);
+  if(cfg.sheet==='arabic')return arabicColumns(cfg,rules);
   const out=[];
   for(const term of [1,2]){
     for(const n of [1,2,3]){
@@ -51,6 +54,22 @@ function englishColumns(cfg,rules){
     if(term===1)out.push({col:'mid',kind:'field',field:'mid',label:'Mid Year Exam 100',long:'Mid Year Exam 100'});
   }
   out.push({col:'annual',kind:'annual',label:'Total 300/3',long:'Total 300/3'});
+  return out;
+}
+function arabicColumns(cfg,rules){
+  const out=[];
+  for(const term of [1,2]){
+    const top='الفصل '+ORDINAL[term];
+    for(const n of [1,2,3]){
+      const month='m'+term+n;if(n===3&&!rules?.[term])continue;
+      const group='امتحان الشهر '+ORDINAL[n],name=monthTitle(month)+' — ';
+      for(const part of cfg.parts)out.push({col:month+'.'+part.id,kind:'part',month,part,label:part.label+' '+part.max,long:name+part.label+' '+part.max,group,top});
+      out.push({col:month,kind:'month',month,label:'درجة الشهر '+ORDINAL[n],long:name+'درجة الشهر',group,top});
+    }
+    out.push({col:'term'+term,kind:'term',term,label:'معدل الفصل '+ORDINAL[term],long:'معدل الفصل '+ORDINAL[term],top});
+    if(term===1)out.push({col:'mid',kind:'field',field:'mid',label:'درجة نصف السنة',long:'نصف السنة'});
+  }
+  out.push({col:'annual',kind:'annual',label:'السعي السنوي',long:'السعي السنوي'});
   return out;
 }
 const has=v=>v!==null&&v!==undefined&&v!=='';

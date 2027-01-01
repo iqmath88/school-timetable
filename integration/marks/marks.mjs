@@ -16,8 +16,8 @@ const CSS=`.marks table{border-collapse:collapse;table-layout:auto!important;wid
 .marks .tools>details>summary{display:inline-flex;align-items:center;gap:6px;min-height:42px;box-sizing:border-box;margin:0;padding:8px 16px;border:2px solid #7d8bb5;border-radius:12px;font-weight:700;cursor:pointer}
 .marks .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.marks select,.marks button{min-height:42px}
 .marks .pick{display:none}.marks .months{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.marks .months label{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.marks .months select{font-size:16px;max-width:100%}
-.marks thead th{background:#e3e9f8;color:#142b70}.marks thead th.name{background:#e3e9f8}.marks .groups th{background:#d3ddf3}.marks table.english [data-kind=month]{background:#fff0c7;color:#14214d}.marks table.english [data-kind=term]{background:#e3e9f8;color:#14214d}.marks table.english [data-kind=annual]{background:#c9d5f2;color:#14214d}
-.marks table.english td[data-kind=sub]{background:#f1f4fc;color:#14214d}
+.marks thead th{background:#e3e9f8;color:#142b70}.marks thead th.name{background:#e3e9f8}.marks .groups th{background:#d3ddf3}.marks table.sheet [data-kind=month]{background:#fff0c7;color:#14214d}.marks table.sheet [data-kind=term]{background:#e3e9f8;color:#14214d}.marks table.sheet [data-kind=annual]{background:#c9d5f2;color:#14214d}
+.marks table.sheet td[data-kind=sub]{background:#f1f4fc;color:#14214d}
 .marks input.note{width:11em;min-height:40px;font-size:16px;padding:2px 6px;border:1px solid #7d8bb5;border-radius:8px;background:#fff;color:#111}
 /* On a phone: one exam at a time, a name beside its box, and the save button stays in reach. */
 @media(max-width:700px){
@@ -83,7 +83,7 @@ export async function mountMarks(host,data,{admin=false,school='',principal='',l
     rows=[];wrap.replaceChildren();save.disabled=true;status.textContent='جارٍ التحميل…';
     const own=s.rules[subjectId]||{};method.forEach((select,i)=>select.value=own[i+1]||'two');
     const cfg=recordConfig(subjectName(s,subjectId),s.layouts?.[subjectId],s.level);
-    columnPanel.show(view==='record'&&!cfg.fixed&&!cfg.english,cfg);
+    columnPanel.show(view==='record'&&!cfg.fixed&&!cfg.sheet,cfg);
     try{
       const students=await data.students(s.id),marks=await data.marks(ctx.year.id,students.map(x=>x.id),subjectId);
       if(shownSection!==s.id||shownSubject!==subjectId||shownView!==view)return;
@@ -125,15 +125,15 @@ export async function mountMarks(host,data,{admin=false,school='',principal='',l
         rows.push(row);body.append(tr);paint();
       });
       const head=el('thead');
-      // The English sheet has semesters above its exams; its headings read left to right.
-      const latin=cfg.english&&view==='record';
-      for(const key of latin?['top','group']:['group']){
+      // A paper sheet has semesters above its exams; the English headings read left to right.
+      const paper=view==='record'&&!!cfg.sheet,latin=paper&&cfg.sheet==='english';
+      for(const key of paper?['top','group']:['group']){
         const line=el('tr',{className:'groups'},el('th'),el('th',{className:'name'}));
         for(let i=0;i<columns.length;){const value=columns[i][key];let n=1;while(value&&columns[i+n]?.[key]===value)n++;const th=el('th',{textContent:value||'',colSpan:n});if(latin)th.dir='ltr';line.append(th);i+=n;}
         head.append(line);
       }
       head.append(el('tr',{},...['ت','اسم الطالب'].map((t,i)=>el('th',{textContent:t,className:i===1?'name':''})),...columns.map(c=>{const th=el('th',{textContent:c.label});th.dataset.col=c.col;th.dataset.kind=c.kind;if(latin)th.dir='ltr';return th;})));
-      wrap.replaceChildren(el('table',{className:latin?'english':''},head,body));
+      wrap.replaceChildren(el('table',{className:paper?'sheet':''},head,body));
       narrow();
       status.textContent=students.length?students.length+' طالباً':'لا يوجد طلبة في هذه الشعبة.';
     }catch(e){status.textContent='تعذر تحميل الدرجات: '+(MESSAGE[e.message]||e.message);}

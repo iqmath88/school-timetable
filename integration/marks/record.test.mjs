@@ -70,3 +70,16 @@ test('the English sheet: four parts make the month, with their own headings',asy
   assert.equal(recordValue(columns[5],{m11:75}),75);assert.equal(recordValue(columns[4],{m11:75}),'');
   assert.equal(readRow(columns,{'m11.p1':'11'},{},cfg,FIELDS).invalid,true);
 });
+
+test('the Arabic sheet of the fourth and fifth years: four branches make the month',async()=>{
+  const {recordConfig,recordColumns,readRow}=await import('./record.mjs');
+  const {FIELDS}=await import('./marks-core.mjs');
+  for(const level of [4,5])assert.equal(recordConfig('اللغة العربية',null,level).sheet,'arabic');
+  for(const level of [1,3,6])assert.equal(recordConfig('اللغة العربية',null,level).sheet,undefined);
+  const cfg=recordConfig('اللغة العربية',null,5),columns=recordColumns(cfg,{});
+  assert.deepEqual(columns.slice(0,5).map(c=>c.label),['القواعد 35','الأدب 30','الإنشاء 25','المطالعة 10','درجة الشهر الأول']);
+  assert.equal(columns.length,24);
+  assert.equal(readRow(columns,{'m11.p1':'23','m11.p2':'27','m11.p3':'24','m11.p4':'10'},{},cfg,FIELDS).values.m11,84);
+  assert.equal(readRow(columns,{'m11.p1':'16','m11.p2':'35'},{},cfg,FIELDS).invalid,true);
+  assert.equal(readRow(columns,{'m11.p1':'16'},{m11:71},cfg,FIELDS).values.m11,71);
+});
