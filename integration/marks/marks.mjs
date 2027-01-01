@@ -8,7 +8,7 @@ const COLUMNS=['m11','m12','m13','term1','mid','m21','m22','m23','term2','annual
 const COMPUTED={term1:'معدل ف1',term2:'معدل ف2',annual:'السعي',final:'النهائية',state:'الحالة'};
 const STATE={pass:'ناجح',retake:'مكمل',fail:'راسب',incomplete:''};
 const MESSAGE={MARKS_CONFLICT:'غيّر مستخدم آخر بعض هذه الدرجات. حُدّث الجدول؛ أعد إدخال تعديلك.',MARKS_FORBIDDEN:'ليست لديك صلاحية على هذه الشعبة والمادة.'};
-const CSS=`.marks table{border-collapse:collapse;table-layout:auto!important;width:max-content;min-width:100%;background:var(--card,#fff);color:inherit}.marks th,.marks td{border:1px solid #8886;padding:3px 4px;text-align:center;white-space:nowrap}
+const CSS=`.marks table{border-collapse:collapse;table-layout:auto!important;width:max-content;min-width:100%;background:var(--card,#fff);color:inherit}.marks th,.marks td{border:1px solid #8886;padding:3px 4px;text-align:center;vertical-align:middle!important;white-space:nowrap}
 .marks .name{position:sticky;right:0;background:#eef1fb;color:#142b70;text-align:right;white-space:nowrap;z-index:1}
 .marks input[inputmode]{width:3.6em;min-height:40px;text-align:center;font-size:16px;padding:2px;border:1px solid #7d8bb5!important;border-radius:8px;background:#fff;color:#111}.marks td[data-calc]{font-weight:700;background:#8882}
 .marks th:not(.name){white-space:normal!important;min-width:4.2em;line-height:1.3}.marks input[aria-invalid=true]{outline:3px solid #c53030}.marks .wrap{overflow:auto;max-height:70vh}.marks [data-changed] input{background:#fff3bf;color:#3b2a00}
@@ -105,8 +105,12 @@ export async function mountMarks(host,data,{admin=false,school='',principal='',l
         for(const c of columns){
           const td=el('td');td.dataset.col=c.col;tr.append(td);
           const locked=view==='register'&&c.kind==='field'&&decidedByRecord(stored,c.field,cfg);
-          if(locked){td.title='من سجل المدرس';}
-          if(locked||!['field','part','note'].includes(c.kind)){td.dataset.calc=c.col;cells.push([c,td]);continue;}
+          if(locked){
+            // Made by the teacher's record: the same box as its neighbours, but not typed in.
+            const shown=el('input',{type:'text',inputMode:'numeric',readOnly:true,tabIndex:-1,value:stored[c.field]??'',title:'من سجل المدرس'});
+            shown.setAttribute('aria-label',(c.long||c.label)+' من سجل المدرس — '+student.full_name);td.dataset.calc=c.col;td.append(shown);continue;
+          }
+          if(!['field','part','note'].includes(c.kind)){td.dataset.calc=c.col;cells.push([c,td]);continue;}
           const note=c.kind==='note';
           const input=el('input',{type:'text',inputMode:note?'text':'numeric',maxLength:note?200:3,value:note?stored.detail?.note||'':view==='record'?recordValue(c,stored,own):stored[c.field]??'',autocomplete:'off'});
           if(note)input.className='note';

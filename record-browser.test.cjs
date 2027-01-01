@@ -44,7 +44,11 @@ if(process.env.PREVIEW)await p.screenshot({path:process.env.PREVIEW+"/record-scr
 await print("طباعة سجل المدرس PDF","record.pdf");
 // The administration's register takes the month from the record and keeps a note.
 await view.selectOption("register");await field("note").waitFor();
-assert.equal(await calc("m11").textContent(),"86");assert.equal(await field("m11").count(),0);
+assert.equal(await calc("m11").locator("input").inputValue(),"86");assert.equal(await calc("m11").locator("input").getAttribute("readonly"),"");assert.equal(await field("m11").count(),0);
+// Same box as a typed cell, and every cell sits in the middle.
+const size=async l=>{const b=await l.boundingBox();return [Math.round(b.width),Math.round(b.height)];};
+assert.deepEqual(await size(calc("m11").locator("input")),await size(field("mid")));
+assert.equal(await calc("term1").evaluate(e=>getComputedStyle(e).verticalAlign),"middle");
 await field("note").fill("متميز");await save();
 sent=await p.evaluate(()=>window.saved.at(-1).p_rows[0]);assert.equal(sent.detail.note,"متميز");assert.deepEqual(sent.detail.m11,{d1:90,d2:91,exam:80});
 await print("طباعة سجل الوسيط PDF","register.pdf");
