@@ -15,6 +15,7 @@ await p.evaluate(async()=>{
       for(const r of data.p_rows)store[r.student_id+data.p_subject]={...r,subject_id:data.p_subject,revision:r.revision+1};return {saved:data.p_rows.length};}
     if(method==="PATCH"){Object.assign(window.settings[/id=eq\.(\d)/.exec(path)[1]],data);return null;}
     if(path.includes("rpc/nippur_set_term_rule")){const k=data.p_section+data.p_subject+data.p_term;if(data.p_method==="two")delete window.rules[k];else window.rules[k]={section_id:data.p_section,subject_id:data.p_subject,term:data.p_term,method:data.p_method};return null;}
+    if(path.includes("nippur_record_layouts"))return Object.values(window.layouts||{});
     if(path.includes("nippur_term_rules"))return Object.values(window.rules);
     if(path.includes("nippur_identity"))return [{logo:window.logo,school:"ثانوية تجريبية",principal:"مدير تجريبي"}];
     if(path.includes("academic_years"))return [{id:"y",name:"2026-2027"}];
@@ -49,7 +50,7 @@ await field("final_exam").fill("10");await field("decision").fill("");await fiel
 await p.getByRole("button",{name:"حفظ الدرجات"}).tap();await p.getByText("حُفظت درجات 1 طالباً").waitFor();
 assert.equal(await p.evaluate(()=>window.saved.at(-1).p_rows[0].m13),96);
 // The subject's register prints with the teacher and the principal at its foot.
-await p.getByRole("button",{name:"طباعة سجل الدرجات PDF"}).tap();await p.getByText("السجل جاهز").waitFor();
+await p.getByRole("button",{name:"طباعة سجل الوسيط PDF"}).tap();await p.getByText("السجل جاهز").waitFor();
 const register=await p.getByRole("link",{name:"حفظ ملف السجل"}).evaluate(async a=>Array.from(new Uint8Array(await (await fetch(a.href)).arrayBuffer())));
 assert.equal(Buffer.from(register.slice(0,8)).toString(),"%PDF-1.4");
 if(process.env.PREVIEW)fs.writeFileSync(process.env.PREVIEW+"/register.pdf",Buffer.from(register));
@@ -63,7 +64,7 @@ assert.deepEqual(await p.evaluate(()=>window.settings[1].subject_order),["s0","s
 await p.getByLabel("مرحلة الإعدادات").selectOption("5");assert.deepEqual(await subjectBoxes(),["الرياضيات","الفيزياء"]);
 assert.equal(await p.getByLabel("تفعيل الدور الثالث").isChecked(),false);
 await p.getByLabel("مرحلة الإعدادات").selectOption("1");
-await p.getByText("بطاقات نتائج الطلبة").tap();
+await p.getByText("بطاقات نتائج الطلبة").tap();assert.ok(await p.evaluate(()=>{const t=document.querySelector(".marks .tools");return t.querySelectorAll(":scope>details:not([hidden])").length===2&&!!(t.compareDocumentPosition(document.querySelector(".marks .wrap"))&4)}),"print and settings sit above the names");
 for(const scope of ["section","stage"]){
   await p.getByLabel("نطاق التصدير").selectOption(scope);await p.getByRole("button",{name:"إنشاء بطاقات النتائج PDF"}).tap();await p.getByText("جاهزة: 2 بطاقة").waitFor();
 }
