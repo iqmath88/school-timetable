@@ -33,7 +33,7 @@ const row=p.locator("tbody tr").first(),field=f=>row.locator('[data-field="'+f+'
 for(const [f,v] of Object.entries({m11:"٧٥",m12:"80",mid:"70",m21:"65",m22:"68",final_exam:"55"}))await field(f).fill(v);
 assert.equal(await calc("term1").textContent(),"78");assert.equal(await calc("annual").textContent(),"72");assert.equal(await calc("final").textContent(),"64");assert.equal(await calc("state").textContent(),"ناجح");
 assert.equal(await p.locator('[data-field="third_round"]').count(),0);
-await field("m11").press("Enter");assert.equal(await p.evaluate(()=>document.activeElement.closest("tr").rowIndex),2);
+await field("m11").press("Enter");assert.equal(await p.evaluate(()=>document.activeElement.closest("tr").sectionRowIndex),1);
 await field("mid").fill("140");await p.getByRole("button",{name:"حفظ الدرجات"}).tap();await p.getByText("صحّح الخانات",{exact:false}).waitFor();assert.equal(await p.evaluate(()=>window.saved.length),0);
 await field("mid").fill("70");await p.getByRole("button",{name:"حفظ الدرجات"}).tap();await p.getByText("حُفظت درجات 1 طالباً").waitFor();
 let [sent]=await p.evaluate(()=>window.saved);assert.equal(sent.p_rows.length,1);assert.equal(sent.p_rows[0].m11,75);assert.equal(sent.p_rows[0].revision,0);
