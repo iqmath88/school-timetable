@@ -1,5 +1,5 @@
 /* نيبور — Service Worker: يعمل التطبيق بلا إنترنت. الشبكة أولاً (لتصل التحديثات فور رفعها) ثم النسخة المخزنة. */
-const V='nippur-1.0.0-r50';
+const V='nippur-1.0.0-r51';
 const FILES=[
   "./",
   "access.js",
@@ -87,6 +87,7 @@ const FILES=[
   "integration/teacher/teacher-home.mjs",
   "integration/teacher/calendar.mjs",
   "integration/messages/messages.mjs",
+  "integration/push/push.mjs",
   "integration/messages/messages-data.mjs",
   "integration/accounts/slips.mjs",
   "integration/marks/marks.mjs",
@@ -116,7 +117,7 @@ const FILES=[
 ];
 const scope=new URL(self.registration.scope);
 const allowed=new Set(FILES.map(f=>new URL(f,scope).href));
-const version='1.0.0',compact='100',assetRevision='100r50';
+const version='1.0.0',compact='100',assetRevision='100r51';
 function classify(request){
  if(request.method!=='GET'||request.headers.has('authorization')||request.headers.has('range'))return null;
  const u=new URL(request.url),base=new URL(u);base.search='';base.hash='';
@@ -136,6 +137,9 @@ self.addEventListener('activate',e=>{
  e.waitUntil((async()=>{for(const k of await caches.keys())if((k.startsWith('masar-')||k.startsWith('nippur-'))&&k!==V)await caches.delete(k);await self.clients.claim();})());
 });
 self.addEventListener('message',e=>{if(e.data==='skip')self.skipWaiting()});
+// A push from the school carries no content; the message itself is read inside the app.
+self.addEventListener('push',e=>{e.waitUntil(self.registration.showNotification('نيبور',{body:'رسالة جديدة من الإدارة',icon:'icon-192.png',badge:'icon-192.png',tag:'nippur-message',renotify:true,dir:'rtl',lang:'ar'}))});
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(open=>open.length?open[0].focus():clients.openWindow('./')))});
 self.addEventListener('fetch',e=>{
  const r=e.request,rule=classify(r);if(!rule)return;
  e.respondWith((async()=>{
