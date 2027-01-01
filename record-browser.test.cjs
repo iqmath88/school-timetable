@@ -13,7 +13,7 @@ await p.evaluate(async()=>{
     if(path.includes("rpc/nippur_set_record_layout")){if(data.p_parts.length)window.layouts[data.p_subject]={section_id:data.p_section,subject_id:data.p_subject,method:data.p_method,parts:data.p_parts};else delete window.layouts[data.p_subject];return null;}
     if(path.includes("nippur_record_layouts"))return Object.values(window.layouts);
     if(path.includes("nippur_term_rules")||path.includes("nippur_marks_settings"))return [];
-    if(path.includes("nippur_identity"))return [{school:"ثانوية تجريبية",principal:"مدير تجريبي"}];
+    if(path.includes("nippur_identity")){const c=document.createElement("canvas");c.width=c.height=300;const g=c.getContext("2d");g.strokeStyle="#0f766e";g.lineWidth=14;g.beginPath();g.arc(150,150,140,0,7);g.stroke();g.fillStyle="#0f2a75";g.font="bold 44px Arial";g.textAlign="center";g.direction="rtl";g.fillText("شعار",150,160);return [{school:"ثانوية تجريبية",principal:"مدير تجريبي",logo:c.toDataURL("image/png")}];}
     if(path.includes("academic_years"))return [{id:"y",name:"2026-2027"}];
     if(path.includes("sections"))return [{id:"c5",name:"أ",academic_year_id:"y",grades:{name:"الخامس العلمي",level:5}}];
     if(path.includes("teacher_assignments"))return subjects.map(s=>({section_id:"c5",subject_id:s.id,teachers:{full_name:"مدرس تجريبي"}}));

@@ -14,17 +14,17 @@ export function recordColumns(cfg,rules={}){
       const month='m'+term+n;if(n===3&&!rules?.[term])continue;
       const group=monthTitle(month);
       // A subject with no columns of its own yet has just the month's mark.
-      if(!cfg.parts.length){out.push({col:month,kind:'field',field:month,label:'معدل الشهر '+ORDINAL[n],long:group,tone:'month',group});continue;}
+      if(!cfg.parts.length){out.push({col:month,kind:'field',field:month,label:'معدل الشهر '+ORDINAL[n],long:group,group});continue;}
       for(const part of cfg.parts){
-        if(cfg.fixed&&part.id==='exam')out.push({col:month+'.daily',kind:'daily',month,label:'معدل اليومي',long:group+' — معدل اليومي',tone:'mean',group});
-        out.push({col:month+'.'+part.id,kind:'part',month,part,label:part.label+(cfg.fixed||part.max===100?'':' ('+part.max+')'),long:group+' — '+part.label,tone:cfg.fixed&&part.id==='exam'?'exam':'part',group});
+        if(cfg.fixed&&part.id==='exam')out.push({col:month+'.daily',kind:'daily',month,label:'معدل اليومي',long:group+' — معدل اليومي',group});
+        out.push({col:month+'.'+part.id,kind:'part',month,part,label:part.label+(cfg.fixed||part.max===100?'':' ('+part.max+')'),long:group+' — '+part.label,group});
       }
-      out.push({col:month,kind:'month',month,label:'معدل الشهر',long:group+' — معدل الشهر',tone:'month',group});
+      out.push({col:month,kind:'month',month,label:'معدل الشهر',long:group+' — معدل الشهر',group});
     }
-    out.push({col:'term'+term,kind:'term',term,label:'معدل الفصل '+ORDINAL[term],long:'معدل الفصل '+ORDINAL[term],tone:'term'});
-    if(term===1)out.push({col:'mid',kind:'field',field:'mid',label:'درجة نصف السنة',long:'نصف السنة',tone:'annual'});
+    out.push({col:'term'+term,kind:'term',term,label:'معدل الفصل '+ORDINAL[term],long:'معدل الفصل '+ORDINAL[term]});
+    if(term===1)out.push({col:'mid',kind:'field',field:'mid',label:'درجة نصف السنة',long:'نصف السنة'});
   }
-  out.push({col:'annual',kind:'annual',label:'السعي السنوي',long:'السعي السنوي',tone:'annual'});
+  out.push({col:'annual',kind:'annual',label:'السعي السنوي',long:'السعي السنوي'});
   return out;
 }
 const has=v=>v!==null&&v!==undefined&&v!=='';

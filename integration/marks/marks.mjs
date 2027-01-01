@@ -7,7 +7,6 @@ const LONG={m13:'الفصل 1 — الشهر 3',m23:'الفصل 2 — الشهر
 const COLUMNS=['m11','m12','m13','term1','mid','m21','m22','m23','term2','annual','final_exam','final','second_round','third_round','decision','state'];
 const COMPUTED={term1:'معدل ف1',term2:'معدل ف2',annual:'السعي',final:'النهائية',state:'الحالة'};
 const STATE={pass:'ناجح',retake:'مكمل',fail:'راسب',incomplete:''};
-const TONES={part:'#eef3fb',exam:'#fff4d6',mean:'#dbe5f7',month:'#e6f2df',term:'#fdeade',annual:'#fbd9bf'};
 const MESSAGE={MARKS_CONFLICT:'غيّر مستخدم آخر بعض هذه الدرجات. حُدّث الجدول؛ أعد إدخال تعديلك.',MARKS_FORBIDDEN:'ليست لديك صلاحية على هذه الشعبة والمادة.'};
 const CSS=`.marks table{border-collapse:collapse;table-layout:auto!important;width:max-content;min-width:100%;background:var(--card,#fff);color:inherit}.marks th,.marks td{border:1px solid #8886;padding:3px 4px;text-align:center;white-space:nowrap}
 .marks .name{position:sticky;right:0;background:#eef1fb;color:#142b70;text-align:right;white-space:nowrap;z-index:1}
@@ -17,7 +16,7 @@ const CSS=`.marks table{border-collapse:collapse;table-layout:auto!important;wid
 .marks .tools>details>summary{display:inline-flex;align-items:center;gap:6px;min-height:42px;box-sizing:border-box;margin:0;padding:8px 16px;border:2px solid #7d8bb5;border-radius:12px;font-weight:700;cursor:pointer}
 .marks .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}.marks select,.marks button{min-height:42px}
 .marks .pick{display:none}.marks .months{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0}.marks .months label{display:flex;flex-wrap:wrap;gap:4px;align-items:center}.marks .months select{font-size:16px;max-width:100%}
-.marks .groups th{background:#dbe5f7;color:#142b70}.marks input.note{width:11em;min-height:40px;font-size:16px;padding:2px 6px;border:1px solid #7d8bb5;border-radius:8px;background:#fff;color:#111}
+.marks thead th{background:#e3e9f8;color:#142b70}.marks thead th.name{background:#e3e9f8}.marks .groups th{background:#d3ddf3}.marks input.note{width:11em;min-height:40px;font-size:16px;padding:2px 6px;border:1px solid #7d8bb5;border-radius:8px;background:#fff;color:#111}
 /* On a phone: one exam at a time, a name beside its box, and the save button stays in reach. */
 @media(max-width:700px){
 .marks .pick{display:block}.marks .off{display:none}.marks .groups{display:none}
@@ -54,7 +53,7 @@ export async function mountMarks(host,data,{admin=false,school='',principal='',l
   const narrow=()=>{const all=pick.value==='all';wrap.toggleAttribute('data-all',all);
     for(const cell of wrap.querySelectorAll('[data-col]'))cell.classList.toggle('off',!all&&cell.dataset.col!==pick.value);};
   pick.onchange=narrow;
-  host.replaceChildren(el('style',{textContent:CSS+Object.entries(TONES).map(([k,v])=>'.marks td[data-tone='+k+']{background:'+v+';color:#14214d}.marks th[data-tone='+k+']{background:'+v+';color:#142b70}').join('')}),status);
+  host.replaceChildren(el('style',{textContent:CSS}),status);
   status.textContent='جارٍ التحميل…';
   let ctx,rules,rows=[],busy=false,shownSection='',shownSubject='',shownView='register';
   try{ctx=await data.context();}catch(e){status.textContent='تعذر تحميل سجل الدرجات: '+e.message;return;}
@@ -102,7 +101,7 @@ export async function mountMarks(host,data,{admin=false,school='',principal='',l
           tr.toggleAttribute('data-changed',changed());
         };
         for(const c of columns){
-          const td=el('td');td.dataset.col=c.col;if(c.tone)td.dataset.tone=c.tone;tr.append(td);
+          const td=el('td');td.dataset.col=c.col;tr.append(td);
           const locked=view==='register'&&c.kind==='field'&&decidedByRecord(stored,c.field,cfg);
           if(locked){td.title='من سجل المدرس';}
           if(locked||!['field','part','note'].includes(c.kind)){td.dataset.calc=c.col;cells.push([c,td]);continue;}
@@ -123,7 +122,7 @@ export async function mountMarks(host,data,{admin=false,school='',principal='',l
         for(let i=0;i<columns.length;){const group=columns[i].group;let n=1;while(group&&columns[i+n]?.group===group)n++;line.append(el('th',{textContent:group||'',colSpan:n}));i+=n;}
         head.append(line);
       }
-      head.append(el('tr',{},...['ت','اسم الطالب'].map((t,i)=>el('th',{textContent:t,className:i===1?'name':''})),...columns.map(c=>{const th=el('th',{textContent:c.label});th.dataset.col=c.col;if(c.tone)th.dataset.tone=c.tone;return th;})));
+      head.append(el('tr',{},...['ت','اسم الطالب'].map((t,i)=>el('th',{textContent:t,className:i===1?'name':''})),...columns.map(c=>{const th=el('th',{textContent:c.label});th.dataset.col=c.col;return th;})));
       wrap.replaceChildren(el('table',{},head,body));
       narrow();
       status.textContent=students.length?students.length+' طالباً':'لا يوجد طلبة في هذه الشعبة.';
