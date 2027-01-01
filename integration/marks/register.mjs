@@ -90,22 +90,25 @@ export function recordTable({students,marks,rules={},config}){
 }
 
 export function drawRecordPage(c,{columns,rows},info){
-  const p=sheet(c,'سجل المدرس',info),serial=20,name=columns.length>20?110:150,w=(W-56-serial-name)/columns.length,groupH=14,head=56;
-  let y=96;const right=W-28;
+  const english=columns.some(col=>col.top),tint={month:'#fff0c7',annual:'#c9d5f2'};
+  const p=sheet(c,'سجل المدرس',info),serial=20,name=columns.length>20?110:150,w=(W-56-serial-name)/columns.length,groupH=english?13:14,head=english?66:56,topH=english?groupH:0;
+  let y=english?94:96;const right=W-28;
   p.cell(right-serial,y,serial,head,HEAD);p.label('ت',right-serial,y,serial,head,{size:10});
   p.cell(right-serial-name,y,name,head,HEAD);p.label('اسم الطالب',right-serial-name,y,name,head,{size:10});
   let x=right-serial-name;
   columns.forEach((col,i)=>{x-=w;
-    const short=col.kind==='part'&&col.part.id==='exam'?'درجة الشهر':col.label;
-    if(!col.group){p.cell(x,y,w,head,HEAD);p.label(short,x,y,w,head,{turn:true});return;}
-    p.cell(x,y+groupH,w,head-groupH,HEAD);p.label(short,x,y+groupH,w,head-groupH,{turn:true,size:8});
-    if(columns[i-1]?.group!==col.group){let n=1;while(columns[i+n]?.group===col.group)n++;
-      p.cell(x+w-n*w,y,n*w,groupH,GROUP);p.text(col.group,x+w-n*w/2,y+groupH/2,{size:8,bold:true,color:INK,max:n*w-3});}});
+    const short=col.kind==='part'&&col.part.id==='exam'?'درجة الشهر':col.label,fill=english&&tint[col.kind]||HEAD;
+    // One heading over every neighbouring column that shares it.
+    const span=(key,at)=>{if(!col[key]||columns[i-1]?.[key]===col[key]&&columns[i-1]?.top===col.top)return;let n=1;while(columns[i+n]?.[key]===col[key]&&columns[i+n]?.top===col.top)n++;
+      p.cell(x+w-n*w,at,n*w,groupH,GROUP);p.text(col[key],x+w-n*w/2,at+groupH/2,{size:8,bold:true,color:INK,max:n*w-3});};
+    const used=(col.top?topH:0)+(col.group?groupH:0);
+    p.cell(x,y+used,w,head-used,fill);p.label(short,x,y+used,w,head-used,{turn:true,size:col.group?7.5:8.5});
+    span('top',y);span('group',y+topH);});
   y+=head;
   for(const values of rows){
     p.person(right,y,serial,name,values[0],values[1]);let at=right-serial-name;
-    columns.forEach((col,i)=>{at-=w;const v=values[i+2],computed=!['part','field'].includes(col.kind);
-      p.mark(at,y,w,v,{computed,low:typeof v==='number'&&v<50&&(col.kind!=='part'||col.part.max===100)});});
+    columns.forEach((col,i)=>{at-=w;const v=values[i+2],computed=!['part','field'].includes(col.kind),max=col.kind==='part'?col.part.max:col.kind==='sub'?30:100;
+      p.mark(at,y,w,v,{computed,low:typeof v==='number'&&v<50&&max===100});});
     y+=ROW;
   }
   p.foot();

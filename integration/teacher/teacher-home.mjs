@@ -4,6 +4,7 @@ import {mountMarks} from '../marks/marks.mjs';
 import {createMarksData} from '../marks/marks-data.mjs';
 import {mountInbox} from '../messages/messages.mjs';
 import * as push from '../push/push.mjs';
+import {openGuide} from '../guide/guide.mjs';
 import {buildCalendar,lessonTimes} from './calendar.mjs';
 
 const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -149,7 +150,7 @@ export function mountTeacherHome(host,{request,logout,changePassword}){
   const messageList=el('div');inbox.append(pushBox(request),messageList);
   const messages=mountInbox(messageList,request,count=>{tabs[2][0].textContent=count?'الإشعارات ('+count+')':'الإشعارات';});
   const password=passwordForm(changePassword);
-  host.replaceChildren(el('style',{textContent:CSS}),el('div',{className:'glass top'},title,el('button',{type:'button',textContent:'تغيير كلمة المرور',onclick:()=>{password.hidden=!password.hidden;if(!password.hidden)password.scrollIntoView({block:'nearest'});}}),el('button',{type:'button',textContent:'تسجيل الخروج',onclick:()=>{if(confirm('تسجيل الخروج؟'))logout();}})),
+  host.replaceChildren(el('style',{textContent:CSS}),el('div',{className:'glass top'},title,el('button',{type:'button',textContent:'دليل الاستخدام',onclick:()=>openGuide(false)}),el('button',{type:'button',textContent:'تغيير كلمة المرور',onclick:()=>{password.hidden=!password.hidden;if(!password.hidden)password.scrollIntoView({block:'nearest'});}}),el('button',{type:'button',textContent:'تسجيل الخروج',onclick:()=>{if(confirm('تسجيل الخروج؟'))logout();}})),
     password,el('nav',{},...tabs.map(t=>t[0])),lessons,marks,inbox);
   lessons.append(status);status.textContent='جارٍ تحميل حصصك…';
   return loadLessons(request).then(data=>{

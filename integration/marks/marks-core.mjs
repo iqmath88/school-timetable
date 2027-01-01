@@ -82,6 +82,9 @@ export const MONTHS=['m11','m12','m13','m21','m22','m23'];
 const FIXED_SUBJECTS=['رياضيات','كيمياء','فيزياء','اجتماعيات','جرائم','احياء'];
 export const usesFixedRecord=name=>FIXED_SUBJECTS.some(word=>plain(name).includes(word));
 export const FIXED_PARTS=[{id:'d1',label:'يومي 1',max:100},{id:'d2',label:'يومي 2',max:100},{id:'exam',label:'درجة الشهر',max:100}];
+// English has the school's own paper sheet: four parts that add up to the month. The sixth year has another one.
+export const usesEnglishRecord=(name,level)=>/(انكليز|انگليز|انجليز)/.test(plain(name))&&Number(level)>=1&&Number(level)<=5;
+export const ENGLISH_PARTS=[{id:'p1',label:'Reading',max:10},{id:'p2',label:'Speaking',max:10},{id:'p3',label:'Listening',max:10},{id:'p4',label:'M.Exam',max:70}];
 export const dailyMean=(detail={})=>{const v=[detail.d1,detail.d2].filter(has);return v.length?mean(...v):null;};
 // undefined means "not decided by the parts": the stored month mark stays as it is.
 export function monthMark(detail,{fixed,method,parts=[]}={}){
