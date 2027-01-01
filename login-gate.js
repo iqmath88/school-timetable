@@ -17,7 +17,7 @@ style.textContent=`html.nippur-locked body>*:not(#nippurGate){display:none!impor
 #nippurGate input{box-sizing:border-box;width:100%;min-height:48px;font-size:17px;padding:8px 12px;border:2px solid #7d8bb5!important;border-radius:12px;background:#fff;color:#111;direction:ltr;text-align:right}
 #nippurGate button{width:100%;min-height:50px;font:700 18px inherit;border:0;border-radius:12px;background:#142b70;color:#fff;margin-top:18px;cursor:pointer}#nippurGate button:disabled{opacity:.6}
 #nippurGate button.show{min-height:36px;margin-top:6px;font-size:14px;background:#e7eef9;color:#142b70}
-#nippurGate [role=alert]{color:#b42318;font-weight:700;min-height:1.4em;margin:10px 0 0}#nippurGate small{display:block;margin-top:14px;color:#55618c}`;
+#nippurGate [role=alert]{color:#b42318;font-weight:700;min-height:1.4em;margin:10px 0 0}#nippurGate small{display:block;margin-top:14px;color:#55618c}#nippurGate footer{margin-top:16px;padding-top:12px;border-top:1px solid #c6a35c88;color:#55618c;font-size:14px}#nippurGate footer b{color:#0f2a75}`;
 document.head.appendChild(style);
 
 function form(store){
@@ -25,7 +25,7 @@ function form(store){
   box.innerHTML='<form novalidate><img src="icon-192.png" alt=""><h1>نيبور</h1><p>منظومة إدارة التعليم</p>'
     +'<label for="gateUser">اسم المستخدم</label><input id="gateUser" type="text" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false">'
     +'<label for="gatePass">الرمز السري</label><input id="gatePass" type="password" autocomplete="current-password">'
-    +'<button type="button" class="show">إظهار الرمز</button><button type="submit">دخول</button><p role="alert"></p><small>الحسابات تنشئها إدارة المدرسة. إذا نسيت الرمز فراجع الإدارة.</small></form>';
+    +'<button type="button" class="show">إظهار الرمز</button><button type="submit">دخول</button><p role="alert"></p><small>الحسابات تنشئها إدارة المدرسة. إذا نسيت الرمز فراجع الإدارة.</small><footer>تصميم وتطوير: <b>فائز جواد عبد الكاظم</b></footer></form>';
   document.body.appendChild(box);
   const $=s=>box.querySelector(s),user=$('#gateUser'),pass=$('#gatePass'),go=$('[type=submit]'),error=$('[role=alert]'),show=$('.show');
   show.onclick=()=>{const hidden=pass.type==='password';pass.type=hidden?'text':'password';show.textContent=hidden?'إخفاء الرمز':'إظهار الرمز';};

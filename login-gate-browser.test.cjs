@@ -12,7 +12,7 @@ await page.route("**/*",async route=>{const url=route.request().url();if(url.sta
   if(url.includes("grant_type=password")){const body=route.request().postDataJSON();sent.push(body.email);return body.password==="right-pass"?json({access_token:"t",refresh_token:"r",user}):json({error:"invalid_grant"},400);}
   if(url.includes("/auth/v1/user"))return json(user);return json([]);});
 await page.goto(base+"index.html");
-await page.locator("#gateUser").waitFor();
+await page.locator("#gateUser").waitFor();await page.getByText("فائز جواد عبد الكاظم").first().waitFor();
 assert.equal(await page.locator("header.topbar").isVisible(),false);assert.equal(await page.locator("#workspace").isVisible(),false);
 assert.equal(await page.evaluate(()=>typeof window.render),"undefined","the app ran before sign-in");
 if(process.env.PREVIEW)await page.screenshot({path:process.env.PREVIEW+"/gate.png"});
