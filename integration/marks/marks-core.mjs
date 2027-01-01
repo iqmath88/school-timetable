@@ -75,3 +75,28 @@ export function resultText(result){
   if(result.state==='fail')return 'راسب في: '+result.failed.join('، ');
   return 'النتيجة غير مكتملة';
 }
+
+// ---- The teacher's own record. Its parts make each month's mark, which is what the administration's register shows. ----
+export const MONTHS=['m11','m12','m13','m21','m22','m23'];
+// These subjects share one fixed layout: two daily marks and the month's exam. The others set their own columns.
+const FIXED_SUBJECTS=['رياضيات','كيمياء','فيزياء','اجتماعيات','جرائم','احياء'];
+export const usesFixedRecord=name=>FIXED_SUBJECTS.some(word=>plain(name).includes(word));
+export const FIXED_PARTS=[{id:'d1',label:'يومي 1',max:100},{id:'d2',label:'يومي 2',max:100},{id:'exam',label:'درجة الشهر',max:100}];
+export const dailyMean=(detail={})=>{const v=[detail.d1,detail.d2].filter(has);return v.length?mean(...v):null;};
+// undefined means "not decided by the parts": the stored month mark stays as it is.
+export function monthMark(detail,{fixed,method,parts=[]}={}){
+  if(!detail)return undefined;
+  if(fixed){if(!has(detail.exam))return null;const daily=dailyMean(detail);return daily===null?Number(detail.exam):mean(daily,detail.exam);}
+  if(!parts.length||!parts.every(p=>has(detail[p.id])&&Number(detail[p.id])<=p.max))return undefined;
+  const values=parts.map(p=>Number(detail[p.id]));
+  return method==='mean'?mean(...values):Math.min(100,values.reduce((a,b)=>a+b,0));
+}
+export function layoutProblem({method,parts}){
+  if(!['sum','mean'].includes(method))return 'اختر طريقة حساب معدل الشهر';
+  if(!parts.length||parts.length>8)return 'عدد الأعمدة من 1 إلى 8';
+  if(parts.some(p=>!p.label||p.label.length>30))return 'اكتب اسماً لكل عمود (حتى 30 حرفاً)';
+  if(parts.some(p=>!Number.isInteger(p.max)||p.max<1||p.max>100))return 'درجة كل عمود من 1 إلى 100';
+  if(method==='sum'&&parts.reduce((a,p)=>a+p.max,0)!==100)return 'في طريقة المجموع يجب أن يكون مجموع الدرجات 100';
+  if(method==='mean'&&parts.some(p=>p.max!==100))return 'في طريقة المعدل تكون درجة كل عمود من 100';
+  return '';
+}

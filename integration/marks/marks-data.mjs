@@ -11,12 +11,14 @@ export function createMarksData(request){
       request('/rest/v1/nippur_marks_settings?select=*&order=id')]);
     const ruleRows=await all('/rest/v1/nippur_term_rules?select=section_id,subject_id,term,method&order=section_id,subject_id,term'),rules={};
     for(const r of ruleRows||[])((rules[r.section_id]||={})[r.subject_id]||={})[r.term]=r.method;
+    const layouts={};
+    for(const r of await all('/rest/v1/nippur_record_layouts?select=section_id,subject_id,method,parts&order=section_id,subject_id'))(layouts[r.section_id]||={})[r.subject_id]={method:r.method,parts:r.parts};
     if(years?.length!==1)throw Error('يجب أن يكون في القاعدة عام دراسي فعال واحد');
     const year=years[0],names=new Map(subjects.map(s=>[s.id,s.name])),taught=new Map();
     const teachers={};
     for(const a of assignments){const name=a.teachers?.full_name,own=(teachers[a.section_id]||={})[a.subject_id]||=[];if(name&&!own.includes(name))own.push(name);
       if(!taught.has(a.section_id))taught.set(a.section_id,new Set());taught.get(a.section_id).add(a.subject_id);}
-    const list=sections.filter(s=>s.academic_year_id===year.id&&taught.has(s.id)).map(s=>({id:s.id,stage:s.grades.name,level:s.grades.level,name:s.name,label:s.grades.name+' — '+s.name,rules:rules[s.id]||{},teachers:teachers[s.id]||{},
+    const list=sections.filter(s=>s.academic_year_id===year.id&&taught.has(s.id)).map(s=>({id:s.id,stage:s.grades.name,level:s.grades.level,name:s.name,label:s.grades.name+' — '+s.name,rules:rules[s.id]||{},layouts:layouts[s.id]||{},teachers:teachers[s.id]||{},
       subjects:[...taught.get(s.id)].filter(id=>names.has(id)).map(id=>({id,name:names.get(id)})).sort((a,b)=>a.name.localeCompare(b.name,'ar'))}))
       .sort((a,b)=>a.level-b.level||a.name.localeCompare(b.name,'ar'));
     // Settings are kept per stage; the row id is the stage level.
@@ -35,7 +37,8 @@ export function createMarksData(request){
   const save=(sectionId,subjectId,rows)=>request('/rest/v1/rpc/nippur_save_marks','POST',{p_section:sectionId,p_subject:subjectId,p_rows:rows});
   const saveSettings=(level,patch)=>request('/rest/v1/nippur_marks_settings?id=eq.'+Number(level),'PATCH',{...patch,updated_at:new Date().toISOString()});
   const saveRule=(sectionId,subjectId,term,method)=>request('/rest/v1/rpc/nippur_set_term_rule','POST',{p_section:sectionId,p_subject:subjectId,p_term:term,p_method:method});
+  const saveLayout=(sectionId,subjectId,method,parts)=>request('/rest/v1/rpc/nippur_set_record_layout','POST',{p_section:sectionId,p_subject:subjectId,p_method:method,p_parts:parts});
   // What every printout carries: the school's name, its principal and its logo.
   const identity=async()=>(await request('/rest/v1/nippur_identity?select=logo,school,principal&id=eq.1'))?.[0]||{};
-  return {context,students,marks,save,saveSettings,saveRule,identity};
+  return {context,students,marks,save,saveSettings,saveRule,saveLayout,identity};
 }
