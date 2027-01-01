@@ -86,6 +86,9 @@ export const FIXED_PARTS=[{id:'d1',label:'يومي 1',max:100},{id:'d2',label:'�
 export const usesEnglishRecord=(name,level)=>/(انكليز|انگليز|انجليز)/.test(plain(name))&&Number(level)>=1&&Number(level)<=6;
 const parts=(...max)=>['Reading','Speaking','Listening','M.Exam'].map((label,i)=>({id:'p'+(i+1),label,max:max[i]}));
 export const englishParts=level=>Number(level)===6?parts(5,5,10,80):parts(10,10,10,70);
+// Arabic in the fourth and fifth scientific years: the school's sheet splits each month into four branches.
+export const usesArabicRecord=(name,level)=>/عربي/.test(plain(name))&&(Number(level)===4||Number(level)===5);
+export const ARABIC_PARTS=[{id:'p1',label:'القواعد',max:35},{id:'p2',label:'الأدب',max:30},{id:'p3',label:'الإنشاء',max:25},{id:'p4',label:'المطالعة',max:10}];
 export const dailyMean=(detail={})=>{const v=[detail.d1,detail.d2].filter(has);return v.length?mean(...v):null;};
 // undefined means "not decided by the parts": the stored month mark stays as it is.
 export function monthMark(detail,{fixed,method,parts=[]}={}){
