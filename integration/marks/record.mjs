@@ -1,11 +1,12 @@
 // The shape of the teacher's own record, shared by the entry screen and the printed sheet.
-import {usesFixedRecord,usesEnglishRecord,englishParts,usesArabicRecord,ARABIC_PARTS,FIXED_PARTS,MONTHS,monthMark,dailyMean,averages,parseMark} from './marks-core.mjs';
+import {usesFixedRecord,usesEnglishRecord,englishParts,usesArabicRecord,ARABIC_PARTS,usesIslamicRecord,ISLAMIC_PARTS,islamicTotals,FIXED_PARTS,MONTHS,monthMark,dailyMean,averages,parseMark} from './marks-core.mjs';
 const ORDINAL={1:'الأول',2:'الثاني',3:'الثالث'};
 export const monthTitle=month=>'الفصل '+ORDINAL[month[1]]+' — الشهر '+ORDINAL[month[2]];
 export function recordConfig(subjectName,layout,level){
   // sheet: a layout taken from the school's paper, which the teacher does not change.
   if(usesEnglishRecord(subjectName,level))return {fixed:false,sheet:'english',method:'sum',parts:englishParts(level)};
   if(usesArabicRecord(subjectName,level))return {fixed:false,sheet:'arabic',method:'sum',parts:ARABIC_PARTS};
+  if(usesIslamicRecord(subjectName))return {fixed:false,sheet:'islamic',method:'islamic',parts:ISLAMIC_PARTS};
   const fixed=usesFixedRecord(subjectName);
   return fixed?{fixed,parts:FIXED_PARTS}:{fixed,method:layout?.method,parts:layout?.parts||[]};
 }
@@ -13,6 +14,7 @@ export function recordConfig(subjectName,layout,level){
 export function recordColumns(cfg,rules={}){
   if(cfg.sheet==='english')return englishColumns(cfg,rules);
   if(cfg.sheet==='arabic')return arabicColumns(cfg,rules);
+  if(cfg.sheet==='islamic')return islamicColumns(cfg,rules);
   const out=[];
   for(const term of [1,2]){
     for(const n of [1,2,3]){
@@ -44,7 +46,7 @@ function englishColumns(cfg,rules){
       // The three skills have their own total before the month's exam.
       const skills=cfg.parts.filter(p=>p.id!=='p4').reduce((a,p)=>a+p.max,0),total='Total '+skills;
       for(const part of cfg.parts){
-        if(part.id==='p4')out.push({col:month+'.sub',kind:'sub',month,max:skills,label:total,long:name+total,group,top});
+        if(part.id==='p4')out.push({col:month+'.sub',kind:'sub',month,max:skills,calc:own=>['p1','p2','p3'].every(id=>has(own[id]))?Number(own.p1)+Number(own.p2)+Number(own.p3):'',label:total,long:name+total,group,top});
         out.push({col:month+'.'+part.id,kind:'part',month,part,label:part.label+' '+part.max,long:name+part.label+' '+part.max,group,top});
       }
       out.push({col:month,kind:'month',month,label:'Total 100',long:name+'Total 100',group,top});
@@ -72,13 +74,31 @@ function arabicColumns(cfg,rules){
   out.push({col:'annual',kind:'annual',label:'السعي السنوي',long:'السعي السنوي'});
   return out;
 }
+function islamicColumns(cfg,rules){
+  const out=[],[quran,islamic,written]=cfg.parts;
+  for(const term of [1,2]){
+    const top='الفصل '+ORDINAL[term];
+    for(const n of [1,2,3]){
+      const month='m'+term+n;if(n===3&&!rules?.[term])continue;
+      const group='الشهر '+ORDINAL[n],name=monthTitle(month)+' — ';
+      const part=p=>out.push({col:month+'.'+p.id,kind:'part',month,part:p,label:p.label+' '+p.max,long:name+p.label+' '+p.max,group,top});
+      const total=(key,max,label)=>out.push({col:month+'.'+key,kind:'sub',month,max,calc:own=>islamicTotals(own)[key]??'',label:label+' '+max,long:name+label+' '+max,group,top});
+      part(quran);part(islamic);total('oral',100,'مجموع الشفهي');part(written);total('tenth',10,'درجة الشفهي');total('total',100,'مجموع الشهر');
+      out.push({col:month,kind:'month',month,label:'معدل الشهر '+ORDINAL[n],long:name+'معدل الشهر',group,top});
+    }
+    out.push({col:'term'+term,kind:'term',term,label:'معدل الفصل '+ORDINAL[term],long:'معدل الفصل '+ORDINAL[term],top});
+    if(term===1)out.push({col:'mid',kind:'field',field:'mid',label:'درجة نصف السنة',long:'نصف السنة'});
+  }
+  out.push({col:'annual',kind:'annual',label:'السعي السنوي',long:'السعي السنوي'});
+  return out;
+}
 const has=v=>v!==null&&v!==undefined&&v!=='';
 // What a column shows for a saved row. Marks saved before the record existed are the month's exam.
 export function recordValue(column,stored={},rules={}){
   const detail=stored.detail||{};
   if(column.kind==='field')return stored[column.field]??'';
   if(column.kind==='month')return stored[column.month]??'';
-  if(column.kind==='sub'){const own=detail[column.month]||{},parts=['p1','p2','p3'].map(id=>own[id]);return parts.every(has)?parts.reduce((a,b)=>a+Number(b),0):'';}
+  if(column.kind==='sub')return column.calc(detail[column.month]||{});
   if(column.kind==='daily')return dailyMean(detail[column.month])??'';
   if(column.kind==='part'){const own=detail[column.month];return own?own[column.part.id]??'':column.part.id==='exam'?stored[column.month]??'':'';}
   return averages(stored,rules)[column.kind==='annual'?'annual':'term'+column.term]??'';
