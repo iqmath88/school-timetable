@@ -2,6 +2,8 @@
 // The database limits every row to the teacher's assignments; this only shows them.
 import {mountMarks} from '../marks/marks.mjs';
 import {createMarksData} from '../marks/marks-data.mjs';
+import {mountInbox} from '../messages/messages.mjs';
+import {buildCalendar,lessonTimes} from './calendar.mjs';
 
 const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const el=(tag,props={},...children)=>{const node=Object.assign(document.createElement(tag),props);node.append(...children);return node;};
@@ -40,6 +42,9 @@ const CSS=`.teacher-home{position:fixed;inset:0;z-index:9000;overflow:auto;paddi
 .teacher-home .daily li>b{width:4.6em;flex:none;color:#0f2a75}.teacher-home .daily li>.lesson,.teacher-home .daily li>.free{flex:1;text-align:center}
 .teacher-home .daily .free{color:#6b7391}
 }
+.teacher-home .calendar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid #0f2a7522}
+.teacher-home .calendar label{display:flex;gap:6px;align-items:center}.teacher-home .calendar select{min-height:44px;border:1px solid #7d8bb5;border-radius:10px;background:#fff;color:#111;font:inherit;font-size:16px;padding:2px 8px}
+.teacher-home .calendar input{width:22px;height:22px}.teacher-home .calendar>button{background:#0f766e!important;color:#fff!important;border:0}.teacher-home .calendar p{flex-basis:100%;margin:0;font-size:.9rem}
 /* Password change */
 .teacher-home .password{max-width:420px;margin-bottom:14px}.teacher-home .password[hidden]{display:none}
 .teacher-home .password label{display:block;margin-bottom:8px}.teacher-home .password input{display:block;width:100%;min-height:44px;border:1px solid #7d8bb5!important;border-radius:10px;background:#fff;color:#111;font-size:16px;padding:4px 10px}
@@ -59,7 +64,7 @@ export async function loadLessons(request){
     request('/rest/v1/timetable_day_settings?select=day_of_week,periods_count,academic_years!inner(is_active)&academic_years.is_active=eq.true&is_working_day=eq.true&order=day_of_week')]);
   const own=new Map(assignments.map(a=>[a.id,a])),section=new Map(sections.map(s=>[s.id,s.grades.name+' — '+s.name])),subject=new Map(subjects.map(s=>[s.id,s.name]));
   const slots={};
-  for(const l of lessons){const a=own.get(l.assignment_id);if(a)(slots[l.day_of_week+'-'+l.period_number]||=[]).push({subject:subject.get(a.subject_id)||'',section:section.get(a.section_id)||''});}
+  for(const l of lessons){const a=own.get(l.assignment_id);if(a)(slots[l.day_of_week+'-'+l.period_number]||=[]).push({id:a.id,subject:subject.get(a.subject_id)||'',section:section.get(a.section_id)||''});}
   return {name:teachers.length===1?teachers[0].full_name:'',days,slots,count:Object.values(slots).flat().length};
 }
 
@@ -96,19 +101,43 @@ function passwordForm(change){
   return el('section',{className:'glass panel password',hidden:true},a,b,c,save,status);
 }
 
+// "Add my lessons to the phone calendar": the school's lesson times, the school year and the holidays.
+async function calendarBox(data,request){
+  const [identity,years,holidays]=await Promise.all([
+    request('/rest/v1/nippur_identity?select=bell&id=eq.1'),
+    request('/rest/v1/academic_years?select=start_date,end_date&is_active=eq.true&limit=1'),
+    request('/rest/v1/nippur_holidays?select=day&order=day&limit=1000').catch(()=>[])]);
+  const bell=identity[0]?.bell,year=years[0];
+  if(!year||!lessonTimes(bell,1).length)return null;
+  const before=el('select',{},...[0,5,10,15].map(n=>el('option',{value:n,textContent:n?'قبل '+n+' دقائق':'عند بدء الحصة'})));before.value='5';
+  const atEnd=el('input',{type:'checkbox'}),note=el('p',{textContent:'يفتح الملف في تقويم الهاتف، ثم اختر «إضافة الكل». إذا تغير جدولك احذف الحصص القديمة وأضفها من جديد.'});note.setAttribute('role','status');
+  const add=el('button',{type:'button',textContent:'أضف حصصي إلى تقويم الهاتف',onclick:()=>{
+    try{
+      const today=new Date(Date.now()+3*3600000).toISOString().slice(0,10); // Baghdad
+      const {text,events}=buildCalendar({slots:data.slots,bell,from:today>year.start_date?today:year.start_date,until:year.end_date,holidays:holidays.map(h=>h.day),before:Number(before.value),atEnd:atEnd.checked});
+      const url=URL.createObjectURL(new Blob([text],{type:'text/calendar;charset=utf-8'})),link=el('a',{href:url,download:'nippur-lessons.ics'});
+      document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+      note.textContent='جُهز ملف فيه '+events+' حصة أسبوعية. افتحه ثم اختر «إضافة الكل».';
+    }catch(e){note.textContent=e.message;}
+  }});
+  return el('div',{className:'calendar'},el('label',{},el('span',{textContent:'التنبيه'}),before),el('label',{},atEnd,el('span',{textContent:'ونبهني عند انتهائها'})),add,note);
+}
+
 export function mountTeacherHome(host,{request,logout,changePassword}){
-  const title=el('h2',{textContent:'صفحة المدرس'}),lessons=el('section',{className:'glass panel'}),marks=el('section',{className:'glass panel',hidden:true}),status=el('p');status.setAttribute('role','status');
-  const tabs=[['حصصي',lessons],['درجات طلبتي',marks]].map(([text,panel])=>{const b=el('button',{type:'button',textContent:text});b.setAttribute('aria-pressed',String(!panel.hidden));
+  const title=el('h2',{textContent:'صفحة المدرس'}),lessons=el('section',{className:'glass panel'}),marks=el('section',{className:'glass panel',hidden:true}),inbox=el('section',{className:'glass panel',hidden:true}),status=el('p');status.setAttribute('role','status');
+  const tabs=[['حصصي',lessons],['درجات طلبتي',marks],['الإشعارات',inbox]].map(([text,panel])=>{const b=el('button',{type:'button',textContent:text});b.setAttribute('aria-pressed',String(!panel.hidden));
     b.onclick=()=>{for(const [other,p] of tabs){const on=other===b;p.hidden=!on;other.setAttribute('aria-pressed',String(on));}
-      if(panel===marks&&!marks.childElementCount){const box=el('div');marks.append(box);mountMarks(box,createMarksData(request));}};return [b,panel];});
+      if(panel===marks&&!marks.childElementCount){const box=el('div');marks.append(box);mountMarks(box,createMarksData(request));}
+      if(panel===inbox)messages.open();};return [b,panel];});
+  const messages=mountInbox(inbox,request,count=>{tabs[2][0].textContent=count?'الإشعارات ('+count+')':'الإشعارات';});
   const password=passwordForm(changePassword);
   host.replaceChildren(el('style',{textContent:CSS}),el('div',{className:'glass top'},title,el('button',{type:'button',textContent:'تغيير كلمة المرور',onclick:()=>{password.hidden=!password.hidden;if(!password.hidden)password.scrollIntoView({block:'nearest'});}}),el('button',{type:'button',textContent:'تسجيل الخروج',onclick:()=>{if(confirm('تسجيل الخروج؟'))logout();}})),
-    password,el('nav',{},...tabs.map(t=>t[0])),lessons,marks);
+    password,el('nav',{},...tabs.map(t=>t[0])),lessons,marks,inbox);
   lessons.append(status);status.textContent='جارٍ تحميل حصصك…';
   return loadLessons(request).then(data=>{
     if(data.name)title.textContent=data.name;
     status.textContent=data.count?'عدد الحصص في الأسبوع: '+data.count+' (للعرض فقط)':'لا توجد حصص منشورة باسمك. راجع الإدارة.';
-    if(data.count)lessons.append(weekTable(data));
+    if(data.count){lessons.append(weekTable(data));calendarBox(data,request).then(box=>box&&lessons.append(box),()=>{});}
   },e=>{status.textContent='تعذر تحميل الحصص: '+e.message;});
 }
 
