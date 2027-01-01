@@ -1,13 +1,15 @@
 // The shape of the teacher's own record, shared by the entry screen and the printed sheet.
-import {usesFixedRecord,FIXED_PARTS,MONTHS,monthMark,dailyMean,averages,parseMark} from './marks-core.mjs';
+import {usesFixedRecord,usesEnglishRecord,ENGLISH_PARTS,FIXED_PARTS,MONTHS,monthMark,dailyMean,averages,parseMark} from './marks-core.mjs';
 const ORDINAL={1:'الأول',2:'الثاني',3:'الثالث'};
 export const monthTitle=month=>'الفصل '+ORDINAL[month[1]]+' — الشهر '+ORDINAL[month[2]];
-export function recordConfig(subjectName,layout){
+export function recordConfig(subjectName,layout,level){
+  if(usesEnglishRecord(subjectName,level))return {fixed:false,english:true,method:'sum',parts:ENGLISH_PARTS};
   const fixed=usesFixedRecord(subjectName);
   return fixed?{fixed,parts:FIXED_PARTS}:{fixed,method:layout?.method,parts:layout?.parts||[]};
 }
 // Columns in paper order. Each is a part of a month, a stored mark, or something computed.
 export function recordColumns(cfg,rules={}){
+  if(cfg.english)return englishColumns(cfg,rules);
   const out=[];
   for(const term of [1,2]){
     for(const n of [1,2,3]){
@@ -27,12 +29,35 @@ export function recordColumns(cfg,rules={}){
   out.push({col:'annual',kind:'annual',label:'السعي السنوي',long:'السعي السنوي'});
   return out;
 }
+// The English sheet keeps its own headings: semester, then exam, then the parts and their totals.
+const SEMESTER={1:'1st Semester',2:'2nd Semester'};
+function englishColumns(cfg,rules){
+  const out=[];
+  for(const term of [1,2]){
+    const top=SEMESTER[term];
+    for(const n of [1,2,3]){
+      const month='m'+term+n;if(n===3&&!rules?.[term])continue;
+      const group='M.Exam '+n,name=top+' — '+group+' — ';
+      for(const part of cfg.parts){
+        if(part.id==='p4')out.push({col:month+'.sub',kind:'sub',month,label:'Total 30',long:name+'Total 30',group,top});
+        out.push({col:month+'.'+part.id,kind:'part',month,part,label:part.label+' '+part.max,long:name+part.label+' '+part.max,group,top});
+      }
+      out.push({col:month,kind:'month',month,label:'Total 100',long:name+'Total 100',group,top});
+    }
+    const label=rules?.[term]==='all3'?'Total 300/3':'Total 200/2';
+    out.push({col:'term'+term,kind:'term',term,label,long:top+' — '+label,top});
+    if(term===1)out.push({col:'mid',kind:'field',field:'mid',label:'Mid Year Exam 100',long:'Mid Year Exam 100'});
+  }
+  out.push({col:'annual',kind:'annual',label:'Total 300/3',long:'Total 300/3'});
+  return out;
+}
 const has=v=>v!==null&&v!==undefined&&v!=='';
 // What a column shows for a saved row. Marks saved before the record existed are the month's exam.
 export function recordValue(column,stored={},rules={}){
   const detail=stored.detail||{};
   if(column.kind==='field')return stored[column.field]??'';
   if(column.kind==='month')return stored[column.month]??'';
+  if(column.kind==='sub'){const own=detail[column.month]||{},parts=['p1','p2','p3'].map(id=>own[id]);return parts.every(has)?parts.reduce((a,b)=>a+Number(b),0):'';}
   if(column.kind==='daily')return dailyMean(detail[column.month])??'';
   if(column.kind==='part'){const own=detail[column.month];return own?own[column.part.id]??'':column.part.id==='exam'?stored[column.month]??'':'';}
   return averages(stored,rules)[column.kind==='annual'?'annual':'term'+column.term]??'';

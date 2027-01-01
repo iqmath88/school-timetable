@@ -52,3 +52,18 @@ test('both sign-in routes allow every request of the mark register',async()=>{
     for(const path of asked)assert.ok(allowed.test(path),file+' refuses '+path);
   }
 });
+
+test('the English sheet: four parts make the month, with their own headings',async()=>{
+  const {recordConfig,recordColumns,recordValue,readRow}=await import('./record.mjs');
+  const {FIELDS}=await import('./marks-core.mjs');
+  const cfg=recordConfig('اللغة الإنكليزية',null,5),columns=recordColumns(cfg,{});
+  assert.equal(recordConfig('اللغة الانكليزية',null,6).english,undefined,'the sixth year has its own sheet');
+  assert.deepEqual(columns.slice(0,6).map(c=>c.label),['Reading 10','Speaking 10','Listening 10','Total 30','M.Exam 70','Total 100']);
+  assert.equal(columns.length,28);assert.equal(columns.at(-1).label,'Total 300/3');assert.equal(columns[12].label,'Total 200/2');
+  const typed={'m11.p1':'8','m11.p2':'9','m11.p3':'7','m11.p4':'60'},full=readRow(columns,typed,{},cfg,FIELDS);
+  assert.equal(full.values.m11,84);assert.equal(recordValue(columns[3],{...full.values,detail:full.detail}),24);
+  // A mark entered before the parts stays until all four are there.
+  assert.equal(readRow(columns,{'m11.p1':'8'},{m11:75},cfg,FIELDS).values.m11,75);
+  assert.equal(recordValue(columns[5],{m11:75}),75);assert.equal(recordValue(columns[4],{m11:75}),'');
+  assert.equal(readRow(columns,{'m11.p1':'11'},{},cfg,FIELDS).invalid,true);
+});
