@@ -8,7 +8,7 @@ export const TABLES=[
   ['timetable_publications','id'],['nippur_timetable_history','id'],['nippur_timetable_history_start','only_row'],
   ['nippur_teacher_replacements','id'],['nippur_attendance','id'],['nippur_attendance_audit','id'],['nippur_holidays','day'],
   ['nippur_student_history','id'],['nippur_student_warnings','id'],['nippur_warning_audit','id'],
-  ['nippur_marks','id'],['nippur_marks_audit','id'],['nippur_marks_settings','id'],['nippur_term_rules','section_id,subject_id,term'],['nippur_identity','id'],
+  ['nippur_marks','id'],['nippur_marks_audit','id'],['nippur_marks_settings','id'],['nippur_term_rules','section_id,subject_id,term'],['nippur_record_layouts','section_id,subject_id'],['nippur_identity','id'],
   ['attendance','id'],['exams','id'],['scores','id'],['student_notes','id'],['system_meta','id']];
 export const LAST_KEY='nippur-full-backup-at';
 const SECRET=/session|token|auth|secret|password|apikey|anonkey|cloud/i,HOLDS_TOKEN=/access_token|refresh_token|eyJhbGciOi|sb_secret_|sb_publishable_/;
