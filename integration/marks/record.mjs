@@ -1,9 +1,9 @@
 // The shape of the teacher's own record, shared by the entry screen and the printed sheet.
-import {usesFixedRecord,usesEnglishRecord,ENGLISH_PARTS,FIXED_PARTS,MONTHS,monthMark,dailyMean,averages,parseMark} from './marks-core.mjs';
+import {usesFixedRecord,usesEnglishRecord,englishParts,FIXED_PARTS,MONTHS,monthMark,dailyMean,averages,parseMark} from './marks-core.mjs';
 const ORDINAL={1:'الأول',2:'الثاني',3:'الثالث'};
 export const monthTitle=month=>'الفصل '+ORDINAL[month[1]]+' — الشهر '+ORDINAL[month[2]];
 export function recordConfig(subjectName,layout,level){
-  if(usesEnglishRecord(subjectName,level))return {fixed:false,english:true,method:'sum',parts:ENGLISH_PARTS};
+  if(usesEnglishRecord(subjectName,level))return {fixed:false,english:true,method:'sum',parts:englishParts(level)};
   const fixed=usesFixedRecord(subjectName);
   return fixed?{fixed,parts:FIXED_PARTS}:{fixed,method:layout?.method,parts:layout?.parts||[]};
 }
@@ -38,8 +38,10 @@ function englishColumns(cfg,rules){
     for(const n of [1,2,3]){
       const month='m'+term+n;if(n===3&&!rules?.[term])continue;
       const group='M.Exam '+n,name=top+' — '+group+' — ';
+      // The three skills have their own total before the month's exam.
+      const skills=cfg.parts.filter(p=>p.id!=='p4').reduce((a,p)=>a+p.max,0),total='Total '+skills;
       for(const part of cfg.parts){
-        if(part.id==='p4')out.push({col:month+'.sub',kind:'sub',month,label:'Total 30',long:name+'Total 30',group,top});
+        if(part.id==='p4')out.push({col:month+'.sub',kind:'sub',month,max:skills,label:total,long:name+total,group,top});
         out.push({col:month+'.'+part.id,kind:'part',month,part,label:part.label+' '+part.max,long:name+part.label+' '+part.max,group,top});
       }
       out.push({col:month,kind:'month',month,label:'Total 100',long:name+'Total 100',group,top});
