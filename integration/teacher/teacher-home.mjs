@@ -3,6 +3,7 @@
 import {mountMarks} from '../marks/marks.mjs';
 import {createMarksData} from '../marks/marks-data.mjs';
 import {mountInbox} from '../messages/messages.mjs';
+import * as push from '../push/push.mjs';
 import {buildCalendar,lessonTimes} from './calendar.mjs';
 
 const DAYS=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
@@ -45,6 +46,7 @@ const CSS=`.teacher-home{position:fixed;inset:0;z-index:9000;overflow:auto;paddi
 .teacher-home .calendar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid #0f2a7522}
 .teacher-home .calendar label{display:flex;gap:6px;align-items:center}.teacher-home .calendar select{min-height:44px;border:1px solid #7d8bb5;border-radius:10px;background:#fff;color:#111;font:inherit;font-size:16px;padding:2px 8px}
 .teacher-home .calendar input{width:22px;height:22px}.teacher-home .calendar>button{background:#0f766e!important;color:#fff!important;border:0}.teacher-home .calendar p{flex-basis:100%;margin:0;font-size:.9rem}
+.teacher-home .push{margin:0 6px 10px}.teacher-home .push p{margin:4px 0;font-size:.9rem}.teacher-home .push button{background:#0f766e!important;color:#fff!important;border:0}
 /* Password change */
 .teacher-home .password{max-width:420px;margin-bottom:14px}.teacher-home .password[hidden]{display:none}
 .teacher-home .password label{display:block;margin-bottom:8px}.teacher-home .password input{display:block;width:100%;min-height:44px;border:1px solid #7d8bb5!important;border-radius:10px;background:#fff;color:#111;font-size:16px;padding:4px 10px}
@@ -123,13 +125,29 @@ async function calendarBox(data,request){
   return el('div',{className:'calendar'},el('label',{},el('span',{textContent:'التنبيه'}),before),el('label',{},atEnd,el('span',{textContent:'ونبهني عند انتهائها'})),add,note);
 }
 
+// Phone notifications: one button, and what to do when the phone does not allow it yet.
+function pushBox(request){
+  const note=el('p'),button=el('button',{type:'button',textContent:'فعّل إشعارات هذا الهاتف',hidden:true});note.setAttribute('role','status');
+  const show=now=>{
+    button.hidden=now!=='off';
+    note.textContent={on:'إشعارات هذا الهاتف مفعلة.',off:'',blocked:'الإشعارات محظورة لهذا التطبيق. اسمح بها من إعدادات الهاتف.',
+      unsupported:'للإشعارات على الآيفون: من زر المشاركة اختر «إضافة إلى الشاشة الرئيسية»، ثم افتح التطبيق من أيقونته.'}[now];
+  };
+  const check=()=>push.state(request).then(show,()=>{note.textContent='تعذر فحص الإشعارات';});
+  button.onclick=async()=>{button.disabled=true;note.textContent='جارٍ التفعيل…';
+    try{await push.turnOn(request);show('on');}catch(e){note.textContent=e.message;}finally{button.disabled=false;}};
+  check();
+  return el('div',{className:'push'},button,note);
+}
+
 export function mountTeacherHome(host,{request,logout,changePassword}){
   const title=el('h2',{textContent:'صفحة المدرس'}),lessons=el('section',{className:'glass panel'}),marks=el('section',{className:'glass panel',hidden:true}),inbox=el('section',{className:'glass panel',hidden:true}),status=el('p');status.setAttribute('role','status');
   const tabs=[['حصصي',lessons],['درجات طلبتي',marks],['الإشعارات',inbox]].map(([text,panel])=>{const b=el('button',{type:'button',textContent:text});b.setAttribute('aria-pressed',String(!panel.hidden));
     b.onclick=()=>{for(const [other,p] of tabs){const on=other===b;p.hidden=!on;other.setAttribute('aria-pressed',String(on));}
       if(panel===marks&&!marks.childElementCount){const box=el('div');marks.append(box);mountMarks(box,createMarksData(request));}
       if(panel===inbox)messages.open();};return [b,panel];});
-  const messages=mountInbox(inbox,request,count=>{tabs[2][0].textContent=count?'الإشعارات ('+count+')':'الإشعارات';});
+  const messageList=el('div');inbox.append(pushBox(request),messageList);
+  const messages=mountInbox(messageList,request,count=>{tabs[2][0].textContent=count?'الإشعارات ('+count+')':'الإشعارات';});
   const password=passwordForm(changePassword);
   host.replaceChildren(el('style',{textContent:CSS}),el('div',{className:'glass top'},title,el('button',{type:'button',textContent:'تغيير كلمة المرور',onclick:()=>{password.hidden=!password.hidden;if(!password.hidden)password.scrollIntoView({block:'nearest'});}}),el('button',{type:'button',textContent:'تسجيل الخروج',onclick:()=>{if(confirm('تسجيل الخروج؟'))logout();}})),
     password,el('nav',{},...tabs.map(t=>t[0])),lessons,marks,inbox);
@@ -152,7 +170,7 @@ export function watchTeacher(){
     if(shown)return;
     const host=el('div',{className:'teacher-home',dir:'rtl'});document.body.append(host);
     const panel=document.getElementById('masar-cloud-panel');if(panel)panel.hidden=true;
-    await mountTeacherHome(host,{request:access.request,logout:async()=>{await account.logout();},changePassword:(a,b)=>account.changePassword(a,b)});
+    await mountTeacherHome(host,{request:access.request,logout:async()=>{await push.turnOff().catch(()=>{});await account.logout();},changePassword:(a,b)=>account.changePassword(a,b)});
   }
   window.addEventListener('nippur:account',check);
   return check();

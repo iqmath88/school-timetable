@@ -1,5 +1,6 @@
 // The two screens of the messages: the teacher's inbox and the administration's page.
 import {MARK_MONTHS,listMessages,listReads,markRead,send,removeMessage,missingMarks,reminderText,loadProgress} from './messages-data.mjs';
+import {ring} from '../push/push.mjs';
 
 const el=(tag,props={},...children)=>{const node=Object.assign(document.createElement(tag),props);node.append(...children);return node;};
 const when=iso=>new Date(iso).toLocaleString('ar-IQ-u-nu-latn',{timeZone:'Asia/Baghdad',dateStyle:'medium',timeStyle:'short'});
@@ -44,7 +45,8 @@ export function mountAdminMessages(host,request){
     }));
   }
   const sendButton=el('button',{type:'button',textContent:'إرسال الرسالة',onclick:()=>run(sendButton,async()=>{
-    await send(request,body.value,to.value?[to.value]:null);body.value='';await refresh();status.textContent='أُرسلت الرسالة';
+    const targets=to.value?[to.value]:null;await send(request,body.value,targets);body.value='';await refresh();status.textContent='أُرسلت الرسالة';
+    status.textContent='أُرسلت الرسالة — '+await ring(request,targets);
   })});
   const check=el('button',{type:'button',textContent:'من لم يُدخل درجاته؟',onclick:()=>run(check,async()=>{
     status.textContent='جارٍ الفحص…';pending.replaceChildren();
@@ -58,7 +60,7 @@ export function mountAdminMessages(host,request){
       if(!chosen.length)throw Error('حدد مدرساً له حساب');
       if(!confirm('إرسال تذكير إلى '+chosen.length+' من المدرسين؟'))return;
       for(const {t} of chosen)await send(request,reminderText(key,t.items),[t.id]);
-      pending.replaceChildren();await refresh();status.textContent='أُرسل التذكير إلى '+chosen.length;
+      pending.replaceChildren();await refresh();status.textContent='أُرسل التذكير إلى '+chosen.length+' — '+await ring(request,chosen.map(b=>b.t.id));
     })});
     pending.replaceChildren(el('ul',{},...boxes.map(b=>b.row)),...(able.length?[remind]:[]));
   })});
