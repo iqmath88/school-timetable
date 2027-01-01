@@ -2,7 +2,7 @@
    تُحمَّل أولاً، وتحمّل بقية ملفات التطبيق بعد جاهزية التخزين. */
 (function(){
 'use strict';
-const VER='100r46';
+const VER='100r47';
 const SCRIPTS=['dialogs.js','excel-export.js','word-export.js','excel-import.js','backup-vault.js','app.js','school-day.js','identity.js','print-view.js','output-identity.js','pdf-vector.js','manual-editor.js','storage-ui.js','ui-enhancements.js','cloud-config.js','state-diff.js','student-affairs-core.js','student-affairs-rest.js','cloud.js','student-affairs-sections.js','student-affairs-masar.js','student-affairs-masar-session.js','student-affairs-migration-plan.js','student-affairs-panel.js','mobile.js','access.js','selfcheck.js'];
 const DB_NAME='masar-store',STORE='kv';
 const cache=new Map();let idb=null,mode='localStorage',listeners=[],lastError=null,pending=0,batchBusy=false;
@@ -135,6 +135,7 @@ async function loadScripts(){
     mode='localStorage';fail(e);
     window.__masarStorageFallback=String(e&&e.message||e);
   }
+  if(window.NippurLoginGate)await window.NippurLoginGate.require(MStore);
   bootStatus('loading');
   loadScripts();
 })();

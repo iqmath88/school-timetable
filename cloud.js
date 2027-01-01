@@ -17,7 +17,7 @@ let session=rd(SK),sync=rd(YK)||{school:null,rev:null,hash:null,auto:true,last:0
 let schools=[],status='off',statusMsg='',conflict=null,pushing=false,pulling=false,timer=null,applying=false,historyOK=true;
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const log=(k,m)=>{try{window.MasarLog&&MasarLog.add(k,m)}catch{}};
-const saveSync=()=>{wr(YK,sync);try{window.dispatchEvent(new Event('masar-sync-state'))}catch(e){}},persist=()=>wr(SK,session);
+const saveSync=()=>{wr(YK,sync);try{window.dispatchEvent(new Event('masar-sync-state'))}catch(e){}},persist=()=>{wr(SK,session);if(!session)window.dispatchEvent(new Event('nippur:signedout'))};
 const fnv=s=>{let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+s.length.toString(36)};
 const bridge=()=>window.MASAR_CLOUD_BRIDGE;
 const hashNow=()=>fnv(JSON.stringify(bridge().exportData()));
