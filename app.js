@@ -2454,6 +2454,8 @@ window.MASAR_CLOUD_BRIDGE={exportData:()=>structuredClone(db),importData:(data)=
 window.addEventListener('storage',ev=>{if(ev.key===KEY&&ev.newValue){try{db=migrate(JSON.parse(ev.newValue));render()}catch(err){console.warn('Masar sync failed',err)}}});
 
 // A teacher account gets its own screen; everyone else is unaffected.
+// The sidebar's user guide: the administration sees both parts.
+document.addEventListener('click',e=>{if(e.target.closest?.('[data-open-guide]'))import('./integration/guide/guide.mjs').then(m=>m.openGuide(true)).catch(()=>alert('تعذر تحميل الدليل'));});
 (()=>{const start=()=>import('./integration/teacher/teacher-home.mjs').then(m=>m.watchTeacher()).catch(()=>{});
  const ready=()=>!window.__nippurBoot||['ready','degraded'].includes(window.__nippurBoot.phase);
  if(ready())start();else window.addEventListener('nippur:boot',function again(){if(!ready())return;window.removeEventListener('nippur:boot',again);start();});})();

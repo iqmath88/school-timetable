@@ -1,5 +1,5 @@
 /* نيبور — Service Worker: يعمل التطبيق بلا إنترنت. الشبكة أولاً (لتصل التحديثات فور رفعها) ثم النسخة المخزنة. */
-const V='nippur-1.0.0-r51';
+const V='nippur-1.0.0-r52';
 const FILES=[
   "./",
   "access.js",
@@ -88,6 +88,8 @@ const FILES=[
   "integration/teacher/calendar.mjs",
   "integration/messages/messages.mjs",
   "integration/push/push.mjs",
+  "integration/guide/guide.mjs",
+  "integration/guide/content.mjs",
   "integration/messages/messages-data.mjs",
   "integration/accounts/slips.mjs",
   "integration/marks/marks.mjs",
@@ -117,7 +119,7 @@ const FILES=[
 ];
 const scope=new URL(self.registration.scope);
 const allowed=new Set(FILES.map(f=>new URL(f,scope).href));
-const version='1.0.0',compact='100',assetRevision='100r51';
+const version='1.0.0',compact='100',assetRevision='100r52';
 function classify(request){
  if(request.method!=='GET'||request.headers.has('authorization')||request.headers.has('range'))return null;
  const u=new URL(request.url),base=new URL(u);base.search='';base.hash='';
