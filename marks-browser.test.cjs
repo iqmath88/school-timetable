@@ -64,7 +64,7 @@ assert.deepEqual(await p.evaluate(()=>window.settings[1].subject_order),["s0","s
 await p.getByLabel("مرحلة الإعدادات").selectOption("5");assert.deepEqual(await subjectBoxes(),["الرياضيات","الفيزياء"]);
 assert.equal(await p.getByLabel("تفعيل الدور الثالث").isChecked(),false);
 await p.getByLabel("مرحلة الإعدادات").selectOption("1");
-await p.getByText("بطاقات نتائج الطلبة").tap();assert.ok(await p.evaluate(()=>{const t=document.querySelector(".marks .tools");return t.querySelectorAll(":scope>details").length===2&&!!(t.compareDocumentPosition(document.querySelector(".marks .wrap"))&4)}),"print and settings sit above the names");
+await p.getByText("بطاقات نتائج الطلبة").tap();assert.ok(await p.evaluate(()=>{const t=document.querySelector(".marks .tools");return t.querySelectorAll(":scope>details:not([hidden])").length===2&&!!(t.compareDocumentPosition(document.querySelector(".marks .wrap"))&4)}),"print and settings sit above the names");
 for(const scope of ["section","stage"]){
   await p.getByLabel("نطاق التصدير").selectOption(scope);await p.getByRole("button",{name:"إنشاء بطاقات النتائج PDF"}).tap();await p.getByText("جاهزة: 2 بطاقة").waitFor();
 }
