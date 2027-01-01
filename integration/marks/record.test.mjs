@@ -57,7 +57,10 @@ test('the English sheet: four parts make the month, with their own headings',asy
   const {recordConfig,recordColumns,recordValue,readRow}=await import('./record.mjs');
   const {FIELDS}=await import('./marks-core.mjs');
   const cfg=recordConfig('اللغة الإنكليزية',null,5),columns=recordColumns(cfg,{});
-  assert.equal(recordConfig('اللغة الانكليزية',null,6).english,undefined,'the sixth year has its own sheet');
+  const sixth=recordConfig('اللغة الانكليزية',null,6),own=recordColumns(sixth,{});
+  assert.deepEqual(own.slice(0,6).map(c=>c.label),['Reading 5','Speaking 5','Listening 10','Total 20','M.Exam 80','Total 100']);
+  assert.equal(readRow(own,{'m11.p1':'5','m11.p2':'4','m11.p3':'9','m11.p4':'72'},{},sixth,FIELDS).values.m11,90);
+  assert.equal(readRow(own,{'m11.p1':'6'},{},sixth,FIELDS).invalid,true);
   assert.deepEqual(columns.slice(0,6).map(c=>c.label),['Reading 10','Speaking 10','Listening 10','Total 30','M.Exam 70','Total 100']);
   assert.equal(columns.length,28);assert.equal(columns.at(-1).label,'Total 300/3');assert.equal(columns[12].label,'Total 200/2');
   const typed={'m11.p1':'8','m11.p2':'9','m11.p3':'7','m11.p4':'60'},full=readRow(columns,typed,{},cfg,FIELDS);

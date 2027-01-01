@@ -107,7 +107,7 @@ export function drawRecordPage(c,{columns,rows},info){
   y+=head;
   for(const values of rows){
     p.person(right,y,serial,name,values[0],values[1]);let at=right-serial-name;
-    columns.forEach((col,i)=>{at-=w;const v=values[i+2],computed=!['part','field'].includes(col.kind),max=col.kind==='part'?col.part.max:col.kind==='sub'?30:100;
+    columns.forEach((col,i)=>{at-=w;const v=values[i+2],computed=!['part','field'].includes(col.kind),max=col.kind==='part'?col.part.max:col.kind==='sub'?col.max:100;
       p.mark(at,y,w,v,{computed,low:typeof v==='number'&&v<50&&max===100});});
     y+=ROW;
   }
