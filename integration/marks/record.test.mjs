@@ -84,14 +84,15 @@ test('the Arabic sheet of the fourth and fifth years: four branches make the mon
   assert.equal(readRow(columns,{'m11.p1':'16'},{m11:71},cfg,FIELDS).values.m11,71);
 });
 
-test('the Islamic education sheet: oral tenth, month total and month mean',async()=>{
+test('the Islamic education sheet: two oral kinds, month total and month mean',async()=>{
   const {recordConfig,recordColumns,recordValue,readRow}=await import('./record.mjs');
   const {FIELDS}=await import('./marks-core.mjs');
   const cfg=recordConfig('التربية الاسلامية',null,1),columns=recordColumns(cfg,{});
   assert.deepEqual(columns.slice(0,7).map(c=>c.label),['شفهي القرآن 50','شفهي الإسلامية 50','مجموع الشفهي 100','درجة التحريري 90','درجة الشفهي 10','مجموع الشهر 100','معدل الشهر الأول']);
   assert.equal(columns.length,32);
-  const row=readRow(columns,{'m11.p1':'45','m11.p2':'50','m11.p3':'70'},{},cfg,FIELDS),saved={...row.values,detail:row.detail};
-  assert.deepEqual([2,4,5,6].map(i=>recordValue(columns[i],saved)),[95,10,80,88]); // 9.5 rounds to 10; (95+80)/2 = 87.5
+  const row=readRow(columns,{'m11.p1':'45','m11.p2':'50','m11.p3':'70','m11.p4':'8'},{},cfg,FIELDS),saved={...row.values,detail:row.detail};
+  assert.deepEqual([2,4,5,6].map(i=>recordValue(columns[i],saved)),[95,8,78,87]); // (95+78)/2 = 86.5
+  assert.equal(readRow(columns,{'m11.p4':'11'},{},cfg,FIELDS).invalid,true);
   assert.equal(readRow(columns,{'m11.p1':'45'},{m11:77},cfg,FIELDS).values.m11,77);
   assert.equal(readRow(columns,{'m11.p3':'91'},{},cfg,FIELDS).invalid,true);
 });

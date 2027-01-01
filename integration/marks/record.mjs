@@ -75,7 +75,7 @@ function arabicColumns(cfg,rules){
   return out;
 }
 function islamicColumns(cfg,rules){
-  const out=[],[quran,islamic,written]=cfg.parts;
+  const out=[],[quran,islamic,written,spoken]=cfg.parts;
   for(const term of [1,2]){
     const top='الفصل '+ORDINAL[term];
     for(const n of [1,2,3]){
@@ -83,7 +83,7 @@ function islamicColumns(cfg,rules){
       const group='الشهر '+ORDINAL[n],name=monthTitle(month)+' — ';
       const part=p=>out.push({col:month+'.'+p.id,kind:'part',month,part:p,label:p.label+' '+p.max,long:name+p.label+' '+p.max,group,top});
       const total=(key,max,label)=>out.push({col:month+'.'+key,kind:'sub',month,max,calc:own=>islamicTotals(own)[key]??'',label:label+' '+max,long:name+label+' '+max,group,top});
-      part(quran);part(islamic);total('oral',100,'مجموع الشفهي');part(written);total('tenth',10,'درجة الشفهي');total('total',100,'مجموع الشهر');
+      part(quran);part(islamic);total('oral',100,'مجموع الشفهي');part(written);part(spoken);total('total',100,'مجموع الشهر');
       out.push({col:month,kind:'month',month,label:'معدل الشهر '+ORDINAL[n],long:name+'معدل الشهر',group,top});
     }
     out.push({col:'term'+term,kind:'term',term,label:'معدل الفصل '+ORDINAL[term],long:'معدل الفصل '+ORDINAL[term],top});

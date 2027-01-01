@@ -89,15 +89,15 @@ export const englishParts=level=>Number(level)===6?parts(5,5,10,80):parts(10,10,
 // Arabic in the fourth and fifth scientific years: the school's sheet splits each month into four branches.
 export const usesArabicRecord=(name,level)=>/عربي/.test(plain(name))&&(Number(level)===4||Number(level)===5);
 export const ARABIC_PARTS=[{id:'p1',label:'القواعد',max:35},{id:'p2',label:'الأدب',max:30},{id:'p3',label:'الإنشاء',max:25},{id:'p4',label:'المطالعة',max:10}];
-// Islamic education, every year: two oral marks of 50 give an oral total of 100 and its tenth; the written
-// exam of 90 plus that tenth is the month's total; the month's mark is the mean of the two totals.
+// Islamic education, every year: two oral marks of 50 give an oral total of 100; the written exam of 90 with
+// its own oral mark of 10 gives the month's total; the month's mark is the mean of the two totals.
 export const usesIslamicRecord=name=>/اسلامي/.test(plain(name));
-export const ISLAMIC_PARTS=[{id:'p1',label:'شفهي القرآن',max:50},{id:'p2',label:'شفهي الإسلامية',max:50},{id:'p3',label:'درجة التحريري',max:90}];
+export const ISLAMIC_PARTS=[{id:'p1',label:'شفهي القرآن',max:50},{id:'p2',label:'شفهي الإسلامية',max:50},{id:'p3',label:'درجة التحريري',max:90},{id:'p4',label:'درجة الشفهي',max:10}];
 export function islamicTotals(detail){
   const has=v=>v!==null&&v!==undefined&&v!=='',own=detail||{};
-  const oral=has(own.p1)&&has(own.p2)?Number(own.p1)+Number(own.p2):null,tenth=oral===null?null:Math.round(oral/10);
-  const total=tenth===null||!has(own.p3)?null:Number(own.p3)+tenth;
-  return {oral,tenth,total,mark:total===null?null:Math.round((oral+total)/2)};
+  const oral=has(own.p1)&&has(own.p2)?Number(own.p1)+Number(own.p2):null;
+  const total=has(own.p3)&&has(own.p4)?Number(own.p3)+Number(own.p4):null;
+  return {oral,total,mark:oral===null||total===null?null:Math.round((oral+total)/2)};
 }
 export const dailyMean=(detail={})=>{const v=[detail.d1,detail.d2].filter(has);return v.length?mean(...v):null;};
 // undefined means "not decided by the parts": the stored month mark stays as it is.
