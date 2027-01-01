@@ -6,7 +6,7 @@ await p.goto("http://127.0.0.1:8765/privacy.html");
 await p.evaluate(async()=>{
   document.body.innerHTML="";document.documentElement.dir="rtl";
   const {mountMarks}=await import("/integration/marks/marks.mjs"),{createMarksData}=await import("/integration/marks/marks-data.mjs");
-  const subjects=[{id:"s0",name:"الرياضيات"},{id:"s1",name:"التربية الإسلامية"}],store={a_s0:{student_id:"a",subject_id:"s0",m11:80,revision:1,detail:{}}};window.saved=[];window.layouts={};
+  const subjects=[{id:"s0",name:"الرياضيات"},{id:"s1",name:"الحاسوب"}],store={a_s0:{student_id:"a",subject_id:"s0",m11:80,revision:1,detail:{}}};window.saved=[];window.layouts={};
   const names=["علي","حسين","زيد","احمد","محمد","حسن"];
   const request=async(path,method="GET",data)=>{
     if(path.includes("rpc/nippur_save_marks")){window.saved.push(data);for(const r of data.p_rows){const k=r.student_id+"_"+data.p_subject;store[k]={...store[k],...r,subject_id:data.p_subject,revision:r.revision+1};}return {saved:data.p_rows.length};}

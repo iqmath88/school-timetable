@@ -91,7 +91,7 @@ export function recordTable({students,marks,rules={},config}){
 
 export function drawRecordPage(c,{columns,rows},info){
   const paper=columns.some(col=>col.top),tint={month:'#fff0c7',annual:'#c9d5f2'};
-  const p=sheet(c,'سجل المدرس',info),serial=20,name=columns.length>20?110:150,w=(W-56-serial-name)/columns.length,groupH=paper?13:14,head=paper?66:56,topH=paper?groupH:0;
+  const p=sheet(c,'سجل المدرس',info),serial=20,name=columns.length>28?100:columns.length>20?110:150,w=(W-56-serial-name)/columns.length,groupH=paper?13:14,head=paper?66:56,topH=paper?groupH:0;
   let y=paper?94:96;const right=W-28;
   p.cell(right-serial,y,serial,head,HEAD);p.label('ت',right-serial,y,serial,head,{size:10});
   p.cell(right-serial-name,y,name,head,HEAD);p.label('اسم الطالب',right-serial-name,y,name,head,{size:10});
