@@ -7,8 +7,8 @@ const W=841.89,H=595.28,SCALE=2.2,INK='#0f2a75',GOLD='#b08a2e',PER_PAGE=22;
 // The administration's register: month marks, term averages, the year and its notes.
 export function registerTable({students,marks,level,settings,rules={}}){
   const results=students.map(s=>({student:s,m:marks[s.id]||{},r:subjectResult(marks[s.id]||{},{level,settings,rules})}));
-  const columns=[['ت',22],['اسم الطالب',140],['معدل الشهر الأول',36,'month'],['معدل الشهر الثاني',36,'month'],...(rules[1]?[['معدل الشهر الثالث',36,'month']]:[]),['معدل الفصل الأول',38,'calc'],['نصف السنة',36],
-    ['معدل الشهر الأول',36,'month'],['معدل الشهر الثاني',36,'month'],...(rules[2]?[['معدل الشهر الثالث',36,'month']]:[]),['معدل الفصل الثاني',38,'calc'],['السعي السنوي',38,'calc'],['امتحان آخر السنة',40],['الدرجة النهائية',40,'final'],['الملاحظات',78,'note']];
+  const columns=[['ت',22],['اسم الطالب',140],['الشهر الأول',36,'month'],['الشهر الثاني',36,'month'],...(rules[1]?[['الشهر الثالث',36,'month']]:[]),['معدل الفصل الأول',38,'calc'],['نصف السنة',36],
+    ['الشهر الأول',36,'month'],['الشهر الثاني',36,'month'],...(rules[2]?[['الشهر الثالث',36,'month']]:[]),['معدل الفصل الثاني',38,'calc'],['السعي السنوي',38,'calc'],['امتحان آخر السنة',40],['الدرجة النهائية',40,'final'],['الملاحظات',78,'note']];
   const rows=results.map(({student,m,r},i)=>[i+1,student.full_name,m.m11,m.m12,...(rules[1]?[m.m13]:[]),r.term1,m.mid,m.m21,m.m22,...(rules[2]?[m.m23]:[]),r.term2,r.annual,
     r.exempt?'معفو':m.final_exam,r.final,m.detail?.note||'']);
   return {columns,rows};
@@ -57,7 +57,7 @@ export function drawPage(c,{columns,rows},info){
   // Each term's columns sit under its name.
   let y=96,x=W-28,term=1,spanRight=0;
   for(const [label,width] of columns){const w=width*k;x-=w;
-    const inTerm=label.startsWith('معدل الشهر')||label.startsWith('معدل الفصل'),top=inTerm?y+groupH:y,height=inTerm?head-groupH:head;
+    const inTerm=label.startsWith('الشهر')||label.startsWith('معدل الفصل'),top=inTerm?y+groupH:y,height=inTerm?head-groupH:head;
     if(inTerm&&!spanRight)spanRight=x+w;
     p.cell(x,top,w,height,HEAD);p.label(label,x,top,w,height);
     if(label.startsWith('معدل الفصل')){p.cell(x,y,spanRight-x,groupH,GROUP);p.text(term===1?'الفصل الأول':'الفصل الثاني',(spanRight+x)/2,y+groupH/2,{size:9,bold:true,color:INK});term++;spanRight=0;}}

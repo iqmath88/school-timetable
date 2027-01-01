@@ -20,9 +20,9 @@ await screen.getByRole("button",{name:"الأحد"}).click();assert.equal(await 
 if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+"/lessons.png"});
 await screen.getByRole("button",{name:"درجات طلبتي"}).click();await screen.locator(".marks tbody tr").first().waitFor();
 assert.equal(await screen.locator(".marks tbody tr:first-child input:visible").count(),1);assert.ok(await fits());
-assert.equal(await screen.getByLabel("ف1 ش1 — "+names[0]).inputValue(),"88");
+assert.equal(await screen.getByLabel("الفصل 1 — الشهر 1 — "+names[0]).inputValue(),"88");
 await screen.getByLabel("الامتحان المعروض").selectOption("m12");
-await screen.getByLabel("ف1 ش2 — "+names[1]).fill("٩٥");
+await screen.getByLabel("الفصل 1 — الشهر 2 — "+names[1]).fill("٩٥");
 if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+"/marks.png"});
 await screen.getByRole("button",{name:"حفظ الدرجات"}).click();await screen.getByText(/حُفظت درجات 1/).waitFor();
 assert.equal(await page.evaluate(()=>window.__saved[0].p_rows[0].m12),95);

@@ -2,7 +2,7 @@
 import {FIELDS,DEFAULTS,subjectResult,exemptionLevel,orderSubjects,layoutProblem} from './marks-core.mjs';
 import {recordConfig,recordColumns,recordValue,readRow,sameDetail,decidedByRecord} from './record.mjs';
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n;};
-const LABELS={decision:'درجات القرار',m13:'ف1 ش3',m23:'ف2 ش3',m11:'ف1 ش1',m12:'ف1 ش2',mid:'نصف السنة',m21:'ف2 ش1',m22:'ف2 ش2',final_exam:'الامتحان النهائي',second_round:'الدور الثاني',third_round:'الدور الثالث'};
+const LABELS={decision:'درجات القرار',m13:'الشهر الثالث',m23:'الشهر الثالث',m11:'الشهر الأول',m12:'الشهر الثاني',mid:'نصف السنة',m21:'الشهر الأول',m22:'الشهر الثاني',final_exam:'الامتحان النهائي',second_round:'الدور الثاني',third_round:'الدور الثالث'};
 const LONG={m13:'الفصل 1 — الشهر 3',m23:'الفصل 2 — الشهر 3',m11:'الفصل 1 — الشهر 1',m12:'الفصل 1 — الشهر 2',m21:'الفصل 2 — الشهر 1',m22:'الفصل 2 — الشهر 2'};
 const COLUMNS=['m11','m12','m13','term1','mid','m21','m22','m23','term2','annual','final_exam','final','second_round','third_round','decision','state'];
 const COMPUTED={term1:'معدل ف1',term2:'معدل ف2',annual:'السعي',final:'النهائية',state:'الحالة'};
@@ -71,6 +71,8 @@ export async function mountMarks(host,data,{admin=false,school='',principal='',l
     if(view==='record')return recordColumns(cfg,own);
     const list=COLUMNS.filter(c=>(c!=='third_round'||settings.third_round)&&(c!=='decision'||admin)&&(c!=='m13'||own[1])&&(c!=='m23'||own[2]))
       .map(c=>c in COMPUTED?{col:c,kind:'result',label:COMPUTED[c]}:{col:c,kind:'field',field:c,label:LABELS[c],long:LONG[c]});
+    // Each term's months and average sit under its name.
+    for(const c of list){const term=/^(?:m([12])[123]|term([12]))$/.exec(c.col);if(term)c.group=(term[1]||term[2])==='1'?'الفصل الأول':'الفصل الثاني';}
     list.push({col:'note',kind:'note',label:'الملاحظات'});
     return list;
   }
@@ -108,7 +110,7 @@ export async function mountMarks(host,data,{admin=false,school='',principal='',l
           const note=c.kind==='note';
           const input=el('input',{type:'text',inputMode:note?'text':'numeric',maxLength:note?200:3,value:note?stored.detail?.note||'':view==='record'?recordValue(c,stored,own):stored[c.field]??'',autocomplete:'off'});
           if(note)input.className='note';
-          input.dataset.field=c.col;input.setAttribute('aria-label',(view==='record'?c.long:c.label)+' — '+student.full_name);
+          input.dataset.field=c.col;input.setAttribute('aria-label',(c.long||c.label)+' — '+student.full_name);
           input.oninput=()=>{paint();save.disabled=!dirty();};
           // Enter moves down the same column, the way marks are copied from a sheet.
           input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();tr.nextElementSibling?.querySelector('[data-field="'+c.col+'"]')?.focus();}};
@@ -117,7 +119,7 @@ export async function mountMarks(host,data,{admin=false,school='',principal='',l
         rows.push(row);body.append(tr);paint();
       });
       const head=el('thead');
-      if(view==='record'){
+      {
         const line=el('tr',{className:'groups'},el('th'),el('th',{className:'name'}));
         for(let i=0;i<columns.length;){const group=columns[i].group;let n=1;while(group&&columns[i+n]?.group===group)n++;line.append(el('th',{textContent:group||'',colSpan:n}));i+=n;}
         head.append(line);
