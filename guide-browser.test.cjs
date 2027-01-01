@@ -28,5 +28,13 @@ await main.route("**/*",r=>r.request().url().startsWith(base)?r.continue():r.abo
 await main.goto(base+"index.html");await main.locator("#sideNavigation button").first().waitFor();
 await main.locator("#menuToggle").click({timeout:3000}).catch(()=>{});
 await main.locator("[data-open-guide]").click();await main.locator(".user-guide").getByRole("heading",{name:"دليل الاستخدام — الإدارة"}).waitFor();
+// The administration's password box, opened from the side menu.
+await main.locator(".user-guide").getByRole("button",{name:"إغلاق"}).click();
+await main.evaluate(()=>{window.__changed=null;window.NippurCloudAccount={...window.NippurCloudAccount,summary:()=>({signedIn:true}),changePassword:async(a,b)=>{window.__changed=[a,b];}};});
+await main.locator("#menuToggle").click({timeout:3000}).catch(()=>{});await main.locator("[data-open-password]").click();const box=main.locator(".own-password");
+await box.getByLabel("كلمة المرور الحالية").fill("old-password-x");await box.getByLabel("الكلمة الجديدة (10 أحرف أو أكثر)").fill("new-password-1");
+await box.getByLabel("أعد كتابة الجديدة").fill("different");await box.getByRole("button",{name:"حفظ كلمة المرور"}).click();await box.getByText("غير متطابقتين").waitFor();
+await box.getByLabel("أعد كتابة الجديدة").fill("new-password-1");await box.getByRole("button",{name:"حفظ كلمة المرور"}).click();await box.getByText("تغيرت كلمة المرور").waitFor();
+assert.deepEqual(await main.evaluate(()=>window.__changed),["old-password-x","new-password-1"]);
 assert.deepEqual(errors,[]);console.log(engine.name()+" user guide passed");
 }finally{await browser.close();}}})().catch(e=>{console.error(e.message);process.exit(1)});

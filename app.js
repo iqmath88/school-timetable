@@ -2454,6 +2454,8 @@ window.MASAR_CLOUD_BRIDGE={exportData:()=>structuredClone(db),importData:(data)=
 window.addEventListener('storage',ev=>{if(ev.key===KEY&&ev.newValue){try{db=migrate(JSON.parse(ev.newValue));render()}catch(err){console.warn('Masar sync failed',err)}}});
 
 // A teacher account gets its own screen; everyone else is unaffected.
+// The signed-in administration changes its own password from the side menu.
+document.addEventListener('click',e=>{if(e.target.closest?.('[data-open-password]'))import('./integration/accounts/password.mjs').then(m=>m.openPasswordChange()).catch(()=>alert('تعذر فتح تغيير كلمة المرور'));});
 // The sidebar's user guide: the administration sees both parts.
 document.addEventListener('click',e=>{if(e.target.closest?.('[data-open-guide]'))import('./integration/guide/guide.mjs').then(m=>m.openGuide(true)).catch(()=>alert('تعذر تحميل الدليل'));});
 (()=>{const start=()=>import('./integration/teacher/teacher-home.mjs').then(m=>m.watchTeacher()).catch(()=>{});
