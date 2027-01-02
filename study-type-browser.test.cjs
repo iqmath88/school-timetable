@@ -11,7 +11,7 @@ await p.evaluate(async()=>{
   const api={listSections:async()=>[{id:"c5",label:"الخامس العلمي — أ"}],managedStudents:async()=>people.map(x=>({...x})),
     setStudyType:async(id,type)=>{people.find(x=>x.id===id).study_type=type;return {study_type:type};},
     identity:async()=>({userId:"u1",school:"t",year:"2026-2027"}),cloudWorkingDays:async()=>[1,2,3,4,5].map(day_of_week=>({day_of_week,is_working_day:true,periods_count:7})),
-    timetableSince:async()=>"2026-10-04",sectionChanges:async()=>[],attendanceRange:async()=>[],holidays:async()=>[]};
+    academicYear:async()=>({name:"2026-2027"}),timetableSince:async()=>"2026-10-04",sectionChanges:async()=>[],attendanceRange:async()=>[],holidays:async()=>[]};
   const box=(id,tag="div")=>{const n=document.createElement(tag);n.id=id;document.body.append(n);return n;};
   mountStudyType(box("types","details"),api);
   const matrix=box("matrix");matrix.dataset.mode="week";mountMatrix(matrix,api);
@@ -49,5 +49,6 @@ await marks.locator('tbody tr:nth-child(3) [data-calc="state"]').getByText("من
 await p.locator("#types summary").click();await p.getByText("منتظم: 1 — انتساب: 1 — منقطع: 1").waitFor();
 await p.getByLabel("نوع دراسة أحمد منتظم").selectOption("external");await p.getByText("منتظم: 0 — انتساب: 2 — منقطع: 1").waitFor();
 assert.equal(await p.evaluate(()=>window.people[0].study_type),"external");
+await p.getByRole("button",{name:"من تنطبق عليه قاعدة الانقطاع؟"}).click();await p.getByText("لا يوجد طالب تنطبق عليه القاعدة",{exact:false}).waitFor();
 assert.deepEqual(errors,[]);console.log(engine.name()+" study types passed");
 }finally{await browser.close();}}})().catch(e=>{console.error(e.message);process.exit(1)});

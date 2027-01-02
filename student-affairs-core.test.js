@@ -15,5 +15,5 @@ test("student card refuses invalid period and reversed date range",()=>{assert.t
 test("period summary converts four absent lessons, excludes overlap, retains notes on present and late",()=>{
 const mk=(d,period,status="absent",note="")=>({attendance_date:"2026-12-"+d,period,status,note});
 const r=core.cardHistory([mk("01",0),mk("01",1),mk("02",0,"excused"),mk("02",1),mk("03",1),mk("03",2),mk("03",3),mk("04",1),mk("05",1),mk("06",2,"excused"),mk("07",0,"present","note"),mk("08",0,"late","late")],"2026-09-01","2026-12-20");
-assert.deepEqual(r.calculated,{convertedDays:1,remainingLessons:1,totalAbsenceDays:2,totalDailyRecords:2,excludedLessons:2,attendanceGrade:96});assert.equal(r.entries.length,12);assert.equal(r.rows.length,10);
+assert.deepEqual(r.calculated,{convertedDays:1,remainingLessons:2,totalAbsenceDays:3,totalDailyRecords:2,excludedLessons:2,attendanceGrade:94});assert.equal(r.entries.length,12);assert.equal(r.rows.length,10);
 });

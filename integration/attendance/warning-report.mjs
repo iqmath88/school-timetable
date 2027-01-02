@@ -19,7 +19,7 @@ export function levelSummary(rows){
   return [...counts].map(([n,c])=>n+': '+c).concat('المجموع: '+rows.length).join('  |  ');
 }
 export function printable(rows,labels,excused){
-  const columns=[['ت',7],['اسم الطالب',34],['أيام الغياب',12],['أيام بعذر',12],['درجة الدوام',12],['المستوى',17],['ملاحظات',30]].map(([label,weight])=>({label,weight}));
+  const columns=[['ت',7],['اسم الطالب',34],['أيام الغياب',12],['منها بعذر',12],['درجة الدوام',12],['المستوى',17],['ملاحظات',30]].map(([label,weight])=>({label,weight}));
   const out=[],headings=[];let section;
   rows.forEach((r,i)=>{
     if(r.section_id!==section){section=r.section_id;headings.push(out.length);out.push([labels.get(section)||'غير محدد','','','','','','']);}
