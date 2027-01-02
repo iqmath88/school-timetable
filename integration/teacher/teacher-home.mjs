@@ -89,7 +89,7 @@ function weekTable({days,slots}){
   return el('div',{},el('div',{className:'week'},el('table',{},el('thead',{},head),el('tbody',{},...rows))),el('div',{className:'daily'},chips,list));
 }
 
-function passwordForm(change){
+function passwordForm(change,done){
   const field=(label,autocomplete)=>{const input=el('input',{type:'password',autocomplete,maxLength:72,dir:'ltr'});input.setAttribute('aria-label',label);return [el('label',{},el('span',{textContent:label}),input),input];};
   const [a,now]=field('كلمة المرور الحالية','current-password'),[b,next]=field('الكلمة الجديدة (10 أحرف أو أكثر)','new-password'),[c,again]=field('أعد كتابة الجديدة','new-password');
   const status=el('p');status.setAttribute('role','status');
@@ -97,11 +97,12 @@ function passwordForm(change){
     if(!now.value||!next.value){status.textContent='املأ الحقول';return;}
     if(next.value!==again.value){status.textContent='الكلمتان الجديدتان غير متطابقتين';return;}
     save.disabled=true;status.textContent='جارٍ التغيير…';
-    try{await change(now.value,next.value);now.value=next.value=again.value='';status.textContent='تغيرت كلمة المرور. استخدم الجديدة من الآن.';}
+    try{await change(now.value,next.value);now.value=next.value=again.value='';status.textContent='تغيرت كلمة المرور. استخدم الجديدة من الآن.';await done?.();}
     catch(e){status.textContent='لم تتغير: '+e.message;}
     finally{save.disabled=false;}
   }});
-  return el('section',{className:'glass panel password',hidden:true},a,b,c,save,status);
+  const show=el('button',{type:'button',textContent:'إظهار الرمز',onclick:()=>{const hidden=now.type==='password';for(const i of [now,next,again])i.type=hidden?'text':'password';show.textContent=hidden?'إخفاء الرمز':'إظهار الرمز';}});
+  return el('section',{className:'glass panel password',hidden:true},a,b,c,show,save,status);
 }
 
 // "Add my lessons to the phone calendar": the school's lesson times, the school year and the holidays.
@@ -160,6 +161,13 @@ export function mountTeacherHome(host,{request,logout,changePassword}){
   },e=>{status.textContent='تعذر تحميل الحصص: '+e.message;});
 }
 
+// The first sign-in: nothing opens until the teacher has chosen a password of their own.
+export function mountFirstPassword(host,{logout,changePassword,done}){
+  const form=passwordForm(changePassword,done);form.hidden=false;
+  host.replaceChildren(el('style',{textContent:CSS}),el('div',{className:'glass top'},el('h2',{textContent:'غيّر كلمة المرور أولاً'}),el('button',{type:'button',textContent:'تسجيل الخروج',onclick:logout})),
+    el('p',{textContent:'كلمة المرور التي استلمتها مؤقتة. اختر كلمة خاصة بك لا يعرفها غيرك، ثم تفتح صفحتك.'}),form);
+}
+
 export function watchTeacher(){
   let run=0;
   async function check(){
@@ -169,9 +177,14 @@ export function watchTeacher(){
     const shown=document.querySelector('.teacher-home');
     if(!access||access.admin){shown?.remove();return;}
     if(shown)return;
+    let first=false;
+    try{first=await account.mustChangePassword?.();}catch{return;}
+    if(mine!==run||document.querySelector('.teacher-home'))return;
     const host=el('div',{className:'teacher-home',dir:'rtl'});document.body.append(host);
     const panel=document.getElementById('masar-cloud-panel');if(panel)panel.hidden=true;
-    await mountTeacherHome(host,{request:access.request,logout:async()=>{await push.turnOff().catch(()=>{});await account.logout();},changePassword:(a,b)=>account.changePassword(a,b)});
+    const options={request:access.request,logout:async()=>{await push.turnOff().catch(()=>{});await account.logout();},changePassword:(a,b)=>account.changePassword(a,b)};
+    if(first){mountFirstPassword(host,{...options,done:()=>mountTeacherHome(host,options)});return;}
+    await mountTeacherHome(host,options);
   }
   window.addEventListener('nippur:account',check);
   return check();

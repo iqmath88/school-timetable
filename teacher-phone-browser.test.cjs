@@ -31,5 +31,15 @@ await screen.getByLabel("الامتحان المعروض").selectOption("all");a
 // A wide screen still shows the whole week and every column.
 await page.setViewportSize({width:1180,height:800});await screen.getByLabel("الامتحان المعروض").isHidden();
 await screen.getByRole("button",{name:"حصصي"}).click();assert.equal(await screen.locator(".week").isVisible(),true);assert.equal(await screen.locator(".daily").isVisible(),false);
+// First sign-in: nothing opens until the teacher chooses a password of their own.
+await page.setViewportSize({width:375,height:740});
+await page.route(/\/cloud\.js(?:\?|$)/,r=>r.fulfill({contentType:"application/javascript",body:mock+";window.__changed=[];window.NippurCloudAccount={...window.NippurCloudAccount,mustChangePassword:async()=>true,changePassword:async(a,b)=>{if(a!=='old-password-1')throw Error('كلمة المرور الحالية غير صحيحة');window.__changed.push(b);}};"}));
+await page.reload();await screen.getByRole("heading",{name:"غيّر كلمة المرور أولاً"}).waitFor();
+assert.equal(await screen.locator("nav,.week,.daily").count(),0);assert.ok(await fits());
+const type=async(current)=>{await screen.getByLabel("كلمة المرور الحالية").fill(current);await screen.getByLabel("الكلمة الجديدة (10 أحرف أو أكثر)").fill("my-own-password");await screen.getByLabel("أعد كتابة الجديدة").fill("my-own-password");await screen.getByRole("button",{name:"حفظ كلمة المرور"}).click();};
+await type("wrong-password");await screen.getByText(/لم تتغير/).waitFor();assert.equal(await screen.locator("nav").count(),0);
+if(process.env.SHOTS)await page.screenshot({path:process.env.SHOTS+"/first.png"});
+await type("old-password-1");await screen.locator(".daily li").first().waitFor();
+assert.deepEqual(await page.evaluate(()=>window.__changed),["my-own-password"]);
 assert.deepEqual(errors,[]);console.log(engine.name()+" teacher phone screen passed");
 }finally{await browser.close();}}})().catch(e=>{console.error(e.message);process.exit(1)});
