@@ -7,21 +7,19 @@ export const attends=s=>!studyTag(s);
 export const named=(name,s)=>studyTag(s)?name+' ('+studyTag(s)+')':name;
 // The school's rule: not present on a single day since school began, and 45 days of absence.
 export const DROP_DAYS=45;
-// Only absences are written down, so a day counts once anyone in the section was marked on it; a student of that
-// section with no mark that day was there. A day nobody entered counts neither way.
+// Present is the default: a student not named in a day's absences was there. The school's days are those with
+// any absence entered, so a holiday or a day not yet entered anywhere is not read as everyone attending it.
 export function droppedCandidates(students,changes,records,min=DROP_DAYS){
-  const at=sectionFinder(changes),byId=new Map(students.map(s=>[s.id,s])),entered=new Map(),marked=new Map();
+  const at=sectionFinder(changes),byId=new Map(students.map(s=>[s.id,s])),entered=new Set(),marked=new Set();
   for(const r of records){
     const s=byId.get(r.student_id);if(!s||Number(r.period))continue;
-    const section=at(s,r.attendance_date);if(!section)continue;
-    if(!entered.has(section))entered.set(section,new Set());
-    if(r.status==='absent'||r.status==='excused'){entered.get(section).add(r.attendance_date);marked.set(s.id+'|'+r.attendance_date,true);}
+    if(at(s,r.attendance_date)&&(r.status==='absent'||r.status==='excused')){entered.add(r.attendance_date);marked.add(s.id+'|'+r.attendance_date);}
   }
-  const days=[...new Set([...entered.values()].flatMap(set=>[...set]))].sort(),out=[];
+  const days=[...entered].sort(),out=[];
   for(const s of students){
     if(s.status!=='active'||!attends(s))continue;
     let absent=0,present=false;
-    for(const day of days){if(!entered.get(at(s,day))?.has(day))continue;if(marked.has(s.id+'|'+day))absent++;else{present=true;break;}}
+    for(const day of days){if(!at(s,day))continue;if(marked.has(s.id+'|'+day))absent++;else{present=true;break;}}
     if(!present&&absent>=min)out.push({...s,absent});
   }
   return {candidates:out,last:days.at(-1)||''};

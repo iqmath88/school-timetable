@@ -29,3 +29,11 @@ test('dropped: never present since the start and 45 absences',async()=>{
   assert.deepEqual(droppedCandidates(students,[],records).candidates.map(c=>[c.id,c.absent]),[['gone',46]]); // few was there at the end
   assert.deepEqual(droppedCandidates([who('few')],[],records.filter(r=>r.student_id==='few')).candidates,[]); // 44 days only
 });
+
+test('dropped: present unless named, even when the section has no absences that day',async()=>{
+  const {droppedCandidates}=await import('./study.mjs');
+  const who=(id,section_id)=>({id,name:id,section_id,status:'active'}),students=[who('a','s1'),who('b','s2')];
+  const records=[['a','2026-10-04'],['a','2026-10-05'],['b','2026-10-06']].map(([student_id,attendance_date])=>({student_id,attendance_date,period:0,status:'absent'}));
+  assert.deepEqual(droppedCandidates(students,[],records,2).candidates,[]); // a was there on the 6th
+  assert.deepEqual(droppedCandidates(students,[],records.slice(0,2),2).candidates.map(c=>c.id),['a']);
+});
