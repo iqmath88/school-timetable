@@ -1,5 +1,5 @@
 // The administration says who is regular, external or dropped: one choice beside each name, saved at once.
-import {STUDY} from './study.mjs';
+import {STUDY,DROP_DAYS,droppedCandidates} from './study.mjs';
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n;};
 export function mountStudyType(host,api){
   const section=el('select'),list=el('div'),status=el('p'),count=el('p');status.setAttribute('role','status');section.setAttribute('aria-label','شعبة نوع الدراسة');
@@ -23,7 +23,26 @@ export function mountStudyType(host,api){
       const chosen=section.value;section.replaceChildren(...sections.map(s=>new Option(s.label,s.id)));if(chosen)section.value=chosen;render();status.textContent='';}
     catch(e){status.textContent='تعذر التحميل: '+e.message;}};
   section.onchange=render;
+  // The system finds who meets the rule; the administration confirms each name.
+  const found=el('div'),check=el('button',{type:'button',textContent:'من تنطبق عليه قاعدة الانقطاع؟',onclick:async()=>{
+    check.disabled=true;found.textContent='جارٍ الفحص…';
+    try{
+      const year=(await api.academicYear()).name,today=new Date(Date.now()+3*3600000).toISOString().slice(0,10);
+      const [all,changes,records]=await Promise.all([api.managedStudents(),api.sectionChanges(),api.attendanceRange(year.slice(0,4)+'-09-01',today)]);
+      const {candidates,last}=droppedCandidates(all,changes,records),labels=new Map((await api.listSections()).map(s=>[s.id,s.label]));
+      const note=el('p',{textContent:(candidates.length?candidates.length+' طالباً لم يحضر أي يوم وبلغ غيابه '+DROP_DAYS+' يوماً.':'لا يوجد طالب تنطبق عليه القاعدة ('+DROP_DAYS+' يوماً دون أي حضور).')+(last?' آخر يوم غياب مدخل: '+last+'.':' لا يوجد غياب مدخل.')});
+      found.replaceChildren(note,...candidates.map(c=>{
+        const mark=el('button',{type:'button',textContent:'اعتبره منقطعاً',onclick:async()=>{
+          mark.disabled=true;
+          try{await api.setStudyType(c.id,'dropped');mark.textContent='سُجل منقطعاً';await load();}
+          catch(e){mark.disabled=false;status.textContent='لم يُحفظ: '+e.message;}}});
+        mark.style.cssText='min-height:44px';
+        const row=el('div',{},el('span',{textContent:c.name+' — '+(labels.get(c.section_id)||'')+' — '+c.absent+' يوماً '}),mark);row.style.cssText='padding:6px;border-bottom:1px solid #d5dce5';return row;}));
+    }catch(e){found.textContent='تعذر الفحص: '+e.message;}
+    finally{check.disabled=false;}
+  }});
+  check.style.cssText='min-height:44px';
   host.replaceChildren(el('summary',{textContent:'نوع الدراسة: منتظم / انتساب / منقطع'}),
-    el('p',{textContent:'طالب الانتساب لا يُسجل له غياب ولا نشاط يومي. المنقطع لا يُسجل له غياب ولا درجات.'}),section,count,status,list);
+    el('p',{textContent:'طالب الانتساب لا يُسجل له غياب ولا نشاط يومي. المنقطع لا يُسجل له غياب ولا درجات.'}),check,found,section,count,status,list);
   host.addEventListener('toggle',()=>{if(host.open)load();});
 }

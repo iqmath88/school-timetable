@@ -18,3 +18,14 @@ test('paper: no daily marks for an external student, nothing for a dropped one',
   const register=registerTable({students,marks,level:5,settings:{}});
   assert.equal(register.rows[2][2],'');assert.equal(register.rows[2].at(-1),'منقطع');assert.equal(register.rows[1][2],70);
 });
+
+test('dropped: never present since the start and 45 absences',async()=>{
+  const {droppedCandidates}=await import('./study.mjs');
+  const days=Array.from({length:46},(_,i)=>new Date(Date.UTC(2026,9,4+i)).toISOString().slice(0,10));
+  const who=id=>({id,name:id,section_id:'s',status:'active'});
+  const students=[who('gone'),who('once'),who('few'),{...who('ext'),study_type:'external'}];
+  const records=days.flatMap((attendance_date,i)=>['gone','once','few','ext'].filter(id=>!(id==='once'&&i===3)&&!(id==='few'&&i>=44))
+    .map(student_id=>({student_id,attendance_date,period:0,status:i%9?'absent':'excused'})));
+  assert.deepEqual(droppedCandidates(students,[],records).candidates.map(c=>[c.id,c.absent]),[['gone',46]]); // few was there at the end
+  assert.deepEqual(droppedCandidates([who('few')],[],records.filter(r=>r.student_id==='few')).candidates,[]); // 44 days only
+});
