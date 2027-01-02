@@ -11,7 +11,7 @@ await p.evaluate(async()=>{
   const api={listSections:async()=>[{id:"c5",label:"الخامس العلمي — أ"}],managedStudents:async()=>people.map(x=>({...x})),
     setStudyType:async(id,type)=>{people.find(x=>x.id===id).study_type=type;return {study_type:type};},
     identity:async()=>({userId:"u1",school:"t",year:"2026-2027"}),cloudWorkingDays:async()=>[1,2,3,4,5].map(day_of_week=>({day_of_week,is_working_day:true,periods_count:7})),
-    academicYear:async()=>({name:"2026-2027"}),timetableSince:async()=>"2026-10-04",sectionChanges:async()=>[],attendanceRange:async()=>[],holidays:async()=>[]};
+    academicYear:async()=>({name:"2026-2027",start_date:"2026-10-04"}),timetableSince:async()=>"2026-10-04",sectionChanges:async()=>[],attendanceRange:async()=>[],holidays:async()=>[]};
   const box=(id,tag="div")=>{const n=document.createElement(tag);n.id=id;document.body.append(n);return n;};
   mountStudyType(box("types","details"),api);
   const matrix=box("matrix");matrix.dataset.mode="week";mountMatrix(matrix,api);
