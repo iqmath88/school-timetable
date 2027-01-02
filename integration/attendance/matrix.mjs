@@ -1,6 +1,7 @@
 import {rosterFor} from './membership.mjs';
 import {draftKey,state,createStore,legacyDrafts} from './matrix-draft.mjs';
 import {openLessonDialog,lessonName} from './lesson-dialog.mjs';
+import {attends,named,studyTag} from '../students/study.mjs';
 // Editable weekly/monthly register over the same daily records (period 0). Blank never means absent.
 export const MARKS={present:['✓','#d8f3dc','حاضر'],absent:['غ','#ffd6d6','غائب'],excused:['م','#e9d8fd','مجاز'],late:['ت','#fff3bf','متأخر'],'':['—','#eef0f3','غير مسجل']};
 const iso=d=>d.toISOString().slice(0,10),utc=s=>new Date(s+'T00:00:00Z');
@@ -71,7 +72,9 @@ export function mountMatrix(host,api,now=new Date()){
       const historyStart=await api.timetableSince();
       const range=schoolDates(kind,date,days);
       // Membership is per day, so a moved student keeps the records made while in this section.
-      const list=rosterFor(await api.managedStudents(),await api.sectionChanges(),sectionId,range).sort((a,b)=>a.name.localeCompare(b.name,'ar'));
+      const list=rosterFor(await api.managedStudents(),await api.sectionChanges(),sectionId,range).sort((a,b)=>a.name.localeCompare(b.name,'ar'))
+        // External and dropped students are listed, with no cells to mark.
+        .map(s=>attends(s)?s:{...s,member:new Set()});
       const rows=index(range.length?await api.attendanceRange(range[0],range.at(-1)):[]);
       const free=new Map((await api.holidays()).map(h=>[h.day,h.name]));
       // A slower, older request must not replace the view chosen after it.
@@ -110,8 +113,10 @@ export function mountMatrix(host,api,now=new Date()){
     for(const d of dates){const th=el('th',{},btn(dayName(d)+(off.has(d)?' عطلة':''),()=>{selectMany(shown.filter(s=>s.member.has(d)).map(s=>s.id+'|'+d));}));paint(th.firstChild,PLAIN+'font-size:13px');th.style.cssText=sticky+'top:0;z-index:2';head.append(th);}
     for(const t of ['غياب','إجازة','غ د']){const th=el('th',{textContent:t});th.style.cssText=sticky+'top:0';head.append(th);}
     const body=table.createTBody();
-    shown.forEach((s,r)=>{const row=body.insertRow(),th=el('th',{},btn(s.name+(s.partial?' (منقول)':''),()=>{selectMany([...s.member].map(d=>s.id+'|'+d));}));paint(th.firstChild,PLAIN+'text-align:right;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis');th.firstChild.title=s.name;th.style.cssText=sticky+'right:0;z-index:1;text-align:right';row.append(th);
-      let a=0,x=0,l=0;dates.forEach((d,c)=>{if(!s.member.has(d)){const out=row.insertCell();out.textContent='·';out.title='لم يكن في هذه الشعبة';out.style.textAlign='center';return;}
+    shown.forEach((s,r)=>{const row=body.insertRow(),th=el('th',{},btn(named(s.name,s)+(s.partial&&attends(s)?' (منقول)':''),()=>{selectMany([...s.member].map(d=>s.id+'|'+d));}));paint(th.firstChild,PLAIN+'text-align:right;white-space:nowrap;max-width:190px;overflow:hidden;text-overflow:ellipsis');th.firstChild.title=s.name;th.style.cssText=sticky+'right:0;z-index:1;text-align:right';row.append(th);
+      let a=0,x=0,l=0;
+      if(!attends(s)){const out=row.insertCell();out.colSpan=dates.length+3;out.textContent=studyTag(s)+' — غير مطالب بالحضور';out.style.textAlign='center';return;}
+      dates.forEach((d,c)=>{if(!s.member.has(d)){const out=row.insertCell();out.textContent='·';out.title='لم يكن في هذه الشعبة';out.style.textAlign='center';return;}
         const k=s.id+'|'+d,m=value(k,cells),n=lessonCount(server.records,cells,k),partial=n&&(!m||m==='present'),pending=Object.keys(cells).filter(c=>dayKey(c)===k);a+=m==='absent';x+=m==='excused';l+=n;
         const cell=btn(partial?'غ د ('+n+')':!m&&off.has(d)?'ع':MARKS[m][0]+(n?' +'+n:''),e=>{if(brush==='lesson'){lessonsOf(s,d);return;}if(multi.checked){pickCell(k,r,c);return;}if(e.shiftKey&&last){const [r0,c0]=last;picked=new Set();for(let i=Math.min(r,r0);i<=Math.max(r,r0);i++)for(let j=Math.min(c,c0);j<=Math.max(c,c0);j++)picked.add(shown[i].id+'|'+dates[j]);render();}else if(n||pending.some(isLesson)){lessonsOf(s,d);return;}else{last=[r,c];picked.clear();if(store.all()[k]?.mark===brush)change({[k]:null});else apply([k],brush);}focus(r,c);});
         cell.disabled=d>today||(closed(k)&&!server.lessons[k]);if(off.has(d))cell.title='عطلة: '+off.get(d);cell.dataset.cell=r+','+c;cell.setAttribute('aria-label',s.name+' '+d+' '+(partial?'غياب حصص':MARKS[m][2]));

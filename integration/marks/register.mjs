@@ -1,6 +1,7 @@
 // One subject's mark register on paper: A4 landscape, drawn on a canvas so Arabic prints as shown.
 import {subjectResult} from './marks-core.mjs';
-import {recordColumns,recordValue} from './record.mjs';
+import {recordColumns,recordValue,isDaily} from './record.mjs';
+import {named} from '../students/study.mjs';
 import {pdfCore,loadLogo} from './cards.mjs';
 const W=841.89,H=595.28,SCALE=2.2,INK='#0f2a75',GOLD='#b08a2e',PER_PAGE=22;
 
@@ -9,7 +10,7 @@ export function registerTable({students,marks,level,settings,rules={}}){
   const results=students.map(s=>({student:s,m:marks[s.id]||{},r:subjectResult(marks[s.id]||{},{level,settings,rules})}));
   const columns=[['ت',22],['اسم الطالب',140],['الشهر الأول',36,'month'],['الشهر الثاني',36,'month'],...(rules[1]?[['الشهر الثالث',36,'month']]:[]),['معدل الفصل الأول',38,'calc'],['نصف السنة',36],
     ['الشهر الأول',36,'month'],['الشهر الثاني',36,'month'],...(rules[2]?[['الشهر الثالث',36,'month']]:[]),['معدل الفصل الثاني',38,'calc'],['السعي السنوي',38,'calc'],['امتحان آخر السنة',40],['الدرجة النهائية',40,'final'],['الملاحظات',78,'note']];
-  const rows=results.map(({student,m,r},i)=>[i+1,student.full_name,m.m11,m.m12,...(rules[1]?[m.m13]:[]),r.term1,m.mid,m.m21,m.m22,...(rules[2]?[m.m23]:[]),r.term2,r.annual,
+  const rows=results.map(({student,m,r},i)=>student.study_type==='dropped'?[i+1,named(student.full_name,student),...columns.slice(2).map(c=>c[2]==='note'?'منقطع':'')]:[i+1,named(student.full_name,student),m.m11,m.m12,...(rules[1]?[m.m13]:[]),r.term1,m.mid,m.m21,m.m22,...(rules[2]?[m.m23]:[]),r.term2,r.annual,
     r.exempt?'معفو':m.final_exam,r.final,m.detail?.note||'']);
   return {columns,rows};
 }
@@ -86,7 +87,7 @@ async function renderPages(table,register,draw){
 // The teacher's own record: every month's parts under its name, in the same identity.
 export function recordTable({students,marks,rules={},config}){
   const columns=recordColumns(config,rules);
-  return {columns,rows:students.map((s,i)=>[i+1,s.full_name,...columns.map(c=>recordValue(c,marks[s.id]||{},rules))])};
+  return {columns,rows:students.map((s,i)=>[i+1,named(s.full_name,s),...columns.map(c=>s.study_type==='dropped'?'':s.study_type==='external'&&isDaily(c)?'انتساب':recordValue(c,marks[s.id]||{},rules))])};
 }
 
 export function drawRecordPage(c,{columns,rows},info){

@@ -1,6 +1,7 @@
 // One student, typed lesson numbers. The database stores the subject and teacher with each new
 // lesson record and refuses to change them later, so later timetable edits do not rewrite history.
 import {rosterFor} from './membership.mjs';
+import {attends,named,studyTag} from '../students/study.mjs';
 export function parsePeriods(text){
   const parts=String(text).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).split(/[\s,،]+/).filter(Boolean);
   if(!parts.length||parts.some(p=>!/^\d{1,2}$/.test(p)||Number(p)<1||Number(p)>12))throw Error('اكتب أرقام الحصص، مثل: 2 أو 2، 3');
@@ -22,13 +23,14 @@ export function mountLessonEntry(host,api,now=new Date()){
   async function loadStudents(){reset();const id=section.value,day=date.value,keep=student.value;student.replaceChildren();
     const all=await api.managedStudents(),changes=await api.sectionChanges();if(id!==section.value||day!==date.value)return;
     students=day?rosterFor(all,changes,id,[day]).sort((a,b)=>a.name.localeCompare(b.name,'ar')):[];
-    student.append(new Option('اختر الطالب',''),...students.map(s=>new Option(s.name+(s.current?'':' (منقول)'),s.id)));
+    student.append(new Option('اختر الطالب',''),...students.map(s=>new Option(named(s.name,s)+(s.current?'':' (منقول)'),s.id)));
     if(students.some(s=>s.id===keep))student.value=keep;}
   const describe=r=>'الحصة '+r.period+': '+(WORD[r.status]||r.status)+' — '+(r.subject_snapshot||'المادة غير موثقة')+' — '+(r.teacher_snapshot||'المدرس غير موثق');
   const check=el('button',{type:'button',textContent:'عرض المادة',onclick:async()=>{
     reset();const run=revision,who=student.value,day=date.value,sectionId=section.value,mark=status.value;
     try{
       if(!who||!day)throw Error('اختر الشعبة والطالب والتاريخ');
+      const chosen=students.find(s=>s.id===who);if(!attends(chosen))throw Error('طالب '+studyTag(chosen)+' غير مطالب بالحضور، فلا يُسجل له غياب');
       const wanted=parsePeriods(periods.value);say('جارٍ قراءة الجدول');
       const holiday=(await api.holidays()).find(h=>h.day===day);
       const since=await api.timetableSince(),unknown=day<since;

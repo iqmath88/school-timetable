@@ -2,6 +2,7 @@
 // Records are never deleted: "present" cancels one, and every change is written into its note.
 export const STATUS={absent:'غائب دون عذر',excused:'مجاز بعذر',late:'متأخر',present:'حاضر (إلغاء الغياب)'};
 const PAGE=30;
+import {named} from '../students/study.mjs';
 export function editorStudents(students,sectionId,text){
   const q=text.trim();
   return students.filter(s=>(!sectionId||s.section_id===sectionId)&&(!q||s.name.includes(q)||(s.student_code||'').includes(q)));
@@ -15,7 +16,7 @@ export function mountRecordEditor(host,api){
   const say=t=>{message.textContent=t;};
   let students=null,labels=new Map(),records=[],shown=0,mode='',generation=0;
   const byId=id=>students.find(s=>s.id===id);
-  const who=id=>{const s=byId(id);return s?s.name+' — '+(labels.get(s.section_id)||''):id;};
+  const who=id=>{const s=byId(id);return s?named(s.name,s)+' — '+(labels.get(s.section_id)||''):id;};
   const day=d=>new Intl.DateTimeFormat('ar-IQ-u-nu-latn',{weekday:'long',timeZone:'UTC'}).format(new Date(d+'T00:00:00Z'));
   function controls(r){
     const date=el('input',{type:'date',value:r.attendance_date||''}),period=el('select'),status=el('select');

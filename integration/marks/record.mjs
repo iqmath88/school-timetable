@@ -93,6 +93,8 @@ function islamicColumns(cfg,rules){
   return out;
 }
 const has=v=>v!==null&&v!==undefined&&v!=='';
+// The columns an external student does not have: the daily marks and their mean.
+export const isDaily=column=>column.kind==='daily'||column.kind==='part'&&['d1','d2'].includes(column.part.id);
 // What a column shows for a saved row. Marks saved before the record existed are the month's exam.
 export function recordValue(column,stored={},rules={}){
   const detail=stored.detail||{};
