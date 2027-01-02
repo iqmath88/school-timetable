@@ -46,7 +46,7 @@ export async function loadProgress(request){
   const [teachers,assignments,students,marks,sections,subjects]=await Promise.all([
     all(request,'teachers?select=id,full_name,user_id&order=full_name,id'),
     all(request,'teacher_assignments?select=id,teacher_id,section_id,subject_id&status=eq.active&order=id'),
-    all(request,'students?select=id,section_id&status=eq.active&order=id'),
+    all(request,'students?select=id,section_id&status=eq.active&study_type=neq.dropped&order=id'),
     all(request,'nippur_marks?select=id,student_id,subject_id,m11,m12,mid,m21,m22,final_exam&order=id'),
     all(request,'sections?select=id,name,grades(name)&is_active=eq.true&order=id'),
     all(request,'subjects?select=id,name&order=id')]);

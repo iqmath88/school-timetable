@@ -1,5 +1,6 @@
 // Result cards: one A4 portrait page per student, drawn on a canvas so Arabic prints as shown.
 import {studentResult,resultText,mean,PASS} from './marks-core.mjs';
+import {named} from '../students/study.mjs';
 const W=595.28,H=841.89,SCALE=2.5,INK='#0f2a75',GOLD='#b08a2e';
 export async function pdfCore(){
   if(!globalThis.NippurPdfCore)await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=new URL('../../report-pdf-core.js',import.meta.url).href;s.onload=resolve;s.onerror=()=>reject(Error('تعذر تحميل محرك PDF'));document.head.append(s);});
@@ -32,7 +33,8 @@ export function cardTable(result){
   return {columns,rows,decisions:result.rows.filter(r=>r.decision).map(r=>r.subject.name+' (+'+r.decision+')')};
 }
 export function drawCard(c,{student,section,marks},{settings,year,school,principal,logo}){
-  const result=studentResult(section.subjects,marks,{level:section.level,settings,rules:section.rules});
+  const dropped=student.study_type==='dropped';
+  const result=studentResult(section.subjects,dropped?{}:marks,{level:section.level,settings,rules:section.rules});
   const {columns,rows,decisions}=cardTable(result);
   const text=(value,x,y,{size=11,bold=false,color='#111',align='center',max,family='Arial'}={})=>{c.font=(bold?'bold ':'')+size+'px '+family;c.fillStyle=color;c.textAlign=align;c.fillText(String(value??''),x,y,max);};
   // Rounded tiles with a soft shade, a light top and a fine edge. arcTo works on older tablets too.
@@ -52,7 +54,7 @@ export function drawCard(c,{student,section,marks},{settings,year,school,princip
   text('بطاقة درجات الطالب',W/2,120,{size:20,bold:true,color:INK,family:'"El Messiri",Arial'});
   c.fillStyle=INK;c.fillRect(32,136,W-64,2.4);c.fillStyle=GOLD;c.fillRect(32,141,W-64,1.2);
   box(32,149,W-64,32,['#ffffff','#e3e9fb'],'#8f9cd0',10);
-  text('اسم الطالب: '+student.full_name,W-44,165,{size:14,bold:true,color:INK,align:'right',max:390});
+  text('اسم الطالب: '+named(student.full_name,student),W-44,165,{size:14,bold:true,color:INK,align:'right',max:390});
   text('رقم الطالب: '+(student.student_code||'—'),130,165,{size:10.5,align:'right',max:95});
   const total=columns.reduce((n,x)=>n+x[1],0),k=(W-64)/total,head=54;
   const signY=H-104,resultH=52,under=12+(decisions.length?18:0)+resultH+28;
@@ -71,7 +73,7 @@ export function drawCard(c,{student,section,marks},{settings,year,school,princip
   y+=12;
   if(decisions.length){text('(*) بضمنها درجات القرار: '+decisions.join('، '),W-34,y+4,{size:9.5,color:'#555',align:'right',max:W-70});y+=16;}
   const tone=result.state==='pass'?['#e8f5ec','#13713a']:result.state==='incomplete'?['#f3f4f6','#374151']:['#fdecea','#b42318'];
-  box(32,y,W-64,resultH,['#ffffff',tone[0]],tone[1],14);text('النتيجة: '+resultText(result),W/2,y+resultH/2,{size:18,bold:true,color:tone[1],max:W-90});
+  box(32,y,W-64,resultH,['#ffffff',tone[0]],tone[1],14);text('النتيجة: '+(dropped?'منقطع':resultText(result)),W/2,y+resultH/2,{size:18,bold:true,color:tone[1],max:W-90});
   for(const [i,[role,name]] of [['مرشد الصف',''],['ولي أمر الطالب',''],['مدير المدرسة',principal]].entries()){
     const at=W-32-(W-64)*(i+.5)/3;text(role,at,signY,{size:12,bold:true,color:INK});if(name)text(name,at,signY+18,{size:11,max:170});text('التوقيع: ..................',at,signY+46,{size:10,color:'#555'});}
   return result;

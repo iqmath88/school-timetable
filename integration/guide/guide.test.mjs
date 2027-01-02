@@ -16,7 +16,7 @@ test('every topic has a question and steps',()=>{
 // A renamed button must be renamed in the guide too.
 test('button names in the guide exist on the screens',()=>{
   const root=new URL('../../',import.meta.url),files=['app.js','school-day.js','sw.js','login-gate.js','student-affairs-panel.js',
-    ...['marks/marks.mjs','marks/record.mjs','accounts/accounts.mjs','attendance/holidays.mjs','accounts/password.mjs','attendance/lesson-entry.mjs','attendance/matrix.mjs','attendance/record-editor.mjs','backup/full-backup.mjs','messages/messages.mjs','teacher/teacher-home.mjs','timetable/replace-teacher.mjs'].map(f=>'integration/'+f)];
+    ...['marks/marks.mjs','marks/record.mjs','accounts/accounts.mjs','attendance/holidays.mjs','accounts/password.mjs','attendance/lesson-entry.mjs','attendance/matrix.mjs','attendance/record-editor.mjs','backup/full-backup.mjs','messages/messages.mjs','teacher/teacher-home.mjs','timetable/replace-teacher.mjs','students/study-type.mjs'].map(f=>'integration/'+f)];
   const source=files.map(f=>fs.readFileSync(new URL(f,root),'utf8')).join('\n');
   const phone=['إضافة إلى الشاشة الرئيسية','تثبيت التطبيق','إضافة الكل','سماح','عدم الإزعاج','حُفظت',
     'طباعة سجل المدرس PDF','طباعة سجل الوسيط PDF']; // the last two are built from the register's name

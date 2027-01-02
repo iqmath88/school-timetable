@@ -24,7 +24,7 @@ export function createMarksData(request){
     // Settings are kept per stage; the row id is the stage level.
     return {year,sections:list,subjects,settings:Object.fromEntries((settings||[]).map(r=>[r.id,r]))};
   }
-  const students=sectionId=>all('/rest/v1/students?select=id,full_name,student_code&status=eq.active&section_id=eq.'+sectionId+'&order=full_name,id');
+  const students=sectionId=>all('/rest/v1/students?select=id,full_name,student_code,study_type&status=eq.active&section_id=eq.'+sectionId+'&order=full_name,id');
   // Returns {studentId: {subjectId: row}}.
   async function marks(yearId,studentIds,subjectId){
     const out={};

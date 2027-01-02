@@ -1,6 +1,7 @@
 // The mark register screen: entry by section and subject, result cards and rules.
 import {FIELDS,DEFAULTS,subjectResult,exemptionLevel,orderSubjects,layoutProblem} from './marks-core.mjs';
-import {recordConfig,recordColumns,recordValue,readRow,sameDetail,decidedByRecord} from './record.mjs';
+import {recordConfig,recordColumns,recordValue,readRow,sameDetail,decidedByRecord,isDaily} from './record.mjs';
+import {named} from '../students/study.mjs';
 const el=(tag,props={},...kids)=>{const n=Object.assign(document.createElement(tag),props);n.append(...kids);return n;};
 const LABELS={decision:'درجات القرار',m13:'الشهر الثالث',m23:'الشهر الثالث',m11:'الشهر الأول',m12:'الشهر الثاني',mid:'نصف السنة',m21:'الشهر الأول',m22:'الشهر الثاني',final_exam:'الامتحان النهائي',second_round:'الدور الثاني',third_round:'الدور الثالث'};
 const LONG={m13:'الفصل 1 — الشهر 3',m23:'الفصل 2 — الشهر 3',m11:'الفصل 1 — الشهر 1',m12:'الفصل 1 — الشهر 2',m21:'الفصل 2 — الشهر 1',m22:'الفصل 2 — الشهر 2'};
@@ -93,14 +94,14 @@ export async function mountMarks(host,data,{admin=false,school='',principal='',l
       pick.value=exams.includes(chosen)||chosen==='all'?chosen:exams[0];
       students.forEach((student,index)=>{
         const stored=marks[student.id]?.[subjectId]||{},inputs={},cells=[],tr=el('tr');
-        tr.append(el('td',{textContent:index+1}),el('td',{className:'name',textContent:student.full_name}));
+        tr.append(el('td',{textContent:index+1}),el('td',{className:'name',textContent:named(student.full_name,student)}));
         const typed=()=>Object.fromEntries(Object.entries(inputs).map(([k,i])=>[k,i.value]));
         const read=()=>readRow(columns,typed(),stored,cfg,FIELDS);
         const changed=()=>{const m=read();return m.invalid||FIELDS.some(f=>!Object.is(m.values[f],stored[f]??null))||!sameDetail(m.detail,stored.detail);};
         const row={id:student.id,stored,read,changed,invalid:()=>read().invalid};
         const paint=()=>{
           const m=read(),now={...m.values,detail:m.detail},r=subjectResult(m.values,{level:s.level,settings,rules:own});
-          for(const [c,td] of cells)td.textContent=c.kind==='result'?(c.col==='state'?(r.exempt?'معفو':STATE[r.state]):r[c.col]??''):c.kind==='field'?stored[c.field]??'':recordValue(c,now,own);
+          for(const [c,td] of cells)td.textContent=student.study_type==='dropped'?(c.col==='state'?'منقطع':''):c.kind==='result'?(c.col==='state'?(r.exempt?'معفو':STATE[r.state]):r[c.col]??''):c.kind==='field'?stored[c.field]??'':recordValue(c,now,own);
           for(const [col,input] of Object.entries(inputs))if(col!=='note'){const c=columns.find(x=>x.col===col);const alone=readRow([c],{[col]:input.value},stored,cfg,FIELDS);input.setAttribute('aria-invalid',alone.invalid);}
           tr.toggleAttribute('data-changed',changed());
         };
@@ -112,6 +113,9 @@ export async function mountMarks(host,data,{admin=false,school='',principal='',l
             const shown=el('input',{type:'text',inputMode:'numeric',readOnly:true,tabIndex:-1,value:stored[c.field]??'',title:'من سجل المدرس'});
             shown.setAttribute('aria-label',(c.long||c.label)+' من سجل المدرس — '+student.full_name);td.dataset.calc=c.col;td.append(shown);continue;
           }
+          // A dropped student has nothing to enter; an external one has no daily activity.
+          if(student.study_type==='dropped'&&c.kind!=='note'){if(!['field','part'].includes(c.kind)){td.dataset.calc=c.col;cells.push([c,td]);}continue;}
+          if(student.study_type==='external'&&isDaily(c)){td.textContent='انتساب';td.dataset.calc=c.col;continue;}
           if(!['field','part','note'].includes(c.kind)){td.dataset.calc=c.col;cells.push([c,td]);continue;}
           const note=c.kind==='note';
           const input=el('input',{type:'text',inputMode:note?'text':'numeric',maxLength:note?200:3,value:note?stored.detail?.note||'':view==='record'?recordValue(c,stored,own):stored[c.field]??'',autocomplete:'off'});
