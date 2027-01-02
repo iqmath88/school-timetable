@@ -52,9 +52,9 @@ function cardHistory(records,from,to){
  rows.sort((a,b)=>a.attendance_date.localeCompare(b.attendance_date)||a.period-b.period);
  entries.sort((a,b)=>a.attendance_date.localeCompare(b.attendance_date)||a.period-b.period);
  const wholeDays=new Set(rows.filter(a=>a.period===0).map(a=>a.attendance_date));
- const eligible=rows.filter(a=>a.period>0&&!wholeDays.has(a.attendance_date)).length;
- const convertedDays=Math.floor(eligible/4),remainingLessons=eligible%4,totalAbsenceDays=counts[0]+counts[1]+convertedDays; // an excuse changes nothing here
- const calculated={convertedDays,remainingLessons,totalAbsenceDays,totalDailyRecords:counts[0]+counts[1],excludedLessons:counts[2]+counts[3]-eligible,attendanceGrade:Math.max(0,100-2*totalAbsenceDays)};
+ const eligible=rows.filter(a=>a.period>0&&a.status==="absent"&&!wholeDays.has(a.attendance_date)).length;
+ const convertedDays=Math.floor(eligible/4),remainingLessons=eligible%4,totalAbsenceDays=counts[0]+convertedDays;
+ const calculated={convertedDays,remainingLessons,totalAbsenceDays,totalDailyRecords:counts[0]+counts[1],excludedLessons:counts[2]-eligible,attendanceGrade:Math.max(0,100-2*totalAbsenceDays)};
  return {rows,entries,counts,calculated,emptyMessage:rows.length?"":"لا توجد سجلات غياب أو إجازة خلال الفترة المحددة"};
 }
 const api=Object.freeze({student,attendance,key,upsert,summary,statuses,cardHistory});

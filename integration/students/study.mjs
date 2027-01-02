@@ -1,12 +1,13 @@
 import {sectionFinder} from '../attendance/membership.mjs';
 // How a student studies. A regular one attends and has daily activity. An external one (انتساب) comes only to sit
-// the exams: no attendance, no daily mark, the paper is the month. A dropped one (منقطع) never came: nothing is recorded.
-export const STUDY={regular:'منتظم',external:'انتساب',dropped:'منقطع'};
+// the exams: no attendance, no daily mark, the paper is the month. A dropped one (تارك) never came: nothing is recorded.
+export const STUDY={regular:'منتظم',external:'انتساب',dropped:'تارك'};
 export const studyTag=s=>s?.study_type&&s.study_type!=='regular'?STUDY[s.study_type]||'':'';
 export const attends=s=>!studyTag(s);
 export const named=(name,s)=>studyTag(s)?name+' ('+studyTag(s)+')':name;
-// The school's rule: not present on a single day since school began, and 45 days of absence.
-export const DROP_DAYS=45;
+// Secondary schools regulation 2/1977, article 11: not begun more than 30 days into the year. Here: never present,
+// and more than 30 days of absence, excused or not.
+export const DROP_DAYS=31;
 // Present is the default: a student not named in a day's absences was there. The school's days are those with
 // any absence entered, so a holiday or a day not yet entered anywhere is not read as everyone attending it.
 export function droppedCandidates(students,changes,records,min=DROP_DAYS){

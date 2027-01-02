@@ -73,7 +73,7 @@ export function drawCard(c,{student,section,marks},{settings,year,school,princip
   y+=12;
   if(decisions.length){text('(*) بضمنها درجات القرار: '+decisions.join('، '),W-34,y+4,{size:9.5,color:'#555',align:'right',max:W-70});y+=16;}
   const tone=result.state==='pass'?['#e8f5ec','#13713a']:result.state==='incomplete'?['#f3f4f6','#374151']:['#fdecea','#b42318'];
-  box(32,y,W-64,resultH,['#ffffff',tone[0]],tone[1],14);text('النتيجة: '+(dropped?'منقطع':resultText(result)),W/2,y+resultH/2,{size:18,bold:true,color:tone[1],max:W-90});
+  box(32,y,W-64,resultH,['#ffffff',tone[0]],tone[1],14);text('النتيجة: '+(dropped?'تارك':resultText(result)),W/2,y+resultH/2,{size:18,bold:true,color:tone[1],max:W-90});
   for(const [i,[role,name]] of [['مرشد الصف',''],['ولي أمر الطالب',''],['مدير المدرسة',principal]].entries()){
     const at=W-32-(W-64)*(i+.5)/3;text(role,at,signY,{size:12,bold:true,color:INK});if(name)text(name,at,signY+18,{size:11,max:170});text('التوقيع: ..................',at,signY+46,{size:10,color:'#555'});}
   return result;
