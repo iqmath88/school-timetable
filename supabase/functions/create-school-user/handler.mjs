@@ -23,7 +23,7 @@ export async function handle(req,admin){
       const {data:target}=await admin.auth.admin.getUserById(body.user_id);
       // Accounts with a real e-mail belong to their owner and recover by e-mail.
       if(!target?.user?.email?.endsWith(DOMAIN))return no('هذا الحساب يستعيد كلمة المرور ببريده');
-      const {error}=await admin.auth.admin.updateUserById(body.user_id,{password});
+      const {error}=await admin.auth.admin.updateUserById(body.user_id,{password,user_metadata:{password_changed:false}}); // the owner chooses again at next sign-in
       return error?no('تعذر تغيير كلمة المرور: '+error.message):reply({ok:true});
     }
 

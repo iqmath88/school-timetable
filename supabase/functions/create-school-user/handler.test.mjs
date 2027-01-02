@@ -32,5 +32,6 @@ test('a failed link removes the half-made account',async()=>{
 test('new password only for school-made accounts',async()=>{
   const s=server();await send(s,teacher);
   assert.equal((await send(s,{action:'reset_password',user_id:U,password:'newpassword99'})).ok,true);assert.equal(s.users.get(U).password,'newpassword99');
+  assert.equal(s.users.get(U).user_metadata.password_changed,false);
   s.users.set(T,{email:'owner@example.invalid'});assert.equal((await send(s,{action:'reset_password',user_id:T,password:'newpassword99'})).ok,false);
 });
