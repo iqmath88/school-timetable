@@ -10,7 +10,7 @@ export function registerTable({students,marks,level,settings,rules={}}){
   const results=students.map(s=>({student:s,m:marks[s.id]||{},r:subjectResult(marks[s.id]||{},{level,settings,rules})}));
   const columns=[['ت',22],['اسم الطالب',140],['الشهر الأول',36,'month'],['الشهر الثاني',36,'month'],...(rules[1]?[['الشهر الثالث',36,'month']]:[]),['معدل الفصل الأول',38,'calc'],['نصف السنة',36],
     ['الشهر الأول',36,'month'],['الشهر الثاني',36,'month'],...(rules[2]?[['الشهر الثالث',36,'month']]:[]),['معدل الفصل الثاني',38,'calc'],['السعي السنوي',38,'calc'],['امتحان آخر السنة',40],['الدرجة النهائية',40,'final'],['الملاحظات',78,'note']];
-  const rows=results.map(({student,m,r},i)=>student.study_type==='dropped'?[i+1,named(student.full_name,student),...columns.slice(2).map(c=>c[2]==='note'?'منقطع':'')]:[i+1,named(student.full_name,student),m.m11,m.m12,...(rules[1]?[m.m13]:[]),r.term1,m.mid,m.m21,m.m22,...(rules[2]?[m.m23]:[]),r.term2,r.annual,
+  const rows=results.map(({student,m,r},i)=>student.study_type==='dropped'?[i+1,named(student.full_name,student),...columns.slice(2).map(c=>c[2]==='note'?'تارك':'')]:[i+1,named(student.full_name,student),m.m11,m.m12,...(rules[1]?[m.m13]:[]),r.term1,m.mid,m.m21,m.m22,...(rules[2]?[m.m23]:[]),r.term2,r.annual,
     r.exempt?'معفو':m.final_exam,r.final,m.detail?.note||'']);
   return {columns,rows};
 }

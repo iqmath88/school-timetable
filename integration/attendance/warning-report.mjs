@@ -3,6 +3,10 @@
 const GRADES=['الأول','الثاني','الثالث','الرابع','الخامس','السادس'];
 const gradeRank=label=>{const i=GRADES.findIndex(g=>label.startsWith(g));return i<0?GRADES.length:i;};
 export const levelName=name=>name==='مراجعة مؤشر الرسوب'?'مؤشر رسوب':name;
+// Article 45: more than 45 school days of absence, whatever the excuse, bars the final exam.
+export function bannedLines(rows,labels){
+  return rows.map(r=>r.full_name+' — '+(labels.get(r.section_id)||'غير محدد')+' — '+r.total_days_with_excuses+' يوماً');
+}
 export function excusedDays(records){
   const days=new Map();
   for(const r of records)if(r.status==='excused'&&Number(r.period||0)===0)days.set(r.student_id,(days.get(r.student_id)||0)+1);
@@ -19,7 +23,7 @@ export function levelSummary(rows){
   return [...counts].map(([n,c])=>n+': '+c).concat('المجموع: '+rows.length).join('  |  ');
 }
 export function printable(rows,labels,excused){
-  const columns=[['ت',7],['اسم الطالب',34],['أيام الغياب',12],['منها بعذر',12],['درجة الدوام',12],['المستوى',17],['ملاحظات',30]].map(([label,weight])=>({label,weight}));
+  const columns=[['ت',7],['اسم الطالب',34],['أيام الغياب',12],['أيام بعذر',12],['درجة الدوام',12],['المستوى',17],['ملاحظات',30]].map(([label,weight])=>({label,weight}));
   const out=[],headings=[];let section;
   rows.forEach((r,i)=>{
     if(r.section_id!==section){section=r.section_id;headings.push(out.length);out.push([labels.get(section)||'غير محدد','','','','','','']);}

@@ -101,7 +101,7 @@ export async function mountMarks(host,data,{admin=false,school='',principal='',l
         const row={id:student.id,stored,read,changed,invalid:()=>read().invalid};
         const paint=()=>{
           const m=read(),now={...m.values,detail:m.detail},r=subjectResult(m.values,{level:s.level,settings,rules:own});
-          for(const [c,td] of cells)td.textContent=student.study_type==='dropped'?(c.col==='state'?'منقطع':''):c.kind==='result'?(c.col==='state'?(r.exempt?'معفو':STATE[r.state]):r[c.col]??''):c.kind==='field'?stored[c.field]??'':recordValue(c,now,own);
+          for(const [c,td] of cells)td.textContent=student.study_type==='dropped'?(c.col==='state'?'تارك':''):c.kind==='result'?(c.col==='state'?(r.exempt?'معفو':STATE[r.state]):r[c.col]??''):c.kind==='field'?stored[c.field]??'':recordValue(c,now,own);
           for(const [col,input] of Object.entries(inputs))if(col!=='note'){const c=columns.find(x=>x.col===col);const alone=readRow([c],{[col]:input.value},stored,cfg,FIELDS);input.setAttribute('aria-invalid',alone.invalid);}
           tr.toggleAttribute('data-changed',changed());
         };
